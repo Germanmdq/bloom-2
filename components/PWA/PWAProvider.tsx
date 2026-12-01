@@ -56,7 +56,8 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
       toast.success("¡Conexión recuperada! 🌐", {
         description: "Sincronizando pedidos pendientes con el local...",
       });
-      const { synced } = await syncOfflineOrders();
+      const { synced, rejected } = await syncOfflineOrders();
+      rejected?.forEach((m) => toast.error("Un pedido guardado no se pudo enviar", { description: m, duration: 15000 }));
       if (synced > 0) {
         toast.success(`¡Listo! Se envió tu pedido guardado (${synced}) al sistema 🎉`);
       }
@@ -74,7 +75,8 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
 
     // Initial check for any pending sync
     if (navigator.onLine) {
-      void syncOfflineOrders().then(({ synced }) => {
+      void syncOfflineOrders().then(({ synced, rejected }) => {
+        rejected?.forEach((m) => toast.error("Un pedido guardado no se pudo enviar", { description: m, duration: 15000 }));
         if (synced > 0) {
           toast.success(`Se sincronizaron ${synced} pedido(s) pendientes 🎉`);
         }

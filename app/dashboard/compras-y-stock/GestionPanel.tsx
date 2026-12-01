@@ -1,8 +1,5 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
-import { controlClass } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
 import { useState, useMemo, useEffect } from "react";
 import { usePagarSaldoProveedor, useUpdateGastoFijo, useCreateGastoFijo, useDeleteGastoFijo, useCompras, useCreateProveedor, useUpdateProveedor } from "@/lib/hooks/use-compras-stock";
 import { IconPackage, IconUsers, IconSearch, IconAlertTriangle, IconCoin, IconReceipt, IconPlus, IconX, IconEdit, IconTrash, IconDownload, IconShoppingCart, IconChevronDown } from "@tabler/icons-react";
@@ -241,23 +238,23 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                     <IconPackage size={20} className="text-gray-500" />
                 </div>
                 <div>
-                    <h2 className="text-lg font-black text-gray-900">Gestión</h2>
-                    <p className="text-xs font-bold text-gray-400">Insumos y proveedores</p>
+                    <h2 className="text-lg font-black text-gray-900 uppercase tracking-tight">Gestión</h2>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Insumos y proveedores</p>
                 </div>
             </div>
 
             {/* Tabs */}
             <div className="flex bg-gray-50/80 p-1.5 rounded-2xl border border-gray-100 mb-6">
-                <button onClick={() => { setTab('insumos'); setSearch(""); }} className={`flex-1 py-3 rounded-xl font-black text-xs transition-all ${tab === 'insumos' ? 'bg-white text-ink shadow-sm' : 'text-gray-400'}`}>
+                <button onClick={() => { setTab('insumos'); setSearch(""); }} className={`flex-1 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${tab === 'insumos' ? 'bg-white text-black shadow-sm' : 'text-gray-400'}`}>
                     Insumos ({insumos.length})
                 </button>
-                <button onClick={() => { setTab('compras'); setSearch(""); }} className={`flex-1 py-3 rounded-xl font-black text-xs transition-all ${tab === 'compras' ? 'bg-white text-ink shadow-sm' : 'text-gray-400'}`}>
+                <button onClick={() => { setTab('compras'); setSearch(""); }} className={`flex-1 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${tab === 'compras' ? 'bg-white text-black shadow-sm' : 'text-gray-400'}`}>
                     Compras ({compras.length})
                 </button>
-                <button onClick={() => { setTab('proveedores'); setSearch(""); }} className={`flex-1 py-3 rounded-xl font-black text-xs transition-all ${tab === 'proveedores' ? 'bg-white text-ink shadow-sm' : 'text-gray-400'}`}>
+                <button onClick={() => { setTab('proveedores'); setSearch(""); }} className={`flex-1 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${tab === 'proveedores' ? 'bg-white text-black shadow-sm' : 'text-gray-400'}`}>
                     Proveedores ({proveedores.length})
                 </button>
-                <button onClick={() => { setTab('gastos'); setSearch(""); }} className={`flex-1 py-3 rounded-xl font-black text-xs transition-all ${tab === 'gastos' ? 'bg-white text-ink shadow-sm' : 'text-gray-400'}`}>
+                <button onClick={() => { setTab('gastos'); setSearch(""); }} className={`flex-1 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${tab === 'gastos' ? 'bg-white text-black shadow-sm' : 'text-gray-400'}`}>
                     Gastos ({gastos.length})
                 </button>
             </div>
@@ -266,11 +263,11 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
             <div className="flex gap-3 mb-6">
                 <div className="relative flex-1">
                     <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={18} />
-                    <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder={`Buscar ${tab}...`} className={cn(controlClass, "min-h-12 text-base pl-12")} />
+                    <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder={`Buscar ${tab}...`} className="w-full h-12 pl-12 pr-4 rounded-xl bg-white border border-gray-100 font-bold outline-none text-sm" />
                 </div>
                 <button
                     onClick={handleExport}
-                    className="h-12 px-6 rounded-xl bg-ok-soft text-ok font-black text-xs flex items-center gap-2 hover:bg-ok-soft transition-all border border-ok/40"
+                    className="h-12 px-6 rounded-xl bg-emerald-50 text-emerald-600 font-black text-xs uppercase tracking-widest flex items-center gap-2 hover:bg-emerald-100 transition-all border border-emerald-100"
                 >
                     <IconDownload size={16} /> Excel
                 </button>
@@ -281,7 +278,7 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                     {/* Category filter */}
                     <div className="flex gap-2 mb-6 overflow-x-auto no-scrollbar pb-2">
                         {categorias.map(cat => (
-                            <button key={cat} onClick={() => setCatFilter(cat)} className={`shrink-0 px-4 py-2 rounded-xl text-xs font-black transition-all ${catFilter === cat ? 'bg-brand text-white' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'}`}>
+                            <button key={cat} onClick={() => setCatFilter(cat)} className={`shrink-0 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${catFilter === cat ? 'bg-black text-white' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'}`}>
                                 {cat}
                             </button>
                         ))}
@@ -293,26 +290,26 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                             const isOpen = openInsumoGroups[group.name] ?? group.low;
                             const lowCount = group.items.filter((i: any) => Number(i.stock_actual || 0) <= Number(i.stock_minimo || 0)).length;
                             return (
-                                <div key={group.name} className={`rounded-3xl border overflow-hidden ${group.low ? 'border-bad/40 bg-bad-soft' : 'border-gray-100 bg-white'}`}>
+                                <div key={group.name} className={`rounded-3xl border overflow-hidden ${group.low ? 'border-red-200 bg-red-50/40' : 'border-gray-100 bg-white'}`}>
                                     <button
                                         type="button"
                                         onClick={() => toggleInsumoGroup(group.name)}
                                         className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-black/[0.02] transition-colors"
                                     >
                                         <div className="flex items-center gap-3 min-w-0">
-                                            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${group.low ? 'bg-bad-soft text-bad' : 'bg-gray-50 text-gray-400'}`}>
+                                            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${group.low ? 'bg-red-100 text-red-600' : 'bg-gray-50 text-gray-400'}`}>
                                                 {group.low ? <IconAlertTriangle size={20} /> : <IconPackage size={20} />}
                                             </div>
                                             <div className="min-w-0">
-                                                <h3 className="font-black text-gray-950 truncate">{group.name}</h3>
-                                                <p className="text-xs font-black text-gray-400">
+                                                <h3 className="font-black text-gray-950 uppercase tracking-tight truncate">{group.name}</h3>
+                                                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
                                                     {group.items.length} insumo{group.items.length === 1 ? '' : 's'}
                                                     {lowCount > 0 ? ` · ${lowCount} bajo mínimo` : ''}
                                                 </p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-3 shrink-0">
-                                            {group.low && <span className="rounded-full bg-bad px-3 py-1 text-xs font-black text-white">Revisar</span>}
+                                            {group.low && <span className="rounded-full bg-red-600 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-white">Revisar</span>}
                                             <IconChevronDown className={`text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} size={20} />
                                         </div>
                                     </button>
@@ -324,23 +321,23 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                                                     {group.items.map((insumo: any) => {
                                                         const isLow = Number(insumo.stock_actual || 0) <= Number(insumo.stock_minimo || 0);
                                                         return (
-                                                            <div key={insumo.id} className={`p-5 rounded-2xl border ${isLow ? 'border-bad/40 bg-white' : 'border-gray-100 bg-gray-50/60'} hover:shadow-md transition-all`}>
+                                                            <div key={insumo.id} className={`p-5 rounded-2xl border ${isLow ? 'border-red-200 bg-white' : 'border-gray-100 bg-gray-50/60'} hover:shadow-md transition-all`}>
                                                                 <div className="flex items-start justify-between mb-3">
                                                                     <div className="min-w-0">
                                                                         <h3 className="font-black text-gray-900 text-sm truncate">{insumo.nombre}</h3>
-                                                                        <p className="text-xs font-bold text-gray-400 truncate">
+                                                                        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest truncate">
                                                                             {insumo.proveedores?.nombre || 'Sin proveedor'} · {insumo.categoria}
                                                                         </p>
                                                                     </div>
-                                                                    {isLow && <IconAlertTriangle size={16} className="text-bad shrink-0" />}
+                                                                    {isLow && <IconAlertTriangle size={16} className="text-red-500 animate-pulse shrink-0" />}
                                                                 </div>
                                                                 <div className="flex items-baseline gap-1">
-                                                                    <span className={`text-3xl font-black ${isLow ? 'text-bad' : 'text-gray-900'}`}>
+                                                                    <span className={`text-3xl font-black ${isLow ? 'text-red-500' : 'text-gray-900'}`}>
                                                                         {insumo.stock_actual}
                                                                     </span>
-                                                                    <span className="text-xs font-bold text-gray-400">{insumo.unidad}</span>
+                                                                    <span className="text-xs font-bold text-gray-400 uppercase">{insumo.unidad}</span>
                                                                 </div>
-                                                                <div className="mt-3 flex justify-between gap-3 text-xs font-bold text-gray-400">
+                                                                <div className="mt-3 flex justify-between gap-3 text-[9px] font-bold text-gray-400 uppercase tracking-widest">
                                                                     <span>Min: {insumo.stock_minimo}</span>
                                                                     {insumo.precio_ultima_compra > 0 && (
                                                                         <span className="truncate">${insumo.precio_ultima_compra.toLocaleString('es-AR')}/{insumo.unidad}</span>
@@ -375,7 +372,7 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                                 </div>
                                 <div>
                                     <p className="font-black text-sm text-gray-900">{c.proveedores?.nombre || 'Sin proveedor'}</p>
-                                    <p className="text-xs font-bold text-gray-400">
+                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
                                         {new Date(c.created_at).toLocaleDateString('es-AR')}
                                         {c.numero_factura ? ` · Fac: ${c.numero_factura}` : ''}
                                         {' · '}
@@ -396,22 +393,22 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                     {/* Deuda Total & Add Button */}
                     <div className="flex flex-col md:flex-row gap-4 mb-6">
                         {totalDeuda > 0 && (
-                            <div className="flex-1 p-6 rounded-2xl bg-bad-soft border border-bad/40 flex items-center justify-between">
+                            <div className="flex-1 p-6 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-between">
                                 <div>
-                                    <p className="text-xs font-black text-bad">Deuda Total CC</p>
-                                    <p className="text-3xl font-black text-bad">${totalDeuda.toLocaleString('es-AR')}</p>
+                                    <p className="text-[10px] font-black text-red-400 uppercase tracking-widest">Deuda Total CC</p>
+                                    <p className="text-3xl font-black text-red-600">${totalDeuda.toLocaleString('es-AR')}</p>
                                 </div>
-                                <IconCoin size={32} className="text-bad" />
+                                <IconCoin size={32} className="text-red-300" />
                             </div>
                         )}
                         <button
                             onClick={() => setProveedorModal({ nombre: '', cuit: '', telefono: '' })}
-                            className="p-6 rounded-2xl bg-brand text-white flex flex-col items-center justify-center gap-2 hover:bg-brand transition-all border border-brand shadow-xl shadow-black/10 group"
+                            className="p-6 rounded-2xl bg-black text-white flex flex-col items-center justify-center gap-2 hover:bg-gray-800 transition-all border border-black shadow-xl shadow-black/10 group"
                         >
                             <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center group-hover:scale-110 transition-transform">
                                 <IconPlus size={24} />
                             </div>
-                            <span className="font-black text-xs">Nuevo Proveedor</span>
+                            <span className="font-black text-[10px] uppercase tracking-[0.2em]">Nuevo Proveedor</span>
                         </button>
                     </div>
 
@@ -424,19 +421,19 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                             const isOpen = openProveedorGroups[section.key];
                             const sectionDebt = section.items.reduce((sum, prov) => sum + Number(prov.saldo_cc || 0), 0);
                             return (
-                                <div key={section.key} className={`rounded-3xl border overflow-hidden ${section.tone === 'debt' ? 'border-bad/40 bg-bad-soft' : 'border-gray-100 bg-white'}`}>
+                                <div key={section.key} className={`rounded-3xl border overflow-hidden ${section.tone === 'debt' ? 'border-red-200 bg-red-50/40' : 'border-gray-100 bg-white'}`}>
                                     <button
                                         type="button"
                                         onClick={() => toggleProveedorGroup(section.key)}
                                         className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-black/[0.02] transition-colors"
                                     >
                                         <div className="flex items-center gap-3">
-                                            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${section.tone === 'debt' ? 'bg-bad-soft text-bad' : 'bg-ok-soft text-ok'}`}>
+                                            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${section.tone === 'debt' ? 'bg-red-100 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
                                                 <IconUsers size={20} />
                                             </div>
                                             <div>
-                                                <h3 className="font-black text-gray-950">{section.title}</h3>
-                                                <p className="text-xs font-black text-gray-400">
+                                                <h3 className="font-black text-gray-950 uppercase tracking-tight">{section.title}</h3>
+                                                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
                                                     {section.items.length} proveedor{section.items.length === 1 ? '' : 'es'}
                                                     {sectionDebt > 0 ? ` · $${sectionDebt.toLocaleString('es-AR')}` : ''}
                                                 </p>
@@ -450,18 +447,18 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                                             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
                                                 <div className="space-y-3 p-4 pt-0">
                                                     {section.items.length === 0 ? (
-                                                        <div className="rounded-2xl border border-dashed border-gray-200 bg-white/70 py-10 text-center text-xs font-black text-gray-400">
+                                                        <div className="rounded-2xl border border-dashed border-gray-200 bg-white/70 py-10 text-center text-[10px] font-black uppercase tracking-widest text-gray-400">
                                                             No hay proveedores en esta sección
                                                         </div>
                                                     ) : section.items.map(prov => (
                                                         <div key={prov.id} className="p-5 rounded-2xl border border-gray-100 bg-white hover:shadow-md transition-all flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                                                             <div className="flex items-center gap-4 min-w-0">
-                                                                <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-black text-lg shrink-0 ${(prov.saldo_cc || 0) > 0 ? 'bg-bad-soft text-bad' : 'bg-ok-soft text-ok'}`}>
+                                                                <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-black text-lg shrink-0 ${(prov.saldo_cc || 0) > 0 ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
                                                                     {prov.nombre.charAt(0)}
                                                                 </div>
                                                                 <div className="min-w-0">
                                                                     <h3 className="font-black text-gray-900 truncate">{prov.nombre}</h3>
-                                                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-gray-400">
+                                                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
                                                                         {prov.cuit && <span>CUIT: {prov.cuit}</span>}
                                                                         {prov.telefono && <span>Tel: {prov.telefono}</span>}
                                                                         <span>{insumos.filter((i: any) => i.proveedores?.id === prov.id).length} insumos</span>
@@ -470,19 +467,19 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                                                             </div>
                                                             <div className="flex items-center justify-between gap-3 md:flex-col md:items-end">
                                                                 <div className="flex gap-2">
-                                                                    <button onClick={() => setProveedorModal(prov)} className={buttonVariants({ variant: "soft", size: "icon" })}>
+                                                                    <button onClick={() => setProveedorModal(prov)} className="w-9 h-9 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-black hover:text-white transition-all">
                                                                         <IconEdit size={16} />
                                                                     </button>
                                                                     {(prov.saldo_cc || 0) > 0 && (
-                                                                        <button onClick={() => setPagoModal(prov)} className="h-9 px-3 rounded-xl bg-ok-soft flex items-center gap-1.5 text-ok hover:bg-ok hover:text-white transition-all text-xs font-black" title="Pagar saldo">
+                                                                        <button onClick={() => setPagoModal(prov)} className="h-9 px-3 rounded-xl bg-emerald-50 flex items-center gap-1.5 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-all text-[10px] font-black uppercase tracking-widest" title="Pagar saldo">
                                                                             <IconCoin size={16} /> Pagar
                                                                         </button>
                                                                     )}
                                                                 </div>
                                                                 {(prov.saldo_cc || 0) > 0 ? (
-                                                                    <p className="text-xl font-black text-bad">-${(prov.saldo_cc || 0).toLocaleString('es-AR')}</p>
+                                                                    <p className="text-xl font-black text-red-600">-${(prov.saldo_cc || 0).toLocaleString('es-AR')}</p>
                                                                 ) : (
-                                                                    <p className="text-sm font-black text-ok">Al día</p>
+                                                                    <p className="text-sm font-black text-emerald-500 uppercase tracking-widest">Al día</p>
                                                                 )}
                                                             </div>
                                                         </div>
@@ -503,7 +500,7 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                     <div className="flex justify-end mb-4">
                         <button
                             onClick={() => setGastoModal({ nombre: '', monto: 0, fecha_vencimiento: new Date().toISOString().split('T')[0], categoria: 'normal' })}
-                            className={buttonVariants({ size: "sm" })}
+                            className="bg-black text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest flex items-center gap-2 hover:bg-gray-800 transition-all"
                         >
                             <IconPlus size={16} /> Agregar Gasto
                         </button>
@@ -513,15 +510,15 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                             <div key={g.id} className="p-4 rounded-xl border border-gray-100 bg-white flex justify-between items-center hover:shadow-sm transition-all">
                                 <div>
                                     <h3 className="font-black text-sm">{g.nombre}</h3>
-                                    <p className="text-xs text-gray-400 font-bold">Vence: {g.fecha_vencimiento} · {g.categoria}</p>
+                                    <p className="text-[10px] text-gray-400 font-bold uppercase">Vence: {g.fecha_vencimiento} · {g.categoria}</p>
                                 </div>
                                 <div className="flex items-center gap-4">
                                     <p className="font-black text-lg">${g.monto.toLocaleString('es-AR')}</p>
                                     <div className="flex gap-2">
-                                        <button onClick={() => setGastoModal(g)} className={buttonVariants({ variant: "soft", size: "icon" })}>
+                                        <button onClick={() => setGastoModal(g)} className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-black hover:text-white transition-all">
                                             <IconEdit size={16} />
                                         </button>
-                                        <button onClick={() => handleDeleteGasto(g.id)} className={buttonVariants({ variant: "danger-soft", size: "icon" })}>
+                                        <button onClick={() => handleDeleteGasto(g.id)} className="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center text-red-500 hover:bg-red-500 hover:text-white transition-all">
                                             <IconTrash size={16} />
                                         </button>
                                     </div>
@@ -535,18 +532,18 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
             {/* Modal Pago */}
             {pagoModal && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
-                    <div className="absolute inset-0 bg-black/40" onClick={() => { setPagoModal(null); setMotivoPago(''); }} />
-                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative bg-white p-5 rounded-card shadow-2xl w-full max-w-sm">
+                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => { setPagoModal(null); setMotivoPago(''); }} />
+                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative bg-white p-8 rounded-[2rem] shadow-2xl w-full max-w-sm">
                         <h3 className="text-xl font-black mb-1">Abonar a {pagoModal.nombre}</h3>
                         <p className="text-sm text-gray-400 font-bold mb-6">Deuda total: ${(pagoModal.saldo_cc || 0).toLocaleString('es-AR')}</p>
                         
-                        <input type="number" value={montoPago} onChange={e => setMontoPago(e.target.value)} placeholder="Monto a abonar (ej. adelanto)" className={cn(controlClass, "min-h-12 text-base mb-3")} />
+                        <input type="number" value={montoPago} onChange={e => setMontoPago(e.target.value)} placeholder="Monto a abonar (ej. adelanto)" className="w-full h-14 px-6 rounded-xl bg-gray-50 font-bold outline-none text-lg mb-3" />
                         
-                        <input type="text" value={motivoPago} onChange={e => setMotivoPago(e.target.value)} placeholder="Motivo (opcional)" className={cn(controlClass, "min-h-12 text-base mb-6")} />
+                        <input type="text" value={motivoPago} onChange={e => setMotivoPago(e.target.value)} placeholder="Motivo (opcional)" className="w-full h-14 px-6 rounded-xl bg-gray-50 font-bold outline-none text-sm mb-6" />
 
                         <div className="flex gap-3">
-                            <button onClick={() => { setPagoModal(null); setMotivoPago(''); }} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cancelar</button>
-                            <button onClick={handlePago} className={buttonVariants({ variant: "ok", size: "sm", className: "flex-[2]" })}>Confirmar</button>
+                            <button onClick={() => { setPagoModal(null); setMotivoPago(''); }} className="flex-1 h-12 rounded-xl bg-gray-100 font-black text-gray-400 text-xs uppercase">Cancelar</button>
+                            <button onClick={handlePago} className="flex-[2] h-12 rounded-xl bg-emerald-600 text-white font-black text-xs uppercase hover:scale-105 active:scale-95 transition-all">Confirmar</button>
                         </div>
                     </motion.div>
                 </div>
@@ -555,26 +552,26 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
             {/* Modal Gasto */}
             {gastoModal && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
-                    <div className="absolute inset-0 bg-black/40" onClick={() => setGastoModal(null)} />
-                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative bg-white p-5 rounded-card shadow-2xl w-full max-w-sm">
+                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setGastoModal(null)} />
+                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative bg-white p-8 rounded-[2rem] shadow-2xl w-full max-w-sm">
                         <h3 className="text-xl font-black mb-6">{gastoModal.id ? 'Editar Gasto' : 'Nuevo Gasto'}</h3>
                         
                         <div className="space-y-4 mb-6">
                             <div>
-                                <label className="block text-xs font-black text-gray-400 mb-1">Nombre</label>
-                                <input type="text" value={gastoModal.nombre} onChange={e => setGastoModal({...gastoModal, nombre: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} />
+                                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Nombre</label>
+                                <input type="text" value={gastoModal.nombre} onChange={e => setGastoModal({...gastoModal, nombre: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                             </div>
                             <div>
-                                <label className="block text-xs font-black text-gray-400 mb-1">Monto ($)</label>
-                                <input type="number" value={gastoModal.monto} onChange={e => setGastoModal({...gastoModal, monto: parseFloat(e.target.value) || 0})} className={cn(controlClass, "min-h-12 text-base")} />
+                                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Monto ($)</label>
+                                <input type="number" value={gastoModal.monto} onChange={e => setGastoModal({...gastoModal, monto: parseFloat(e.target.value) || 0})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                             </div>
                             <div>
-                                <label className="block text-xs font-black text-gray-400 mb-1">Vencimiento</label>
-                                <input type="date" value={gastoModal.fecha_vencimiento} onChange={e => setGastoModal({...gastoModal, fecha_vencimiento: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} />
+                                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Vencimiento</label>
+                                <input type="date" value={gastoModal.fecha_vencimiento} onChange={e => setGastoModal({...gastoModal, fecha_vencimiento: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                             </div>
                             <div>
-                                <label className="block text-xs font-black text-gray-400 mb-1">Prioridad</label>
-                                <select value={gastoModal.categoria} onChange={e => setGastoModal({...gastoModal, categoria: e.target.value})} className={cn(controlClass, "min-h-12 text-base")}>
+                                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Prioridad</label>
+                                <select value={gastoModal.categoria} onChange={e => setGastoModal({...gastoModal, categoria: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none">
                                     <option value="normal">Normal</option>
                                     <option value="urgente">Urgente</option>
                                 </select>
@@ -582,8 +579,8 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                         </div>
 
                         <div className="flex gap-3">
-                            <button onClick={() => setGastoModal(null)} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cancelar</button>
-                            <button onClick={handleSaveGasto} disabled={updateGasto.isPending || createGasto.isPending} className={buttonVariants({ size: "sm", className: "flex-[2]" })}>Guardar</button>
+                            <button onClick={() => setGastoModal(null)} className="flex-1 h-12 rounded-xl bg-gray-100 font-black text-gray-400 text-xs uppercase">Cancelar</button>
+                            <button onClick={handleSaveGasto} disabled={updateGasto.isPending || createGasto.isPending} className="flex-[2] h-12 rounded-xl bg-black text-white font-black text-xs uppercase hover:scale-105 active:scale-95 transition-all">Guardar</button>
                         </div>
                     </motion.div>
                 </div>
@@ -592,28 +589,28 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
             {/* Modal Proveedor */}
             {proveedorModal && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
-                    <div className="absolute inset-0 bg-black/40" onClick={() => setProveedorModal(null)} />
-                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative bg-white p-5 rounded-card shadow-2xl w-full max-w-sm">
+                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setProveedorModal(null)} />
+                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative bg-white p-8 rounded-[2rem] shadow-2xl w-full max-w-sm">
                         <h3 className="text-xl font-black mb-6">{proveedorModal.id ? 'Editar Proveedor' : 'Nuevo Proveedor'}</h3>
                         
                         <div className="space-y-4 mb-6">
                             <div>
-                                <label className="block text-xs font-black text-gray-400 mb-1">Nombre / Razón Social</label>
-                                <input type="text" value={proveedorModal.nombre} onChange={e => setProveedorModal({...proveedorModal, nombre: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} />
+                                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Nombre / Razón Social</label>
+                                <input type="text" value={proveedorModal.nombre} onChange={e => setProveedorModal({...proveedorModal, nombre: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                             </div>
                             <div>
-                                <label className="block text-xs font-black text-gray-400 mb-1">CUIT (Opcional)</label>
-                                <input type="text" value={proveedorModal.cuit || ''} onChange={e => setProveedorModal({...proveedorModal, cuit: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} />
+                                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">CUIT (Opcional)</label>
+                                <input type="text" value={proveedorModal.cuit || ''} onChange={e => setProveedorModal({...proveedorModal, cuit: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                             </div>
                             <div>
-                                <label className="block text-xs font-black text-gray-400 mb-1">Teléfono (Opcional)</label>
-                                <input type="text" value={proveedorModal.telefono || ''} onChange={e => setProveedorModal({...proveedorModal, telefono: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} />
+                                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Teléfono (Opcional)</label>
+                                <input type="text" value={proveedorModal.telefono || ''} onChange={e => setProveedorModal({...proveedorModal, telefono: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                             </div>
                         </div>
 
                         <div className="flex gap-3">
-                            <button onClick={() => setProveedorModal(null)} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cancelar</button>
-                            <button onClick={handleSaveProveedor} disabled={createProveedor.isPending || updateProveedor.isPending} className={buttonVariants({ size: "sm", className: "flex-[2]" })}>Guardar</button>
+                            <button onClick={() => setProveedorModal(null)} className="flex-1 h-12 rounded-xl bg-gray-100 font-black text-gray-400 text-xs uppercase">Cancelar</button>
+                            <button onClick={handleSaveProveedor} disabled={createProveedor.isPending || updateProveedor.isPending} className="flex-[2] h-12 rounded-xl bg-black text-white font-black text-xs uppercase hover:scale-105 active:scale-95 transition-all">Guardar</button>
                         </div>
                     </motion.div>
                 </div>

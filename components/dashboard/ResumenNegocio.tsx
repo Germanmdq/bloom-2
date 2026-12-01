@@ -2,11 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { IconRefresh } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardTitle, Row, Stat } from "@/components/ui/card";
-import { Choice } from "@/components/ui/choice";
-import { Alert, Loading } from "@/components/ui/feedback";
+import { IconLoader2, IconRefresh } from "@tabler/icons-react";
 import { rangoPeriodo, type Periodo } from "@/lib/fechas";
 import { formatARS } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
@@ -40,6 +36,14 @@ export async function leerResumen(periodo: Periodo): Promise<Resumen> {
   return data as Resumen;
 }
 
+const Dato = ({ titulo, valor, detalle, clase = "text-neutral-950" }: { titulo: string; valor: number; detalle?: string; clase?: string }) => (
+  <div className="rounded-2xl bg-white p-4">
+    <p className="text-base font-bold text-neutral-600">{titulo}</p>
+    <p className={`text-2xl font-black ${clase}`}>{formatARS(valor)}</p>
+    {detalle && <p className="text-base font-semibold text-neutral-600">{detalle}</p>}
+  </div>
+);
+
 /** Números del negocio. Salen todos de resumen_ventas(): misma fuente que las cuentas corrientes. */
 export function ResumenNegocio({ inicial = "hoy", periodo: controlado, onPeriodo }: { inicial?: Periodo; periodo?: Periodo; onPeriodo?: (p: Periodo) => void }) {
   const [interno, setInterno] = useState<Periodo>(inicial);
@@ -69,56 +73,78 @@ export function ResumenNegocio({ inicial = "hoy", periodo: controlado, onPeriodo
 
   if (!totales) {
     return error ? (
-      <Alert tone="bad" action={<Button size="sm" variant="outline" onClick={() => void cargar()}>Probar de nuevo</Button>}>
-        No se pudieron cargar los números.
-      </Alert>
+      <div className="rounded-2xl bg-red-100 p-4 text-base font-bold text-red-800">
+        No se pudieron cargar los números.{" "}
+        <button onClick={() => void cargar()} className="min-h-[44px] underline">Probar de nuevo</button>
+      </div>
     ) : (
-      <Loading label="Cargando los números…" />
+      <IconLoader2 className="mx-auto my-12 animate-spin text-neutral-500" size={36} />
     );
   }
 
   const r = totales[periodo];
   return (
     <section className="space-y-3">
-      <Choice
-        label="Ventas por período"
-        value={periodo}
-        onChange={(id) => { setInterno(id); onPeriodo?.(id); }}
-        options={PERIODOS.map(({ id, label }) => ({ id, label, detail: formatARS(totales[id].ventas) }))}
-      />
-      {error && <Alert tone="warn">Sin conexión: estos números pueden estar atrasados.</Alert>}
+      <div className="grid grid-cols-3 gap-2">
+        {PERIODOS.map(({ id, label }) => (
+          <button
+            key={id}
+            aria-pressed={periodo === id}
+            onClick={() => { setInterno(id); onPeriodo?.(id); }}
+            className={`min-h-[76px] rounded-2xl px-1 py-2 ${periodo === id ? "bg-[#1a3028] text-white" : "bg-white text-neutral-900"}`}
+          >
+            <span className="block text-base font-bold">{label}</span>
+            <span className="block break-words text-base font-black sm:text-2xl">{formatARS(totales[id].ventas)}</span>
+          </button>
+        ))}
+      </div>
+
+      {error && <p className="rounded-2xl bg-amber-100 p-3 text-base font-bold text-amber-900">Sin conexión: estos números pueden estar atrasados.</p>}
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <Stat label="Cobrado" value={formatARS(r.cobrado)} detail={`${r.cantidad} ventas en total`} tone="ok" />
-        <Stat label="A cuenta" value={formatARS(r.a_cuenta)} detail="Ventas fiadas" tone="warn" />
-        <Stat label="Abonos" value={formatARS(r.abonos)} detail="Pagos de cuentas" tone="ok" />
-        <Link href="/dashboard/clientes" className="rounded-card">
-          <Stat label="Total adeudado" value={formatARS(r.adeudado)} detail={`Deben ${r.deudores} clientes`} tone="bad" />
+        <Dato titulo="Cobrado" valor={r.cobrado} detalle={`de ${r.cantidad} ventas`} clase="text-emerald-700" />
+        <Dato titulo="A cuenta" valor={r.a_cuenta} detalle="ventas fiadas" clase="text-amber-700" />
+        <Dato titulo="Abonos recibidos" valor={r.abonos} detalle="pagos de cuentas" clase="text-emerald-700" />
+        <Link href="/dashboard/clientes">
+          <Dato titulo="Total adeudado" valor={r.adeudado} detalle={`${r.deudores} clientes deben`} clase="text-red-700" />
         </Link>
       </div>
-      {r.sin_cobrar > 0 && <Alert tone="bad">Sin cobrar y sin cargar a una cuenta: {formatARS(r.sin_cobrar)}</Alert>}
-      {r.a_favor > 0 && <p className="px-1 text-base text-ink-soft">Clientes con saldo a favor: {formatARS(r.a_favor)}</p>}
+      {r.sin_cobrar > 0 && (
+        <p className="rounded-2xl bg-red-50 p-3 text-base font-bold text-red-800">Sin cobrar y sin cuenta: {formatARS(r.sin_cobrar)}</p>
+      )}
+      {r.a_favor > 0 && <p className="px-1 text-base font-semibold text-neutral-600">Clientes con saldo a favor: {formatARS(r.a_favor)}</p>}
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <Card>
-          <CardTitle>Web y local</CardTitle>
-          <div className="mt-2">
-            <Row label={`Web (${r.web.cantidad})`}>{formatARS(r.web.total)}</Row>
-            <Row label={`Local (${r.local.cantidad})`}>{formatARS(r.local.total)}</Row>
+        <div className="rounded-2xl bg-white p-4">
+          <h2 className="mb-2 text-lg font-black text-neutral-950">Web y local</h2>
+          {([["Web", r.web], ["Local", r.local]] as const).map(([nombre, d]) => (
+            <p key={nombre} className="flex justify-between gap-3 py-1 text-lg">
+              <span className="font-semibold text-neutral-700">{nombre} ({d.cantidad})</span>
+              <span className="font-black text-neutral-950">{formatARS(d.total)}</span>
+            </p>
+          ))}
+        </div>
+        <div className="rounded-2xl bg-white p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-lg font-black text-neutral-950">Más vendidos</h2>
+            <button onClick={() => void cargar()} aria-label="Actualizar" className="grid h-11 w-11 place-items-center rounded-full text-neutral-600">
+              <IconRefresh size={22} className={cargando ? "animate-spin" : ""} />
+            </button>
           </div>
-        </Card>
-        <Card>
-          <CardTitle>Más vendidos</CardTitle>
-          <div className="mt-2">
-            {r.productos.length === 0
-              ? <p className="text-lg text-ink-soft">Todavía no hay ventas en este período.</p>
-              : r.productos.map((p) => <Row key={p.nombre} label={p.nombre}>{Number(p.cantidad).toLocaleString("es-AR")}</Row>)}
-          </div>
-        </Card>
+          {r.productos.length === 0 ? (
+            <p className="text-base font-semibold text-neutral-600">Sin ventas en este período.</p>
+          ) : (
+            <ol>
+              {r.productos.map((p) => (
+                <li key={p.nombre} className="flex justify-between gap-3 py-1 text-lg">
+                  <span className="min-w-0 break-words font-semibold text-neutral-700">{p.nombre}</span>
+                  <span className="shrink-0 font-black text-neutral-950">{Number(p.cantidad).toLocaleString("es-AR")}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
       </div>
-      <Button size="sm" variant="ghost" onClick={() => void cargar()} disabled={cargando}>
-        <IconRefresh size={22} className={cargando ? "animate-spin" : ""} /> Actualizar
-      </Button>
     </section>
   );
 }

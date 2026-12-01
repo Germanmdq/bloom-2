@@ -15,6 +15,7 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 
 ## Sincronización desde "bloom final"
 - `npm run sync:desde-final`: **borra todo** "bloom nuevo" (usuarios incluidos, sin backup) y carga la copia completa. Pide escribir `SI`. No correrlo sin un "SI" explícito del dueño en ese momento, y **nunca después de empezar a usar bloom-2** (borraría los pedidos reales).
+- **No borra:** las reservas (`TABLAS_PROPIAS`), los ajustes de bloom-2 (salvo el plato del día, que viene de "bloom final") ni los teléfonos cargados al personal. Una tabla propia nueva se agrega a `TABLAS_PROPIAS`.
 - `-- --revisar`: compara las dos bases y lista los saldos que no cuadran; no escribe nada.
 - `-- --conservar-admin=TELÉFONO`: conserva además esa cuenta ADMIN de "bloom nuevo".
 - Lee "bloom final" en una sola consulta y reemplaza en una sola operación verificada: si algo no coincide, se deshace todo. Usa la sesión de la CLI de Supabase. Durante la carga pausa los triggers de las tablas de `public` y comprueba que vuelvan a quedar activos.
@@ -32,20 +33,37 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - Informes: función `resumen_ventas`. Los abonos no son ventas.
 
 ## Diseño
-- Base: shadcn/ui (MIT) + Radix + `cva`, adaptada a Bloom. Colores, letra, bordes y sombras en `app/globals.css` (`@theme`); componentes en `components/ui` (`button`, `field`, `card`, `choice`, `status`, `feedback`, `sheet`, `quantity`, `product-image`).
-- Las pantallas usan esos componentes y los nombres de color (`brand`, `gold`, `cream`, `page`, `surface`, `sunken`, `line`, `ink`…): nada de `[#hex]` ni estilos repetidos. Títulos en Bricolage Grotesque, texto en Figtree.
-- Celular primero: letra de 14px o más, botones de 44px o más y con texto en las acciones importantes.
-- Estados, con un solo significado y siempre con texto: `bad` = impago o problema, `warn` = parcial o en curso, `ok` = pagado o listo. Usar `EstadoPedidoChip` y `EstadoCobroChip`. Única excepción: las tarjetas de mesas (ver "No tocar").
-- El ticket impreso (`ReceiptModal`) tiene su propio diseño en negro: no usar ahí los colores de la web.
+- Se mantiene la interfaz Bloom de siempre (el dueño rechazó el rediseño del 2026-11-30 con shadcn/ui: no volver a proponerlo). Clientes: `app/bloom-ui.css` y `app/menu/menu-pwa.css`. Panel: `app/dashboard/dashboard.css`. Las pantallas nuevas usan esos mismos estilos.
+- La portada lleva el video de fondo en el hero (`/videos/yogurt-pouring.mp4`), con "Para llevar" y "En el local" encima.
+- Celular primero: lo esencial sin scroll, textos grandes y botones obvios.
+- **Deuda:** el cliente la ve solo en `/cuenta` → "Mi cuenta corriente", con tono neutro ("Saldo pendiente: $X"). En el panel, "Total adeudado" va solo en Clientes y en Informes. Nada de etiquetas de deuda en mesas ni POS.
+- El aviso de stock bajo va solo en las pantallas de stock (en el menú, un número chico).
+
+## Modalidad del pedido (`lib/menu/modalidad.ts`)
+- "Para llevar" o "En el local" se elige al inicio y manda en la carta, el carrito y el pedido. El QR de mesa la fija en "En el local".
+- Para llevar: retiro o delivery, nunca mesa. En el local: mesa.
+- "Cafetería Delivery" (para llevar) y "Cafetería" (salón) nunca aparecen juntas. `nombrePublico()` saca "Delivery" solo al mostrar.
+- Una categoría que no está en las listas no se muestra. Dudas en `~/Documents/bloom-2-revisar/productos-modalidad.md`: no adivinar.
+- `/api/orders` toma nombre y precio de la base y rechaza productos de otra modalidad. Nunca confía en el precio del teléfono.
+- Si cambia la estructura de la carta, cambiar `MENU_CACHE_VERSION`.
+
+## Reservas
+- Tabla `reservations` (solo en "bloom nuevo"). El cliente crea las suyas con su sesión; el personal ve y gestiona todas en `/dashboard/reservations`. Sin clave foránea a usuarios a propósito, para que sobrevivan a la sincronización.
+
+## Velocidad
+- RLS: llamar a las funciones como `(SELECT public.is_staff())`, para que se calculen una vez por consulta y no por fila.
+- Sesión: `auth.getClaims()` (verifica la firma sin viaje). El rol se lee siempre de la base (`requireDashboardAdmin`).
+- Nada de traer todos los pedidos: acotar por fecha, paginar y pedir solo las columnas que se usan. Lo pesado (Excel, gráficos, POS) se carga cuando hace falta.
+- Al cobrar, el stock va en una sola llamada (`descontar_stock_venta`). Los botones muestran el cambio al tocarlos y lo deshacen si el servidor lo rechaza.
 
 ## Forma de trabajo
 - Cada cambio terminado se despliega a producción: mergear a `main` y verificar que el deploy de Vercel quede en Ready.
-- Antes de desplegar tienen que pasar build, tsc y tests (`npm run build`, `npx tsc --noEmit`, `node --test lib/phone.test.mjs lib/getnet.test.mjs lib/agent/core.test.mjs lib/agent/order.test.mjs lib/os/core.test.mjs lib/orders/estados.test.mjs lib/fechas.test.mjs`). Si algo falla, no desplegar y avisar.
+- Antes de desplegar tienen que pasar build, tsc y tests (`npm run build`, `npx tsc --noEmit`, `node --test lib/phone.test.mjs lib/getnet.test.mjs lib/agent/core.test.mjs lib/agent/order.test.mjs lib/os/core.test.mjs lib/orders/estados.test.mjs lib/fechas.test.mjs lib/menu/modalidad.test.mjs`). Si algo falla, no desplegar y avisar.
 - Nunca correr migraciones SQL ni modificar o borrar datos reales sin aprobación explícita del dueño.
 - Nunca imprimir ni guardar la clave `service_role` ni otros secretos; las credenciales van solo en variables de entorno de Vercel.
 
 ## Acceso
-- Una sola entrada: `/acceso`. Los clientes, por teléfono; el personal, por teléfono o email ("Soy del personal"). Es personal quien tiene `is_customer = false`: los clientes también tienen un `role` guardado.
+- Una sola entrada: `/acceso`. Un solo campo de teléfono: si es del personal, pide la contraseña; si es cliente, entra directo. No se pregunta nada más hasta cerrar sesión. El teléfono del personal se carga en Dashboard → Personal. Es personal quien tiene `is_customer = false`: los clientes también tienen un `role` guardado.
 - Los teléfonos se comparan por `profiles.tel_norm`. Si está repetido, no se entra a ninguna cuenta: hay que hablar con el local.
 - Clientes entran sin contraseña; el staff (ADMIN, MANAGER, WAITER, KITCHEN) entra con contraseña (`/api/auth/staff-login`).
 - Admin: teléfono 2236151152 (existe solo en "bloom nuevo": la sincronización la borra, salvo con `--conservar-admin`). La contraseña se cambia en `/dashboard/password`.
@@ -66,11 +84,11 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 
 ## Pendientes
 - Falta la sincronización final (con el local cerrado, justo antes de empezar a usar bloom-2).
-- Avisos push: faltan las claves VAPID en Vercel.
-- `/reservations`: la tabla `reservations` no existe; el formulario avisa que no pudo guardar.
+- Definir la modalidad de los productos dudosos (`~/Documents/bloom-2-revisar/productos-modalidad.md`).
 - Teléfonos de clientes repetidos o incompletos: revisarlos a mano antes de abrir (no se corrigen solos).
 - Login sin contraseña: quien conozca el teléfono de un cliente puede entrar a su cuenta (no hay código por SMS).
 - Migración `supabase/migrations/20261031000000_proveedores_gastos_os.sql` (proveedores, compras, gastos, pagos y registro de la API de Bloom OS): sin ejecutar, espera aprobación.
+- Ya aplicada en "bloom nuevo": `20261202000000_reservas_y_velocidad.sql` (2026-11-30).
 - Ya aplicada en "bloom nuevo": `20261201000000_base_unificada.sql` (2026-11-30), con la primera copia verificada.
 - Ya aplicada: `20261027000000_acceso_clientes.sql` (RLS por cliente, 2026-10-30). Reversión en `~/Proyectos/bloom-2-backups/revertir-acceso-clientes.sql`.
 - Interfaz de proveedores y gastos en el dashboard de Bloom y POS conversacional.

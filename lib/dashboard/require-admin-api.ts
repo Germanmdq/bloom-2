@@ -1,36 +1,25 @@
 import { createClient } from "@/lib/supabase/server";
-import { isAdminEmail } from "@/lib/auth/admin";
-import type { User } from "@supabase/supabase-js";
 
-/** Usuario autenticado con acceso operativo al dashboard. */
-export async function requireDashboardAdmin(): Promise<User | null> {
+export type Personal = { id: string; role: "ADMIN" | "MANAGER" | "WAITER" | "KITCHEN" };
+
+/**
+ * Personal con sesión, o null. La firma del token se verifica acá mismo (ES256, sin viaje a Auth) y el rol
+ * se lee siempre de la base. Un cliente (is_customer) nunca es personal, aunque tenga un rol guardado.
+ */
+export async function requireDashboardAdmin(): Promise<Personal | null> {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) return null;
+  const { data } = await supabase.auth.getClaims();
+  const id = data?.claims?.sub;
+  if (!id) return null;
 
-  if (isAdminEmail(user.email)) return user;
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role, is_customer")
-    .eq("id", user.id)
-    .maybeSingle();
-  // Un cliente (is_customer) nunca es personal, aunque su rol por defecto sea WAITER.
-  if (profile?.is_customer === true) return null;
-  if (!["ADMIN", "WAITER", "KITCHEN", "MANAGER"].includes(profile?.role ?? "")) return null;
-  return user;
+  const { data: profile } = await supabase.from("profiles").select("role, is_customer").eq("id", id).maybeSingle();
+  if (!profile || profile.is_customer !== false) return null;
+  if (!["ADMIN", "MANAGER", "WAITER", "KITCHEN"].includes(profile.role ?? "")) return null;
+  return { id, role: profile.role };
 }
 
-/** Solo administradores/encargados (ADMIN, MANAGER o el email admin histórico). Para altas y bajas de personal. */
-export async function requireManager(): Promise<User | null> {
-  const user = await requireDashboardAdmin();
-  if (!user) return null;
-  if (isAdminEmail(user.email)) return user;
-
-  const supabase = await createClient();
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  return ["ADMIN", "MANAGER"].includes(profile?.role ?? "") ? user : null;
+/** Solo administradores o encargados. */
+export async function requireManager(): Promise<Personal | null> {
+  const personal = await requireDashboardAdmin();
+  return personal && ["ADMIN", "MANAGER"].includes(personal.role) ? personal : null;
 }

@@ -1,6 +1,3 @@
-import { buttonVariants } from "@/components/ui/button";
-import { controlClass } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
 import React, { useState, useEffect, useMemo } from "react";
 import { IconX, IconCheck, IconPlus, IconMinus } from "@tabler/icons-react";
 
@@ -419,7 +416,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
     if (!isOpen || !product) return null;
 
     return (
-        <div className="fixed inset-0 z-[200] bg-black/60 flex items-end sm:items-center justify-center animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[200] bg-black/60 flex items-end sm:items-center justify-center backdrop-blur-sm animate-in fade-in duration-200">
             <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg max-h-[95vh] flex flex-col shadow-2xl overflow-hidden">
                 <div className="px-5 pt-5 pb-4 border-b border-gray-100 flex justify-between items-start">
                     <div>
@@ -444,9 +441,9 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                     {variantGroups.map((group) => (
                         <div key={group.id}>
                             <div className="flex items-center justify-between mb-3 gap-2">
-                                <h3 className="font-black text-gray-800 text-sm flex items-center gap-2">
+                                <h3 className="font-black text-gray-800 text-sm uppercase tracking-wide flex items-center gap-2">
                                     {group.name}
-                                    {isGroupSatisfied(group) && <IconCheck size={15} className="text-ok shrink-0" strokeWidth={3} />}
+                                    {isGroupSatisfied(group) && <IconCheck size={15} className="text-green-500 shrink-0" strokeWidth={3} />}
                                 </h3>
                                 <span className="text-xs font-bold bg-gray-100 text-gray-500 px-2 py-0.5 rounded-md shrink-0">
                                     {group.selectionMode === "quantity"
@@ -477,7 +474,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                                         type="button"
                                                         aria-label={`Menos ${option.name}`}
                                                         onClick={() => adjustQuantity(group, option.name, -1)}
-                                                        className={buttonVariants({ variant: "soft", size: "icon" })}
+                                                        className="w-9 h-9 rounded-lg bg-white border-2 border-gray-200 flex items-center justify-center text-gray-700 hover:border-bloom-300 active:scale-95 transition-all disabled:opacity-40"
                                                         disabled={count <= 0}
                                                     >
                                                         <IconMinus size={16} strokeWidth={2.5} />
@@ -487,7 +484,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                                         type="button"
                                                         aria-label={`Más ${option.name}`}
                                                         onClick={() => adjustQuantity(group, option.name, 1)}
-                                                        className={buttonVariants({ size: "icon" })}
+                                                        className="w-9 h-9 rounded-lg bg-bloom-600 border-2 border-bloom-600 flex items-center justify-center text-white hover:bg-bloom-700 active:scale-95 transition-all disabled:opacity-40"
                                                         disabled={sumGroupQuantities(group.id, quantitySelections) >= group.max}
                                                     >
                                                         <IconPlus size={16} strokeWidth={2.5} />
@@ -520,7 +517,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                     ))}
 
                     <div>
-                        <h3 className="font-black text-gray-700 text-sm mb-2">
+                        <h3 className="font-black text-gray-700 text-sm uppercase tracking-wide mb-2">
                             📝 Observaciones <span className="text-gray-300 font-normal normal-case">(opcional)</span>
                         </h3>
                         <textarea
@@ -528,13 +525,13 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                             onChange={(e) => setObservations(e.target.value)}
                             placeholder="Ej: sin cebolla, bien cocido, sin sal…"
                             rows={2}
-                            className={cn(controlClass, "min-h-12 text-base resize-none")}
+                            className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 text-gray-800 placeholder:text-gray-300 focus:outline-none focus:border-bloom-300 resize-none text-sm font-medium"
                         />
                     </div>
 
                     {onAddAndCheckout && (
                         <div className="space-y-4 border-t border-gray-100 pt-4">
-                            <h3 className="font-black text-gray-800 text-sm">¿Cómo recibís el pedido?</h3>
+                            <h3 className="font-black text-gray-800 text-sm uppercase tracking-wide">¿Cómo recibís el pedido?</h3>
 
                             <div className="grid grid-cols-2 gap-2">
                                 {[
@@ -566,18 +563,18 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                 placeholder="Nombre completo *"
                                 value={ci.name}
                                 onChange={(e) => setCi({ name: e.target.value })}
-                                className={`w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all ${errors.name ? "border-bad/40 bg-bad-soft" : "border-gray-200 focus:border-bloom-400"}`}
+                                className={`w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all ${errors.name ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-bloom-400"}`}
                             />
-                            {errors.name && <p className="text-bad text-xs -mt-2">{errors.name}</p>}
+                            {errors.name && <p className="text-red-500 text-xs -mt-2">{errors.name}</p>}
 
                             <input
                                 type="tel"
                                 placeholder="Teléfono / WhatsApp *"
                                 value={ci.phone}
                                 onChange={(e) => setCi({ phone: e.target.value })}
-                                className={`w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all ${errors.phone ? "border-bad/40 bg-bad-soft" : "border-gray-200 focus:border-bloom-400"}`}
+                                className={`w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all ${errors.phone ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-bloom-400"}`}
                             />
-                            {errors.phone && <p className="text-bad text-xs -mt-2">{errors.phone}</p>}
+                            {errors.phone && <p className="text-red-500 text-xs -mt-2">{errors.phone}</p>}
 
                             {ci.type === "delivery" && (
                                 <div>
@@ -586,9 +583,9 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                         placeholder="Dirección de entrega *"
                                         value={ci.address}
                                         onChange={(e) => setCi({ address: e.target.value })}
-                                        className={`w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all ${errors.address ? "border-bad/40 bg-bad-soft" : "border-gray-200 focus:border-bloom-400"}`}
+                                        className={`w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all ${errors.address ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-bloom-400"}`}
                                     />
-                                    {errors.address && <p className="text-bad text-xs mt-1">{errors.address}</p>}
+                                    {errors.address && <p className="text-red-500 text-xs mt-1">{errors.address}</p>}
                                 </div>
                             )}
                         </div>
@@ -613,7 +610,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                 <button
                                     type="button"
                                     onClick={validateAndCheckout}
-                                    className={buttonVariants({ size: "sm", className: "w-full" })}
+                                    className="w-full rounded-xl bg-bloom-600 py-4 text-base font-black text-white shadow-lg transition-all hover:bg-bloom-700 active:scale-[0.98]"
                                 >
                                     ✓ Confirmar Pedido
                                 </button>

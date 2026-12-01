@@ -50,7 +50,7 @@ export function ProductCard({ product, onAdd }: ProductCardProps) {
                 )}
 
                 {/* Price IconTag Overlay */}
-                <div className="absolute bottom-2 right-2 bg-white/95 shadow-sm px-2.5 py-1 rounded-lg text-sm font-black text-gray-900 border border-gray-100 group-hover:border-bloom-600 group-hover:text-bloom-600 transition-colors">
+                <div className="absolute bottom-2 right-2 bg-white/95 backdrop-blur shadow-sm px-2.5 py-1 rounded-lg text-sm font-black text-gray-900 border border-gray-100 group-hover:border-bloom-600 group-hover:text-bloom-600 transition-colors">
                     ${Number(product.price || 0).toLocaleString('es-AR')}
                 </div>
             </div>
@@ -60,7 +60,7 @@ export function ProductCard({ product, onAdd }: ProductCardProps) {
                 <h3 className="font-bold text-gray-800 text-sm leading-tight mb-1 line-clamp-1 group-hover:text-bloom-600 transition-colors">
                     {product.name}
                 </h3>
-                <p className="text-xs text-gray-400 line-clamp-2 mb-2 flex-1 leading-relaxed">
+                <p className="text-[11px] text-gray-400 line-clamp-2 mb-2 flex-1 leading-relaxed">
                     {product.description || 'Sin descripción'}
                 </p>
 

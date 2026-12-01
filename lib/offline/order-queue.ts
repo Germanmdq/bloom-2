@@ -55,7 +55,7 @@ export function removeOfflineOrder(orderId: string): void {
   }
 }
 
-export async function syncOfflineOrders(): Promise<{ synced: number; failed: number }> {
+export async function syncOfflineOrders(): Promise<{ synced: number; failed: number; rejected?: string[] }> {
   if (typeof window === "undefined" || !navigator.onLine) {
     return { synced: 0, failed: 0 };
   }
@@ -65,6 +65,7 @@ export async function syncOfflineOrders(): Promise<{ synced: number; failed: num
 
   let synced = 0;
   let failed = 0;
+  const rejected: string[] = [];
 
   for (const order of queue) {
     try {
@@ -88,6 +89,10 @@ export async function syncOfflineOrders(): Promise<{ synced: number; failed: num
       if (res.ok) {
         removeOfflineOrder(order.id);
         synced++;
+      } else if (res.status === 400 || res.status === 409) {
+        const body = await res.json().catch(() => ({}));
+        rejected.push(body.error ?? "El local no pudo recibir el pedido.");
+        removeOfflineOrder(order.id);
       } else {
         failed++;
       }
@@ -96,5 +101,5 @@ export async function syncOfflineOrders(): Promise<{ synced: number; failed: num
     }
   }
 
-  return { synced, failed };
+  return { synced, failed, rejected };
 }

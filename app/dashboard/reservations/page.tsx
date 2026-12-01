@@ -1,7 +1,8 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { IconCalendar, IconClock, IconUsers, IconPhone, IconCircleCheck, IconCircleX, IconRefresh } from "@tabler/icons-react";
 
@@ -18,33 +19,41 @@ type Reservation = {
 };
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-    PENDING:   { label: "Pendiente",  color: "bg-warn-soft text-warn" },
-    CONFIRMED: { label: "Confirmada", color: "bg-ok-soft text-ok" },
-    CANCELLED: { label: "Cancelada",  color: "bg-bad-soft text-bad" },
+    PENDING:   { label: "Pendiente",  color: "bg-yellow-100 text-yellow-700" },
+    CONFIRMED: { label: "Confirmada", color: "bg-green-100 text-green-700" },
+    CANCELLED: { label: "Cancelada",  color: "bg-red-100 text-red-500" },
 };
 
 export default function ReservationsPage() {
-    const supabase = createClient();
-    const [reservations, setReservations] = useState<Reservation[]>([]);
-    const [loading, setLoading] = useState(true);
+    const queryClient = useQueryClient();
     const [filter, setFilter] = useState<"ALL" | "PENDING" | "CONFIRMED" | "CANCELLED">("ALL");
-
-    const load = async () => {
-        setLoading(true);
-        const { data } = await supabase
-            .from("reservations")
-            .select("*")
-            .order("date", { ascending: true })
-            .order("time", { ascending: true });
-        setReservations(data ?? []);
-        setLoading(false);
-    };
-
-    useEffect(() => { load(); }, []);
+    const { data: reservations = [], isLoading: loading, error, refetch } = useQuery({
+        queryKey: ["reservas"],
+        staleTime: 30_000,
+        queryFn: async () => {
+            const ayer = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+            const { data, error } = await createClient()
+                .from("reservations")
+                .select("id, customer_name, customer_phone, date, time, guests, notes, status, created_at")
+                .gte("date", ayer)
+                .order("date")
+                .order("time")
+                .limit(300);
+            if (error) throw error;
+            return data as Reservation[];
+        },
+    });
+    const load = () => void refetch();
 
     const updateStatus = async (id: string, status: Reservation["status"]) => {
-        await supabase.from("reservations").update({ status }).eq("id", id);
-        setReservations(rs => rs.map(r => r.id === id ? { ...r, status } : r));
+        const antes = queryClient.getQueryData<Reservation[]>(["reservas"]);
+        queryClient.setQueryData<Reservation[]>(["reservas"], (rs) => rs?.map((r) => (r.id === id ? { ...r, status } : r)));
+        const { data, error } = await createClient().from("reservations").update({ status }).eq("id", id).select("id");
+        if (error || !data?.length) {
+            queryClient.setQueryData(["reservas"], antes);
+            toast.error("No se pudo cambiar la reserva.");
+        }
+        void queryClient.invalidateQueries({ queryKey: ["reservas-pendientes"] });
     };
 
     const filtered = filter === "ALL" ? reservations : reservations.filter(r => r.status === filter);
@@ -54,12 +63,12 @@ export default function ReservationsPage() {
         <div className="min-h-full pb-24">
             <div className="flex items-center justify-between mb-6">
                 <div>
-                    <h2 className="text-2xl font-bold md:text-3xl">Reservas</h2>
+                    <h2 className="text-3xl font-bold tracking-tight text-gray-900">Reservas</h2>
                     {pending > 0 && (
-                        <p className="text-sm text-warn font-bold mt-0.5">{pending} pendiente{pending > 1 ? "s" : ""} de confirmar</p>
+                        <p className="text-sm text-yellow-600 font-bold mt-0.5">{pending} pendiente{pending > 1 ? "s" : ""} de confirmar</p>
                     )}
                 </div>
-                <button onClick={load} className={buttonVariants({ variant: "soft", size: "sm" })}>
+                <button onClick={load} className="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 transition-colors">
                     <IconRefresh size={18} className="text-gray-500" />
                 </button>
             </div>
@@ -70,13 +79,14 @@ export default function ReservationsPage() {
                     <button
                         key={s}
                         onClick={() => setFilter(s)}
-                        className={`px-4 py-1.5 rounded-full text-sm font-bold transition-colors ${filter === s ? "bg-brand text-white" : "bg-gray-100 text-gray-500 hover:bg-gray-200"}`}
+                        className={`px-4 py-1.5 rounded-full text-sm font-bold transition-colors ${filter === s ? "bg-black text-white" : "bg-gray-100 text-gray-500 hover:bg-gray-200"}`}
                     >
                         {s === "ALL" ? "Todas" : STATUS_LABELS[s].label}
                     </button>
                 ))}
             </div>
 
+            {error && <p className="mb-4 rounded-2xl bg-red-50 p-4 text-base font-semibold text-red-700">No se pudieron cargar las reservas.</p>}
             {loading ? (
                 <div className="text-gray-400 text-sm">Cargando...</div>
             ) : filtered.length === 0 ? (
@@ -112,7 +122,7 @@ export default function ReservationsPage() {
                                 </div>
 
                                 {r.notes && (
-                                    <p className="text-xs text-gray-400 bg-gray-50 px-3 py-2 rounded-xl">
+                                    <p className="text-xs text-gray-400 bg-gray-50 px-3 py-2 rounded-xl italic">
                                         {`\u201C${r.notes}\u201D`}
                                     </p>
                                 )}
@@ -121,13 +131,13 @@ export default function ReservationsPage() {
                                     <div className="flex gap-2 pt-1">
                                         <button
                                             onClick={() => updateStatus(r.id, "CONFIRMED")}
-                                            className={buttonVariants({ variant: "ok", size: "sm", className: "flex-1" })}
+                                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-green-500 hover:bg-green-600 text-white text-sm font-black transition-colors"
                                         >
                                             <IconCircleCheck size={16} /> Confirmar
                                         </button>
                                         <button
                                             onClick={() => updateStatus(r.id, "CANCELLED")}
-                                            className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}
+                                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-gray-100 hover:bg-red-50 text-gray-500 hover:text-red-500 text-sm font-black transition-colors"
                                         >
                                             <IconCircleX size={16} /> Cancelar
                                         </button>

@@ -1,7 +1,6 @@
 "use client";
 
-import { Loading } from "@/components/ui/feedback";
-import { buttonVariants } from "@/components/ui/button";
+import { LowStockBanner } from "@/components/dashboard/LowStockBanner";
 import { useState, useMemo } from "react";
 import {
     useProveedores, useInsumos, useInsumosByProveedor,
@@ -31,19 +30,22 @@ export default function ComprasYStockPage() {
 
     if (loadProv || loadIns || loadGastosTodos) {
         return (
-            <Loading />
+            <div className="h-full flex items-center justify-center">
+                <IconLoader2 className="animate-spin text-gray-300" size={64} />
+            </div>
         );
     }
 
     return (
-        <div className="pb-6">
+        <div className="pb-40">
             {/* HEADER */}
-            <header className="mb-5 flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <LowStockBanner />
+            <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div>
-                    <h1 className="text-2xl font-bold md:text-3xl">
+                    <h1 className="text-4xl font-black text-gray-900 tracking-tight mb-1 uppercase">
                         Compras & Stock
                     </h1>
-                    <p className="text-gray-400 font-bold text-xs">
+                    <p className="text-gray-400 font-bold text-xs uppercase tracking-[0.3em]">
                         Proveedores · Insumos · Gastos Fijos
                     </p>
                 </div>
@@ -54,7 +56,7 @@ export default function ComprasYStockPage() {
                             // Find the GestionPanel and trigger provider modal
                             window.dispatchEvent(new CustomEvent('open-provider-modal'));
                         }}
-                        className={buttonVariants({ variant: "soft", size: "sm" })}
+                        className="h-12 px-6 rounded-2xl bg-white border border-gray-100 shadow-sm flex items-center gap-2 font-black text-[10px] uppercase tracking-widest hover:bg-black hover:text-white transition-all"
                     >
                         <IconUsers size={16} /> + Proveedor
                     </button>
@@ -62,7 +64,7 @@ export default function ComprasYStockPage() {
                         onClick={() => {
                             window.dispatchEvent(new CustomEvent('open-gasto-modal'));
                         }}
-                        className={buttonVariants({ size: "sm" })}
+                        className="h-12 px-6 rounded-2xl bg-black text-white shadow-xl shadow-black/10 flex items-center gap-2 font-black text-[10px] uppercase tracking-widest hover:scale-105 transition-all"
                     >
                         <IconReceipt size={16} /> + Gasto
                     </button>

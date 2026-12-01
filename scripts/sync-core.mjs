@@ -13,6 +13,9 @@ const dolar = (texto) => {
   return `${tag}${texto}${tag}`;
 };
 
+/** Tablas que existen solo en bloom-2 y NO se borran al sincronizar. */
+export const TABLAS_PROPIAS = ["reservations"];
+
 export const SQL_TABLAS = `select json_agg(c.relname order by c.relname) as r from pg_class c
   where c.relnamespace='public'::regnamespace and c.relkind='r'`;
 
@@ -87,7 +90,9 @@ export async function preparar({ leer, leerDestino }) {
     }
     return { tabla: t, columnas: origen.filter((c) => destino.includes(c)), destino };
   });
-  return { plan, tablasDestino: tablasD };
+  const chocan = TABLAS_PROPIAS.filter((t) => tablasO.includes(t));
+  if (chocan.length) throw new Error(`"bloom final" ahora también tiene ${chocan.join(", ")}. Hay que decidir cuál vale. No se borró nada.`);
+  return { plan, tablasDestino: tablasD.filter((t) => !TABLAS_PROPIAS.includes(t)) };
 }
 
 /** Lee todo en UNA consulta: pedidos, saldos y usuarios quedan del mismo instante. */
@@ -135,6 +140,10 @@ export function armarReemplazo({ plan, tablasDestino, datos, conservar }) {
       insert into sync_staging.filas(tabla, fila) select 'keep:auth.identities', to_jsonb(i) from auth.identities i where i.user_id=v_admin;
       insert into sync_staging.filas(tabla, fila) select 'keep:public.profiles', to_jsonb(p) from public.profiles p where p.id=v_admin;`);
   }
+  // Configuración propia de bloom-2 y teléfonos cargados al personal (con ellos entran en /acceso).
+  L.push(`insert into sync_staging.filas(tabla, fila) select 'propio:ajustes', to_jsonb(a) from public.app_settings a;
+      insert into sync_staging.filas(tabla, fila)
+        select 'propio:telefono', jsonb_build_object('id', p.id, 'phone', p.phone) from public.profiles p where not p.is_customer and p.phone is not null;`);
   L.push(`truncate table ${tablasDestino.map((t) => `public.${ident(t)}`).join(", ")} restart identity;`);
   L.push(`delete from auth.identities where true; delete from auth.users where true;`);
   // El saldo y los estados ya vienen hechos: se pausan los triggers propios SOLO dentro de esta operación
@@ -170,6 +179,21 @@ export function armarReemplazo({ plan, tablasDestino, datos, conservar }) {
       L.push("delete from public.loyalty_members where true; delete from public.profiles where true;");
     }
   }
+  // De "bloom final" solo se toma el plato del día; el resto de los ajustes es de bloom-2.
+  const ajustes = plan.find((p) => p.tabla === "public.app_settings");
+  const propias = (ajustes?.destino ?? []).filter((c) => !["id", "plato_del_dia_id", "plato_dia_price"].includes(c));
+  if (propias.length) {
+    L.push(`update public.app_settings a set ${propias.map((c) => `${ident(c)} = r.${ident(c)}`).join(", ")}
+      from sync_staging.filas f cross join lateral jsonb_populate_record(null::public.app_settings, f.fila) r
+      where f.tabla='propio:ajustes' and r.id = a.id;`);
+  }
+  L.push(`update public.profiles p set phone = f.fila->>'phone' from sync_staging.filas f
+      where f.tabla='propio:telefono' and p.id = (f.fila->>'id')::uuid and not p.is_customer and p.phone is null;`);
+  // Las reservas quedan; si quien reservó ya no tiene cuenta, siguen con su nombre y teléfono.
+  L.push(`if to_regclass('public.reservations') is not null then
+      update public.reservations x set customer_id = null
+      where customer_id is not null and not exists (select 1 from auth.users u where u.id = x.customer_id);
+    end if;`);
   for (const t of tablasDestino) L.push(`alter table public.${ident(t)} enable trigger user;`);
   L.push(`if exists (select 1 from pg_trigger g join pg_class c on c.oid=g.tgrelid
       where c.relnamespace='public'::regnamespace and not g.tgisinternal and g.tgenabled<>'O') then

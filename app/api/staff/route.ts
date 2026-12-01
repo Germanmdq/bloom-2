@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
+import { createClient as createSessionClient } from '@/lib/supabase/server';
 import { normalizePhone, phoneVariants } from '@/lib/phone';
 import { requireManager } from '@/lib/dashboard/require-admin-api';
 
@@ -50,6 +51,24 @@ export async function POST(req: Request) {
         console.error('Error creating staff:', error);
         return NextResponse.json({ message: error.message }, { status: 500 });
     }
+}
+
+/** Teléfono de alguien del personal: con él (y su contraseña de siempre) entra en /acceso. */
+export async function PATCH(req: Request) {
+    if (!(await requireManager())) return NextResponse.json({ message: 'No autorizado' }, { status: 403 });
+    const { id, phone } = await req.json().catch(() => ({}));
+    const phoneClean = normalizePhone(String(phone ?? ''));
+    if (typeof id !== 'string' || !phoneClean) {
+        return NextResponse.json({ message: 'Teléfono inválido (característica y número, ej. 223 615 1152).' }, { status: 400 });
+    }
+    const supabase = await createSessionClient();
+    const { data: taken, error: takenError } = await supabase.from('profiles').select('id').eq('tel_norm', phoneClean).eq('is_customer', false).neq('id', id).limit(1);
+    if (takenError) return NextResponse.json({ message: 'No se pudo revisar el teléfono.' }, { status: 500 });
+    if (taken.length) return NextResponse.json({ message: 'Ese teléfono ya es de otra persona del equipo.' }, { status: 409 });
+
+    const { data, error } = await supabase.from('profiles').update({ phone: phoneClean }).eq('id', id).eq('is_customer', false).select('id');
+    if (error || !data.length) return NextResponse.json({ message: 'No se pudo guardar el teléfono.' }, { status: 500 });
+    return NextResponse.json({ success: true });
 }
 
 export async function DELETE(req: Request) {
