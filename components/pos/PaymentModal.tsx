@@ -99,11 +99,11 @@ export function PaymentModal({
 
     return (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 md:p-12">
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-md" onClick={onClose} />
+            <div className="absolute inset-0 bg-black/60" onClick={onClose} />
             <motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="relative bg-white w-full max-w-5xl max-h-[96dvh] rounded-[2rem] overflow-hidden shadow-2xl flex flex-col md:flex-row"
+                className="relative bg-white w-full max-w-5xl max-h-[96dvh] rounded-card overflow-hidden shadow-2xl flex flex-col md:flex-row"
             >
                 <form
                     onSubmit={(e) => {
@@ -114,19 +114,19 @@ export function PaymentModal({
                     }}
                     className="flex flex-col md:flex-row w-full h-full"
                 >
-                <div className="md:w-1/3 bg-[#FFD60A] p-4 md:p-7 flex flex-col justify-between relative overflow-hidden shrink-0">
+                <div className="md:w-1/3 bg-gold p-4 md:p-7 flex flex-col justify-between relative overflow-hidden shrink-0">
                     <div>
-                        <h3 className="text-xs md:text-lg font-black uppercase tracking-widest opacity-40 mb-1 md:mb-2">Total a Cobrar</h3>
-                        <p className="text-4xl md:text-6xl font-black tracking-tighter text-black mb-0 md:mb-8">${finalTotal.toLocaleString('es-AR')}</p>
+                        <h3 className="text-xs md:text-lg font-black opacity-40 mb-1 md:mb-2">Total a Cobrar</h3>
+                        <p className="text-4xl md:text-6xl font-black text-ink mb-0 md:mb-8">${finalTotal.toLocaleString('es-AR')}</p>
                     </div>
                     {discount > 0 && (
                         <div className="hidden md:flex flex-col gap-1 bg-black/5 p-4 rounded-xl">
-                            <span className="text-[10px] font-black uppercase opacity-40">Descuento aplicado</span>
-                            <span className="text-2xl font-black text-black">-${Math.round(total * (discount / 100)).toLocaleString('es-AR')}</span>
+                            <span className="text-xs font-black opacity-40">Descuento aplicado</span>
+                            <span className="text-2xl font-black text-ink">-${Math.round(total * (discount / 100)).toLocaleString('es-AR')}</span>
                         </div>
                     )}
                     <div className="mt-8 hidden md:block">
-                        <p className="text-xs font-bold uppercase tracking-widest opacity-40 mb-2">Detalles</p>
+                        <p className="text-xs font-bold opacity-40 mb-2">Detalles</p>
                         <div className="text-sm font-bold flex flex-col gap-1">
                             <span>Items: {cart.length}</span>
                         </div>
@@ -136,7 +136,7 @@ export function PaymentModal({
                 <div className="flex-1 min-h-0 p-4 md:p-8 bg-white flex flex-col overflow-y-auto">
                     {onDiscountPesos && (
                         <div className="md:hidden mb-4 flex items-center justify-between gap-3 rounded-2xl border border-gray-100 bg-gray-50 px-4 py-2.5">
-                            <label htmlFor="pm-discount" className="text-xs font-black uppercase tracking-widest text-gray-500">Descuento $ (opcional)</label>
+                            <label htmlFor="pm-discount" className="text-xs font-black text-gray-500">Descuento $ (opcional)</label>
                             <input
                                 id="pm-discount"
                                 type="text"
@@ -149,10 +149,10 @@ export function PaymentModal({
                         </div>
                     )}
                     <div className="flex justify-between items-center mb-4 md:mb-6">
-                        <h3 className="text-lg md:text-2xl font-black uppercase tracking-tighter">Método de Pago</h3>
+                        <h3 className="text-lg md:text-2xl font-black">Método de Pago</h3>
                         {waiterId && (
                             <div className="flex items-center gap-2 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-100">
-                                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Mozo</span>
+                                <span className="text-xs font-black text-gray-400">Mozo</span>
                                 <span className="text-xs font-bold text-gray-700">Enviado</span>
                             </div>
                         )}
@@ -196,14 +196,14 @@ export function PaymentModal({
                                             >
                                                 <div>
                                                     <p className="font-bold text-gray-900">{cust.full_name}</p>
-                                                    <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest">{cust.phone || 'Sin teléfono'}</p>
+                                                    <p className="text-xs text-gray-400 font-black">{cust.phone || 'Sin teléfono'}</p>
                                                 </div>
                                                 <div className="flex items-center gap-2">
                                                     {Number(cust.coffee_stamps || 0) >= 10 && (
-                                                        <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200">☕ CAFÉ GRATIS</span>
+                                                        <span className="text-xs font-black text-ok bg-ok-soft px-2 py-1 rounded-lg border border-ok/40">☕ CAFÉ GRATIS</span>
                                                     )}
                                                     {Number(cust.balance || 0) > 0 && (
-                                                        <span className="text-[10px] font-black text-red-500 bg-red-50 px-2 py-1 rounded-lg border border-red-100">DEUDOR: ${Number(cust.balance).toLocaleString('es-AR')}</span>
+                                                        <span className="text-xs font-black text-bad bg-bad-soft px-2 py-1 rounded-lg border border-bad/40">DEUDOR: ${Number(cust.balance).toLocaleString('es-AR')}</span>
                                                     )}
                                                 </div>
                                             </button>
@@ -213,14 +213,14 @@ export function PaymentModal({
                             </div>
                         ) : (
                             <div className="space-y-2">
-                                <div className="flex items-center justify-between p-4 bg-gray-900 rounded-2xl border border-black shadow-xl">
+                                <div className="flex items-center justify-between p-4 bg-brand rounded-2xl border border-brand shadow-xl">
                                     <div className="flex items-center gap-4">
                                         <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
                                             <IconUser size={20} className="text-white" />
                                         </div>
                                         <div>
                                             <p className="text-sm font-black text-white leading-none">{linkedName || customerName}</p>
-                                            <p className="text-[10px] font-bold text-white/40 mt-1 uppercase tracking-wider">
+                                            <p className="text-xs font-bold text-white/40 mt-1">
                                                 {clienteStamps !== null ? `${Math.min(stampsConCarrito, 10)}/10 cafés` : 'Cliente Vinculado'}
                                             </p>
                                         </div>
@@ -238,7 +238,7 @@ export function PaymentModal({
                                     </button>
                                 </div>
                                 {cafeGratisDisponible && (
-                                    <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-emerald-500 text-white font-black text-sm animate-pulse">
+                                    <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-ok text-white font-black text-sm animate-pulse">
                                         <span className="text-xl">☕</span>
                                         <span>¡CAFÉ GRATIS! Descontá 1 café del total antes de cobrar.</span>
                                     </div>
@@ -252,44 +252,44 @@ export function PaymentModal({
                             <button
                                 type="button"
                                 onClick={() => setPaymentMethod("CASH")}
-                                className={`p-4 rounded-2xl border-2 text-left transition-all ${paymentMethod === "CASH" ? "border-[#FFD60A] bg-[#FFD60A]/5" : "border-gray-100"}`}
+                                className={`p-4 rounded-2xl border-2 text-left transition-all ${paymentMethod === "CASH" ? "border-gold bg-gold/5" : "border-gray-100"}`}
                             >
                                 <p className="font-black text-sm">Efectivo</p>
-                                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Cash</p>
+                                <p className="text-xs font-bold text-gray-400 mt-0.5">Cash</p>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setPaymentMethod("MERCADO_PAGO")}
-                                className={`p-4 rounded-2xl border-2 text-left transition-all ${paymentMethod === "MERCADO_PAGO" ? "border-sky-500 bg-sky-50" : "border-gray-100"}`}
+                                className={`p-4 rounded-2xl border-2 text-left transition-all ${paymentMethod === "MERCADO_PAGO" ? "border-line-strong bg-brand-soft" : "border-gray-100"}`}
                             >
                                 <p className="font-black text-sm">Mercado Pago</p>
-                                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">QR manual</p>
+                                <p className="text-xs font-bold text-gray-400 mt-0.5">QR manual</p>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setPaymentMethod("SANTANDER_RIO")}
-                                className={`p-4 rounded-2xl border-2 text-left transition-all ${paymentMethod === "SANTANDER_RIO" ? "border-red-500 bg-red-50" : "border-gray-100"}`}
+                                className={`p-4 rounded-2xl border-2 text-left transition-all ${paymentMethod === "SANTANDER_RIO" ? "border-bad/40 bg-bad-soft" : "border-gray-100"}`}
                             >
                                 <p className="font-black text-sm">Santander</p>
-                                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Río</p>
+                                <p className="text-xs font-bold text-gray-400 mt-0.5">Río</p>
                             </button>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <button
                                 type="button"
                                 onClick={() => setPaymentMethod("CUENTA_CORRIENTE")}
-                                className={`p-4 rounded-2xl border-2 text-left transition-all ${paymentMethod === "CUENTA_CORRIENTE" ? "border-orange-500 bg-orange-50" : "border-gray-100"}`}
+                                className={`p-4 rounded-2xl border-2 text-left transition-all ${paymentMethod === "CUENTA_CORRIENTE" ? "border-warn/40 bg-warn-soft" : "border-gray-100"}`}
                             >
                                 <p className="font-black text-sm">Cta. Corriente</p>
-                                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Clientes</p>
+                                <p className="text-xs font-bold text-gray-400 mt-0.5">Clientes</p>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setWillPrintFactura(v => !v)}
-                                className={`p-4 rounded-2xl border-2 text-left transition-all ${willPrintFactura ? "border-purple-500 bg-purple-50" : "border-gray-100"}`}
+                                className={`p-4 rounded-2xl border-2 text-left transition-all ${willPrintFactura ? "border-line-strong bg-brand-soft" : "border-gray-100"}`}
                             >
                                 <p className="font-black text-sm">Factura C</p>
-                                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
+                                <p className="text-xs font-bold text-gray-400 mt-0.5">
                                     <span className="md:hidden">{willPrintFactura ? "✓ Se factura" : "No se factura"}</span>
                                     <span className="hidden md:inline">{willPrintFactura ? "✓ Activo" : "Imprimir"}</span>
                                 </p>
@@ -310,30 +310,30 @@ export function PaymentModal({
                         {paymentMethod === "MERCADO_PAGO" && (
                             <div className="text-center space-y-2">
                                 <p className="text-4xl">📱</p>
-                                <p className="text-sm font-black text-sky-600 uppercase tracking-widest">Mercado Pago</p>
+                                <p className="text-sm font-black text-brand">Mercado Pago</p>
                                 <p className="text-xs font-semibold text-gray-400">Cobrá con tu QR y confirmá cuando el cliente pague.</p>
                                 {cafeGratisDisponible && (
-                                    <p className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-2 rounded-xl mt-2">☕ Café gratis — aplicá el descuento en MP antes de cobrar</p>
+                                    <p className="text-xs font-bold text-ok bg-ok-soft px-3 py-2 rounded-xl mt-2">☕ Café gratis — aplicá el descuento en MP antes de cobrar</p>
                                 )}
                             </div>
                         )}
                         {paymentMethod === "SANTANDER_RIO" && (
                             <div className="text-center">
-                                <p className="text-sm font-bold text-red-600 uppercase tracking-widest mb-2">Santander Río</p>
+                                <p className="text-sm font-bold text-bad mb-2">Santander Río</p>
                                 <p className="text-xs font-semibold text-gray-400">Verificá el comprobante o el ingreso en la cuenta antes de confirmar.</p>
                             </div>
                         )}
                         {paymentMethod === "CUENTA_CORRIENTE" && (
                             <div className="text-center">
-                                <p className="text-sm font-bold text-orange-600 uppercase tracking-widest mb-2">Cuenta Corriente</p>
+                                <p className="text-sm font-bold text-warn mb-2">Cuenta Corriente</p>
                                 {selectedCustomerId ? (
-                                    <div className="bg-orange-50 border border-orange-200 rounded-2xl px-5 py-3 mt-2">
-                                        <p className="text-xs font-black text-orange-400 uppercase tracking-widest mb-0.5">Se carga a</p>
-                                        <p className="text-lg font-black text-orange-700">{linkedName || customerName}</p>
-                                        <p className="text-xs font-bold text-orange-400 mt-1">El total se suma al saldo pendiente</p>
+                                    <div className="bg-warn-soft border border-warn/40 rounded-2xl px-5 py-3 mt-2">
+                                        <p className="text-xs font-black text-warn mb-0.5">Se carga a</p>
+                                        <p className="text-lg font-black text-warn">{linkedName || customerName}</p>
+                                        <p className="text-xs font-bold text-warn mt-1">El total se suma al saldo pendiente</p>
                                     </div>
                                 ) : (
-                                    <p className="text-xs font-semibold text-red-400">Elegí el cliente de la lista de arriba para continuar.</p>
+                                    <p className="text-xs font-semibold text-bad">Elegí el cliente de la lista de arriba para continuar.</p>
                                 )}
                             </div>
                         )}
@@ -353,7 +353,7 @@ export function PaymentModal({
                             className={`flex-[2] py-4 rounded-2xl font-black hover:scale-[1.02] disabled:opacity-20 shadow-xl transition-all ${
                                 needsCustomer
                                 ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                                : "bg-black text-[#FFD60A]"
+                                : "bg-brand text-gold"
                             }`}
                         >
                             {isFinishing ? "..." : (needsCustomer ? "Elegí el cliente" : <><span className="md:hidden">Cobrar y cerrar</span><span className="hidden md:inline">Confirmar Venta</span></>)}

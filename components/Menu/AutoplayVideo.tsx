@@ -68,7 +68,7 @@ export default function AutoplayVideo({ src, poster, className, label }: Props) 
         className="absolute inset-0 grid place-items-center bg-black/10"
         aria-label="Reproducir video"
       >
-        <span className="grid h-14 w-14 place-items-center rounded-full bg-white/80 text-2xl text-[#1a3028] shadow-lg">▶</span>
+        <span className="grid h-14 w-14 place-items-center rounded-full bg-white/80 text-2xl text-brand shadow-lg">▶</span>
       </button>
     )}
     </>

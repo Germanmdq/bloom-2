@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { IconBellRinging, IconLoader2, IconVolumeOff } from "@tabler/icons-react";
+import { motion } from "framer-motion";
+import { IconBellRinging, IconMapPin, IconPhone, IconVolumeOff } from "@tabler/icons-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { EstadoPedidoChip } from "@/components/ui/status";
 import { soundAlerts } from "@/lib/audio/sound-alerts";
 import { formatARS } from "@/lib/format";
-import { ESTADO_LABEL, esDelivery, normalizarEstado, siguientePaso, type EstadoPedido } from "@/lib/orders/estados";
+import { esDelivery, normalizarEstado, siguientePaso, type EstadoPedido } from "@/lib/orders/estados";
 import { createClient } from "@/lib/supabase/client";
 
 export type PedidoWeb = {
@@ -153,78 +156,56 @@ export function PedidoWebCard({ pedido: p }: { pedido: PedidoWeb }) {
   const items = (Array.isArray(p.items) ? p.items : []).filter((i) => !i?.is_meta && i?.id !== "meta-customer");
 
   return (
-    <article className={`flex flex-col rounded-3xl border-4 bg-white p-4 ${nuevo ? "border-red-600" : "border-neutral-200"}`}>
+    <motion.article
+      layout="position"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18 }}
+      className={`flex flex-col gap-3 rounded-card border-2 bg-surface p-4 ${nuevo ? "border-brand" : "border-line"}`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <EstadoPedidoChip estado={estado} />
+        <span className="text-base font-semibold text-ink-soft">
+          {destino(p)}, {new Date(p.created_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
+        </span>
+      </div>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-base font-bold text-neutral-600">
-            {destino(p)} · {new Date(p.created_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
-          </p>
-          <h3 className="break-words text-xl font-black text-neutral-950">{p.customer_name || "Cliente"}</h3>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="text-xl font-black text-neutral-950">{formatARS(p.total)}</p>
-          <p className={`text-base font-bold ${nuevo ? "text-red-700" : "text-neutral-600"}`}>{ESTADO_LABEL[estado]}</p>
-        </div>
+        <h3 className="min-w-0 break-words text-2xl font-bold leading-tight">{p.customer_name || "Cliente"}</h3>
+        <span className="shrink-0 text-2xl font-bold tabular-nums">{formatARS(p.total)}</span>
       </div>
 
-      <ul className="my-3 flex-1 space-y-1 text-lg font-semibold text-neutral-900">
+      <ul className="flex-1 space-y-1 text-lg font-semibold">
         {items.map((i, n) => (
           <li key={n}>
             {Number(i.quantity) || 1} × {i.name}
-            {(i.observations || i.notes) && <span className="block text-base text-amber-800">{i.observations || i.notes}</span>}
+            {(i.observations || i.notes) && <span className="block font-medium text-gold-ink">{i.observations || i.notes}</span>}
           </li>
         ))}
       </ul>
-      {p.delivery_info && <p className="text-base font-semibold text-neutral-700">📍 {p.delivery_info}</p>}
-      {p.payment_notes && <p className="text-base font-semibold text-amber-800">📝 {p.payment_notes}</p>}
-      {p.customer_phone && (
-        <a href={`tel:${p.customer_phone}`} className="inline-flex min-h-[44px] items-center text-base font-bold text-[#2d4a3e] underline">
-          Llamar: {p.customer_phone}
-        </a>
-      )}
+      {p.payment_notes && <p className="rounded-control bg-gold-soft px-4 py-3 text-lg font-semibold">{p.payment_notes}</p>}
+      {p.delivery_info && <p className="flex gap-2 text-lg"><IconMapPin size={24} className="shrink-0" /> {p.delivery_info}</p>}
 
       {cancelando ? (
-        <div className="mt-3 rounded-2xl bg-red-50 p-3">
-          <p className="text-lg font-black text-red-800">¿Cancelar este pedido?</p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <button onClick={() => setCancelando(false)} className="min-h-[56px] rounded-2xl border-2 border-neutral-400 bg-white text-lg font-black text-neutral-800">
-              No
-            </button>
-            <button
-              disabled={espera}
-              onClick={() => void cambiar(p, "cancelado").then(() => setCancelando(false))}
-              className="min-h-[56px] rounded-2xl bg-red-700 text-lg font-black text-white disabled:opacity-60"
-            >
-              Sí, cancelar
-            </button>
+        <div className="space-y-3 rounded-control bg-bad-soft p-4">
+          <p className="text-xl font-bold text-bad">¿Cancelar este pedido?</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="soft" onClick={() => setCancelando(false)}>No</Button>
+            <Button variant="danger" loading={espera} onClick={() => void cambiar(p, "cancelado").then(() => setCancelando(false))}>Sí, cancelar</Button>
           </div>
         </div>
       ) : (
-        <div className="mt-3 space-y-2">
-          {paso && (
-            <button
-              disabled={espera}
-              onClick={() => void cambiar(p, paso.estado)}
-              className={`flex min-h-[64px] w-full items-center justify-center rounded-2xl text-xl font-black text-white disabled:opacity-60 ${nuevo ? "bg-red-700" : "bg-[#2d4a3e]"}`}
-            >
-              {espera ? <IconLoader2 className="animate-spin" /> : paso.boton}
-            </button>
-          )}
-          <div className="flex gap-2">
+        <div className="space-y-2">
+          {paso && <Button block size="lg" loading={espera} onClick={() => void cambiar(p, paso.estado)}>{paso.boton}</Button>}
+          <div className="flex flex-wrap gap-2 [&>*]:flex-1">
             {!p.paid && !p.es_cc && !p.es_comanda && !nuevo && (
-              <Link href={`/dashboard/tables?order=${p.id}`} className="flex min-h-[48px] flex-1 items-center justify-center rounded-2xl border-2 border-[#2d4a3e] text-base font-black text-[#2d4a3e]">
-                Cobrar
-              </Link>
+              <Button asChild size="sm" variant="outline"><Link href={`/dashboard/tables?order=${p.id}`}>Cobrar</Link></Button>
             )}
-            {paso && (
-              <button onClick={() => setCancelando(true)} className="min-h-[48px] flex-1 rounded-2xl text-base font-bold text-red-700">
-                Cancelar
-              </button>
-            )}
+            {p.customer_phone && <Button asChild size="sm" variant="soft"><a href={`tel:${p.customer_phone}`}><IconPhone size={22} /> Llamar</a></Button>}
+            {paso && <Button size="sm" variant="danger-soft" onClick={() => setCancelando(true)}>Cancelar</Button>}
           </div>
         </div>
       )}
-    </article>
+    </motion.article>
   );
 }
 
@@ -246,21 +227,18 @@ export function PedidosSinTomar({ oculto = false }: { oculto?: boolean }) {
   return (
     <>
       {bloqueado && (
-        <button
-          onClick={() => soundAlerts.playOrderAlert()}
-          className="mb-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-amber-200 px-4 text-base font-black text-amber-950"
-        >
-          <IconVolumeOff size={22} /> Tocá acá para activar el sonido
-        </button>
+        <Button block size="sm" variant="gold" className="mb-3" onClick={() => soundAlerts.playOrderAlert()}>
+          <IconVolumeOff size={24} /> Tocá acá para activar el sonido
+        </Button>
       )}
       {sinTomar.length > 0 && (
-        <section role="alert" className="mb-5 rounded-3xl bg-red-100 p-3">
-          <Link href="/dashboard/pedidos" className="flex min-h-[48px] items-center gap-3 px-1 text-xl font-black text-red-800">
-            <IconBellRinging size={28} />
+        <section role="alert" className="mb-5">
+          <Link href="/dashboard/pedidos" className="flex min-h-14 items-center gap-3 rounded-card bg-bad px-4 py-3 text-xl font-bold text-white">
+            <IconBellRinging size={30} className="shrink-0" />
             {sinTomar.length === 1 ? "1 pedido sin tomar" : `${sinTomar.length} pedidos sin tomar`}
           </Link>
           {!oculto && (
-            <div className="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {sinTomar.slice(0, 3).map((p) => <PedidoWebCard key={p.id} pedido={p} />)}
             </div>
           )}

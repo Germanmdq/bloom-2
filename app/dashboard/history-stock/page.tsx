@@ -58,7 +58,7 @@ export default function HistoryStockPage() {
         return (
             <div className="h-full flex flex-col items-center justify-center py-40 gap-4">
                 <IconLoader2 className="animate-spin text-gray-200" size={64} />
-                <p className="text-gray-400 font-bold uppercase tracking-[0.2em] text-xs">Cargando Historial...</p>
+                <p className="text-gray-400 font-bold text-xs">Cargando Historial...</p>
             </div>
         );
     }
@@ -67,23 +67,23 @@ export default function HistoryStockPage() {
         <div className="p-4 md:p-8 max-w-7xl mx-auto pb-40">
             <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
                 <div>
-                    <h1 className="text-4xl font-black text-gray-900 tracking-tight mb-1 uppercase">Historial de Stock</h1>
-                    <p className="text-gray-400 font-bold text-xs uppercase tracking-[0.3em]">Auditoría de Insumos y Movimientos</p>
+                    <h1 className="text-4xl font-black text-gray-900 mb-1">Historial de Stock</h1>
+                    <p className="text-gray-400 font-bold text-xs">Auditoría de Insumos y Movimientos</p>
                 </div>
                 <button 
                     onClick={() => refetch()}
-                    className="w-12 h-12 rounded-2xl bg-white border border-gray-100 shadow-sm flex items-center justify-center text-gray-400 hover:text-black hover:rotate-180 transition-all duration-500"
+                    className="w-12 h-12 rounded-2xl bg-white border border-gray-100 shadow-sm flex items-center justify-center text-gray-400 hover:text-ink hover:rotate-180 transition-all duration-500"
                 >
                     <IconRefresh size={20} />
                 </button>
             </header>
 
             {/* FILTERS BAR */}
-            <div className="bg-white p-8 rounded-[3rem] shadow-sm border border-gray-100 mb-10 space-y-6">
+            <div className="bg-white p-8 rounded-card shadow-sm border border-gray-100 mb-10 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {/* IconSearch by Product */}
                     <div className="relative">
-                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">Buscar Producto</label>
+                        <label className="block text-xs font-black text-gray-400 mb-2 ml-1">Buscar Producto</label>
                         <div className="relative">
                             <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={18} />
                             <input
@@ -98,7 +98,7 @@ export default function HistoryStockPage() {
 
                     {/* IconFilter by Supplier */}
                     <div>
-                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">Filtrar Proveedor</label>
+                        <label className="block text-xs font-black text-gray-400 mb-2 ml-1">Filtrar Proveedor</label>
                         <div className="relative">
                             <IconUsers className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={18} />
                             <select 
@@ -116,15 +116,15 @@ export default function HistoryStockPage() {
 
                     {/* Timeframe */}
                     <div>
-                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">Rango Temporal</label>
+                        <label className="block text-xs font-black text-gray-400 mb-2 ml-1">Rango Temporal</label>
                         <div className="flex bg-gray-50 p-1 rounded-xl h-12">
                             {(['ALL', 'TODAY', 'WEEK', 'MONTH'] as Timeframe[]).map((tf) => (
                                 <button
                                     key={tf}
                                     onClick={() => setTimeframe(tf)}
-                                    className={`flex-1 rounded-lg font-black text-[9px] uppercase tracking-widest transition-all ${
+                                    className={`flex-1 rounded-lg font-black text-xs transition-all ${
                                         timeframe === tf 
-                                        ? 'bg-white text-black shadow-sm' 
+                                        ? 'bg-white text-ink shadow-sm' 
                                         : 'text-gray-400 hover:text-gray-600'
                                     }`}
                                 >
@@ -137,15 +137,15 @@ export default function HistoryStockPage() {
             </div>
 
             {/* TABLE */}
-            <div className="bg-white rounded-[3rem] shadow-sm overflow-hidden border border-gray-100">
+            <div className="bg-white rounded-card shadow-sm overflow-hidden border border-gray-100">
                 <table className="w-full text-left border-collapse">
                     <thead className="bg-gray-50/50 border-b border-gray-100">
                         <tr>
-                            <th className="p-8 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Fecha / Hora</th>
-                            <th className="p-8 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Insumo</th>
-                            <th className="p-8 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] text-right">Cantidad</th>
-                            <th className="p-8 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Motivo</th>
-                            <th className="p-8 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Proveedor</th>
+                            <th className="p-8 text-xs font-black text-gray-400">Fecha / Hora</th>
+                            <th className="p-8 text-xs font-black text-gray-400">Insumo</th>
+                            <th className="p-8 text-xs font-black text-gray-400 text-right">Cantidad</th>
+                            <th className="p-8 text-xs font-black text-gray-400">Motivo</th>
+                            <th className="p-8 text-xs font-black text-gray-400">Proveedor</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50 font-bold">
@@ -169,24 +169,24 @@ export default function HistoryStockPage() {
                                     </div>
                                 </td>
                                 <td className={`p-8 text-right`}>
-                                    <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl font-black ${mov.qty > 0 ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                                    <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl font-black ${mov.qty > 0 ? 'bg-ok-soft text-ok' : 'bg-bad-soft text-bad'}`}>
                                         {mov.qty > 0 ? <IconArrowUpRight size={14} /> : <IconArrowDownLeft size={14} />}
-                                        {mov.qty > 0 ? '+' : ''}{mov.qty} <span className="text-[10px] uppercase">{mov.products?.unit}</span>
+                                        {mov.qty > 0 ? '+' : ''}{mov.qty} <span className="text-xs">{mov.products?.unit}</span>
                                     </div>
                                 </td>
                                 <td className="p-8">
-                                    <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest
-                                        ${mov.reason === 'sale' ? 'bg-blue-50 text-blue-600' :
-                                            mov.reason === 'purchase' ? 'bg-green-50 text-green-600' :
-                                                mov.reason === 'waste' ? 'bg-red-50 text-red-600' : 'bg-gray-100 text-gray-500'}`}>
+                                    <span className={`px-3 py-1 rounded-full text-xs font-black
+                                        ${mov.reason === 'sale' ? 'bg-brand-soft text-brand' :
+                                            mov.reason === 'purchase' ? 'bg-ok-soft text-ok' :
+                                                mov.reason === 'waste' ? 'bg-bad-soft text-bad' : 'bg-gray-100 text-gray-500'}`}>
                                         {mov.reason === 'sale' ? 'Venta' : mov.reason === 'purchase' ? 'Compra' : mov.reason === 'waste' ? 'Merma' : mov.reason}
                                     </span>
                                 </td>
                                 <td className="p-8">
                                     {mov.suppliers ? (
-                                        <div className="flex items-center gap-2 text-emerald-600">
+                                        <div className="flex items-center gap-2 text-ok">
                                             <IconUsers size={14} className="opacity-50" />
-                                            <span className="text-xs uppercase tracking-tight font-black">{mov.suppliers.name}</span>
+                                            <span className="text-xs font-black">{mov.suppliers.name}</span>
                                         </div>
                                     ) : (
                                         <span className="text-xs text-gray-400 font-bold italic">{mov.reason === 'sale' ? 'Sistema' : 'Manual'}</span>
@@ -201,8 +201,8 @@ export default function HistoryStockPage() {
                         <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
                             <IconHistory size={40} className="text-gray-200" />
                         </div>
-                        <p className="text-gray-400 font-bold uppercase tracking-widest text-xs">No se encontraron movimientos con estos filtros</p>
-                        <button onClick={() => {setSearchTerm(""); setSupplierFilter(""); setTimeframe('ALL');}} className="mt-4 text-emerald-600 text-xs font-black uppercase hover:underline">Limpiar filtros</button>
+                        <p className="text-gray-400 font-bold text-xs">No se encontraron movimientos con estos filtros</p>
+                        <button onClick={() => {setSearchTerm(""); setSupplierFilter(""); setTimeframe('ALL');}} className="mt-4 text-ok text-xs font-black hover:underline">Limpiar filtros</button>
                     </div>
                 )}
             </div>

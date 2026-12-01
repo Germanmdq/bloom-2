@@ -303,21 +303,21 @@ export function OrderList() {
     if (loading) {
         return (
             <div className="flex flex-col items-center justify-center py-40 gap-4">
-                <IconLoader2 className="animate-spin text-[#FFD60A]" size={64} />
-                <p className="text-gray-400 font-bold uppercase tracking-[0.2em] text-xs">Cargando historial...</p>
+                <IconLoader2 className="animate-spin text-gold" size={64} />
+                <p className="text-gray-400 font-bold text-xs">Cargando historial...</p>
             </div>
         );
     }
 
     if (fetchError) {
         return (
-            <div className="rounded-3xl border-2 border-red-200 bg-red-50/90 p-6 space-y-3">
-                <p className="font-black text-red-900">No se pudo cargar el historial</p>
-                <p className="text-sm text-red-800 leading-relaxed">{fetchError}</p>
+            <div className="rounded-3xl border-2 border-bad/40 bg-bad-soft p-6 space-y-3">
+                <p className="font-black text-bad">No se pudo cargar el historial</p>
+                <p className="text-sm text-bad leading-relaxed">{fetchError}</p>
                 <button
                     type="button"
                     onClick={() => void fetchOrders()}
-                    className="rounded-xl bg-red-900 text-white px-4 py-2 text-sm font-bold hover:bg-red-800"
+                    className="rounded-xl bg-bad text-white px-4 py-2 text-sm font-bold hover:bg-bad"
                 >
                     Reintentar
                 </button>
@@ -328,20 +328,20 @@ export function OrderList() {
     return (
         <div className="space-y-6">
             {/* Resumen impagos */}
-            <div className={`rounded-3xl border-2 p-5 flex flex-wrap items-center justify-between gap-4 ${unpaidSummary.count > 0 ? "border-amber-400 bg-amber-50/90" : "border-gray-200 bg-white"}`}>
+            <div className={`rounded-3xl border-2 p-5 flex flex-wrap items-center justify-between gap-4 ${unpaidSummary.count > 0 ? "border-warn/40 bg-warn-soft" : "border-gray-200 bg-white"}`}>
                 <div className="flex items-center gap-3">
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${unpaidSummary.count > 0 ? "bg-amber-200 text-amber-900" : "bg-gray-100 text-gray-500"}`}>
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${unpaidSummary.count > 0 ? "bg-warn-soft text-warn" : "bg-gray-100 text-gray-500"}`}>
                         <IconAlertCircle size={24} />
                     </div>
                     <div>
                         <div className="flex items-center gap-2">
-                             <p className="text-[10px] font-black uppercase tracking-widest text-gray-500">Cuentas por cobrar</p>
-                             <span className="bg-amber-200 text-amber-900 text-[8px] font-black px-1.5 py-0.5 rounded uppercase">Reciente</span>
+                             <p className="text-xs font-black text-gray-500">Cuentas por cobrar</p>
+                             <span className="bg-warn-soft text-warn text-xs font-black px-1.5 py-0.5 rounded">Reciente</span>
                         </div>
                         <p className="text-xl font-black text-gray-900">
                              {unpaidSummary.count} pedido{unpaidSummary.count === 1 ? "" : "s"} sugerido{unpaidSummary.count === 1 ? "" : "s"}
                         </p>
-                        <p className="text-sm font-bold text-amber-800">
+                        <p className="text-sm font-bold text-warn">
                             Pendientes (últimos {ORDER_HISTORY_DAYS} días): <span className="text-lg">${Number(unpaidSummary.total || 0).toLocaleString("es-AR", { maximumFractionDigits: 0 })}</span>
                         </p>
                     </div>
@@ -349,7 +349,7 @@ export function OrderList() {
                 <button
                     type="button"
                     onClick={() => setUnpaidOnly((v) => !v)}
-                    className={`px-4 py-2.5 rounded-2xl text-sm font-black uppercase tracking-wide transition-all ${unpaidOnly ? "bg-black text-[#FFD60A]" : "bg-white border border-gray-200 text-gray-700 hover:border-amber-300"}`}
+                    className={`px-4 py-2.5 rounded-2xl text-sm font-black transition-all ${unpaidOnly ? "bg-brand text-gold" : "bg-white border border-gray-200 text-gray-700 hover:border-warn/40"}`}
                 >
                     {unpaidOnly ? "Ver todos" : "Ver solo impagos"}
                 </button>
@@ -357,7 +357,7 @@ export function OrderList() {
 
             {/* Leyenda de canales */}
             <div className="rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
-                <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Leyenda</p>
+                <p className="mb-2 text-xs font-black text-gray-400">Leyenda</p>
                 <p className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-black text-gray-800 leading-relaxed">
                     <span>🔴 Mesa</span>
                     <span>🟢 Delivery</span>
@@ -370,7 +370,7 @@ export function OrderList() {
                 <div className="bg-white rounded-2xl p-1.5 shadow-sm border border-gray-100 flex gap-1 flex-wrap">
                     {(['day', 'week', 'fortnight', 'month'] as ViewMode[]).map(mode => (
                         <button key={mode} onClick={() => setViewMode(mode)}
-                            className={`px-3 py-2 rounded-xl text-xs font-black uppercase tracking-wide transition-all ${viewMode === mode ? "bg-[#FFD60A] text-black shadow-sm" : "text-gray-400 hover:text-gray-700"}`}
+                            className={`px-3 py-2 rounded-xl text-xs font-black transition-all ${viewMode === mode ? "bg-gold text-ink shadow-sm" : "text-gray-400 hover:text-gray-700"}`}
                         >
                             {mode === 'day' ? 'Día' : mode === 'week' ? 'Semana' : mode === 'fortnight' ? 'Quincena' : 'Mes'}
                         </button>
@@ -380,7 +380,7 @@ export function OrderList() {
                 <button
                     type="button"
                     onClick={() => setShowFilters(!showFilters)}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold shadow-sm transition-all active:scale-95 border ${showFilters ? "bg-black text-[#FFD60A] border-black" : "bg-white border-gray-200 text-gray-700 hover:border-black/20"}`}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold shadow-sm transition-all active:scale-95 border ${showFilters ? "bg-brand text-gold border-brand" : "bg-white border-gray-200 text-gray-700 hover:border-brand"}`}
                 >
                     <IconFilter size={16} /> {showFilters ? "Ocultar Filtros" : "Búsqueda Avanzada"}
                 </button>
@@ -394,7 +394,7 @@ export function OrderList() {
                         <IconRefresh size={16} /> Actualizar
                     </button>
                     <button onClick={exportToExcel}
-                        className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-2xl text-sm font-bold shadow transition-all active:scale-95"
+                        className="flex items-center gap-2 bg-ok hover:bg-ok text-white px-4 py-2.5 rounded-2xl text-sm font-bold shadow transition-all active:scale-95"
                     >
                         <IconDownload size={16} /> Excel
                     </button>
@@ -410,44 +410,44 @@ export function OrderList() {
                         exit={{ height: 0, opacity: 0 }}
                         className="overflow-hidden"
                     >
-                        <div className="bg-white rounded-[2rem] border border-gray-100 p-6 shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="bg-white rounded-card border border-gray-100 p-6 shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Cliente / Mesa</label>
+                                <label className="text-xs font-black text-gray-400 ml-1">Cliente / Mesa</label>
                                 <input
                                     type="text"
                                     placeholder="Nombre o Nº Mesa..."
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-black transition-all"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-brand transition-all"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Fecha</label>
+                                <label className="text-xs font-black text-gray-400 ml-1">Fecha</label>
                                 <input
                                     type="date"
                                     value={dateFilter}
                                     onChange={(e) => setDateFilter(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-black transition-all"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-brand transition-all"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Monto Mínimo</label>
+                                <label className="text-xs font-black text-gray-400 ml-1">Monto Mínimo</label>
                                 <input
                                     type="number"
                                     placeholder="$ Min"
                                     value={minAmount}
                                     onChange={(e) => setMinAmount(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-black transition-all"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-brand transition-all"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Monto Máximo</label>
+                                <label className="text-xs font-black text-gray-400 ml-1">Monto Máximo</label>
                                 <input
                                     type="number"
                                     placeholder="$ Max"
                                     value={maxAmount}
                                     onChange={(e) => setMaxAmount(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-black transition-all"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-brand transition-all"
                                 />
                             </div>
                             {(searchTerm || dateFilter || minAmount || maxAmount) && (
@@ -459,7 +459,7 @@ export function OrderList() {
                                             setMinAmount("");
                                             setMaxAmount("");
                                         }}
-                                        className="text-[10px] font-black uppercase tracking-widest bg-red-50 text-red-600 px-3 py-1.5 rounded-lg hover:bg-red-100 transition-colors"
+                                        className="text-xs font-black bg-bad-soft text-bad px-3 py-1.5 rounded-lg hover:bg-bad-soft transition-colors"
                                     >
                                         Limpiar Filtros
                                     </button>
@@ -485,17 +485,17 @@ export function OrderList() {
                             transition={{ delay: idx * 0.04 }}
                             className="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all text-left"
                         >
-                            <p className="text-[10px] font-black text-[#FFD60A] uppercase tracking-widest mb-1.5 bg-black w-fit px-2 py-0.5 rounded-md">
+                            <p className="text-xs font-black text-gold mb-1.5 bg-brand w-fit px-2 py-0.5 rounded-md">
                                 {group.subLabel}
                             </p>
                             <h3 className="text-lg font-black text-gray-900 capitalize leading-tight mb-4">{group.label}</h3>
                             <div className="space-y-1">
                                 <div className="flex justify-between items-baseline">
-                                    <span className="text-[11px] font-bold text-gray-400 uppercase">Ventas</span>
+                                    <span className="text-xs font-bold text-gray-400">Ventas</span>
                                     <span className="text-2xl font-black text-gray-900">${Number(group.total || 0).toLocaleString('es-AR')}</span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-[11px] font-bold text-gray-400 uppercase">Órdenes</span>
+                                    <span className="text-xs font-bold text-gray-400">Órdenes</span>
                                     <span className="text-sm font-bold text-gray-600">{group.count}</span>
                                 </div>
                             </div>
@@ -510,29 +510,29 @@ export function OrderList() {
                     <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-6">
                         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                             onClick={() => setSelectedGroup(null)}
-                            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                            className="absolute inset-0 bg-black/60"
                         />
                         <motion.div layoutId={`card-${selectedGroup.id}`}
-                            className="bg-white w-full sm:max-w-2xl max-h-[92vh] sm:max-h-[88vh] rounded-t-[2rem] sm:rounded-[2rem] overflow-hidden shadow-2xl relative flex flex-col"
+                            className="bg-white w-full sm:max-w-2xl max-h-[92vh] sm:max-h-[88vh] rounded-t-sheet sm:rounded-card overflow-hidden shadow-2xl relative flex flex-col"
                         >
                             {/* Header */}
-                            <div className="bg-[#FFD60A] px-5 py-5 sm:px-8 sm:py-7 flex justify-between items-start shrink-0">
+                            <div className="bg-gold px-5 py-5 sm:px-8 sm:py-7 flex justify-between items-start shrink-0">
                                 <div>
-                                    <p className="text-[10px] font-black text-black/50 uppercase tracking-widest mb-0.5">{selectedGroup.subLabel}</p>
-                                    <h2 className="text-xl sm:text-3xl font-black text-black capitalize leading-tight">{selectedGroup.label}</h2>
+                                    <p className="text-xs font-black text-black/50 mb-0.5">{selectedGroup.subLabel}</p>
+                                    <h2 className="text-xl sm:text-3xl font-black text-ink capitalize leading-tight">{selectedGroup.label}</h2>
                                     <div className="flex items-center gap-3 mt-3">
-                                        <div className="bg-black text-white px-3 py-1.5 rounded-xl">
-                                            <p className="text-[9px] font-black uppercase opacity-60">Total</p>
+                                        <div className="bg-brand text-white px-3 py-1.5 rounded-xl">
+                                            <p className="text-xs font-black opacity-60">Total</p>
                                             <p className="text-lg font-black">${Number(selectedGroup.total || 0).toLocaleString('es-AR')}</p>
                                         </div>
                                         <div className="bg-white/60 px-3 py-1.5 rounded-xl">
-                                            <p className="text-[9px] font-black uppercase opacity-60">Órdenes</p>
+                                            <p className="text-xs font-black opacity-60">Órdenes</p>
                                             <p className="text-lg font-black">{selectedGroup.count}</p>
                                         </div>
                                     </div>
                                 </div>
                                 <button onClick={() => setSelectedGroup(null)}
-                                    className="w-9 h-9 rounded-full bg-black/10 hover:bg-black hover:text-white transition-colors flex items-center justify-center shrink-0"
+                                    className="w-9 h-9 rounded-full bg-black/10 hover:bg-brand hover:text-white transition-colors flex items-center justify-center shrink-0"
                                 >
                                     <IconX size={18} />
                                 </button>
@@ -551,7 +551,7 @@ export function OrderList() {
                                     const time = new Date(o.created_at).toLocaleTimeString("es-AR", { hour: '2-digit', minute: '2-digit' });
                                     const frame = paid
                                         ? "border border-gray-200 bg-white shadow-sm"
-                                        : "border-2 border-red-500 bg-red-50 shadow-lg shadow-red-900/10";
+                                        : "border-2 border-bad/40 bg-bad-soft shadow-lg shadow-bad/40";
                                     return (
                                         <div
                                             key={o.id}
@@ -561,14 +561,14 @@ export function OrderList() {
                                                 className="w-full hover:bg-white rounded-2xl px-3 py-3 text-left flex items-center gap-3 transition-colors"
                                             >
                                                 <span
-                                                    className={`shrink-0 rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-wide shadow-sm ${chBadge}`}
+                                                    className={`shrink-0 rounded-xl px-3 py-2 text-xs font-black shadow-sm ${chBadge}`}
                                                     title={chShort}
                                                 >
                                                     {chShort}
                                                 </span>
-                                                <div className={`shrink-0 ${paid ? "text-gray-400" : "text-red-500"}`}>{typeIcon}</div>
+                                                <div className={`shrink-0 ${paid ? "text-gray-400" : "text-bad"}`}>{typeIcon}</div>
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="text-[11px] font-black uppercase tracking-widest text-red-600 mb-0.5">
+                                                    <p className="text-xs font-black text-bad mb-0.5">
                                                         Pedido #{String(o.id).slice(-6).toUpperCase()}
                                                     </p>
                                                     <p className="font-black text-gray-950 text-base truncate">
@@ -584,20 +584,20 @@ export function OrderList() {
                                                                 <span>{o.customer_phone}</span>
                                                             </>
                                                         )}
-                                                        <span className={`ml-1 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wide ${paid ? "bg-emerald-100 text-emerald-800" : "bg-red-600 text-white shadow-sm shadow-red-600/20"}`}>
+                                                        <span className={`ml-1 px-2.5 py-1 rounded-lg text-xs font-black ${paid ? "bg-ok-soft text-ok" : "bg-bad text-white shadow-sm shadow-bad/40"}`}>
                                                             {paid ? "Pagado" : (o as any).estado_pago === "parcial" ? `Parcial: faltan ${formatARS((o as any).falta)}` : "Impago"}
                                                         </span>
                                                     </p>
                                                 </div>
                                                 <div className="text-right shrink-0">
-                                                    <p className={`font-black text-lg ${paid ? "text-gray-950" : "text-red-700"}`}>${Number(o.total).toLocaleString('es-AR')}</p>
-                                                    {!paid && <p className="text-[9px] font-black uppercase tracking-widest text-red-500">Sin cobrar</p>}
+                                                    <p className={`font-black text-lg ${paid ? "text-gray-950" : "text-bad"}`}>${Number(o.total).toLocaleString('es-AR')}</p>
+                                                    {!paid && <p className="text-xs font-black text-bad">Sin cobrar</p>}
                                                 </div>
                                             </button>
                                             <div className="flex flex-col items-stretch gap-2 px-2 pb-2 sm:flex-row sm:items-center sm:justify-end">
                                                 {isDeliveryOrder(o) && (
                                                     <div className="flex items-center gap-2 sm:mr-auto">
-                                                        <label className="text-[10px] font-black uppercase text-gray-500 shrink-0">
+                                                        <label className="text-xs font-black text-gray-500 shrink-0">
                                                             Repartidor
                                                         </label>
                                                         <select
@@ -631,7 +631,7 @@ export function OrderList() {
                                                     type="button"
                                                     disabled={togglingId === o.id}
                                                     onClick={(e) => { e.stopPropagation(); void setOrderPaid(o.id, !paid); }}
-                                                    className={`inline-flex items-center justify-center gap-1.5 text-xs font-black uppercase px-4 py-2 rounded-2xl transition-all ${paid ? "bg-white border border-red-200 text-red-600 hover:bg-red-50" : "bg-emerald-600 text-white shadow-lg shadow-emerald-700/20 hover:bg-emerald-700"}`}
+                                                    className={`inline-flex items-center justify-center gap-1.5 text-xs font-black px-4 py-2 rounded-2xl transition-all ${paid ? "bg-white border border-bad/40 text-bad hover:bg-bad-soft" : "bg-ok text-white shadow-lg shadow-ok/40 hover:bg-ok"}`}
                                                 >
                                                     {togglingId === o.id ? <IconLoader2 className="animate-spin" size={14} /> : paid ? <><IconAlertCircle size={14} /> Marcar impago</> : <><IconCircleCheck size={14} /> Marcar pagado</>}
                                                 </button>}
@@ -651,20 +651,20 @@ export function OrderList() {
                     <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center sm:p-6">
                         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                             onClick={() => setSelectedOrder(null)}
-                            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                            className="absolute inset-0 bg-black/60"
                         />
                         <motion.div initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }}
-                            className={`bg-white w-full sm:max-w-md max-h-[85vh] rounded-t-[2rem] sm:rounded-[2rem] overflow-hidden shadow-2xl relative flex flex-col border-2 border-gray-200 ${CHANNEL_LEFT[getOrderChannel(selectedOrder)]}`}
+                            className={`bg-white w-full sm:max-w-md max-h-[85vh] rounded-t-sheet sm:rounded-card overflow-hidden shadow-2xl relative flex flex-col border-2 border-gray-200 ${CHANNEL_LEFT[getOrderChannel(selectedOrder)]}`}
                         >
                             <div className="px-5 pt-7 pb-4 border-b border-gray-100 flex items-start justify-between shrink-0">
                                 <div>
                                     <span
-                                        className={`inline-flex rounded-lg px-2.5 py-1 text-[10px] font-black uppercase tracking-wide mb-2 ${CHANNEL_BADGE[getOrderChannel(selectedOrder)]}`}
+                                        className={`inline-flex rounded-lg px-2.5 py-1 text-xs font-black mb-2 ${CHANNEL_BADGE[getOrderChannel(selectedOrder)]}`}
                                     >
                                         {CHANNEL_LABEL[getOrderChannel(selectedOrder)]}
                                     </span>
                                     <p className="font-black text-gray-900 text-lg">{selectedOrder.customer_name || `Mesa ${selectedOrder.table_id}`}</p>
-                                    <p className="text-[11px] font-black uppercase tracking-widest text-red-600 mt-1">
+                                    <p className="text-xs font-black text-bad mt-1">
                                         Pedido #{String(selectedOrder.id).slice(-6).toUpperCase()}
                                     </p>
                                     {selectedOrder.customer_phone && (
@@ -725,7 +725,7 @@ export function OrderList() {
                                 <div className="flex flex-col gap-3">
                                     {isDeliveryOrder(selectedOrder as Order) && (
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="text-[10px] font-black uppercase text-gray-500">
+                                            <span className="text-xs font-black text-gray-500">
                                                 Repartidor
                                             </span>
                                             <select
@@ -754,14 +754,14 @@ export function OrderList() {
                                         </div>
                                     )}
                                     <div className="flex items-center justify-between gap-2">
-                                    <span className={`text-xs font-black uppercase px-3 py-2 rounded-xl ${isOrderPaid(selectedOrder) ? "bg-emerald-100 text-emerald-800" : "bg-red-600 text-white shadow-sm shadow-red-600/20"}`}>
+                                    <span className={`text-xs font-black px-3 py-2 rounded-xl ${isOrderPaid(selectedOrder) ? "bg-ok-soft text-ok" : "bg-bad text-white shadow-sm shadow-bad/40"}`}>
                                         {isOrderPaid(selectedOrder) ? "Pagado" : "Impago"}
                                     </span>
                                     <button
                                         type="button"
                                         disabled={togglingId === selectedOrder.id}
                                         onClick={() => void setOrderPaid(selectedOrder.id, !isOrderPaid(selectedOrder))}
-                                        className={`text-xs font-black uppercase px-4 py-2 rounded-xl ${isOrderPaid(selectedOrder) ? "bg-white border border-red-200 text-red-600 hover:bg-red-50" : "bg-emerald-600 text-white hover:bg-emerald-700"}`}
+                                        className={`text-xs font-black px-4 py-2 rounded-xl ${isOrderPaid(selectedOrder) ? "bg-white border border-bad/40 text-bad hover:bg-bad-soft" : "bg-ok text-white hover:bg-ok"}`}
                                     >
                                         {togglingId === selectedOrder.id ? "…" : isOrderPaid(selectedOrder) ? "Marcar impago" : "Marcar pagado"}
                                     </button>
@@ -776,7 +776,7 @@ export function OrderList() {
                                                 setReprintCaeData(null);
                                                 setReprintMode('ticket');
                                             }}
-                                            className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-900 hover:text-white font-black text-[10px] uppercase tracking-widest transition-all active:scale-95"
+                                            className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl bg-gray-100 text-gray-600 hover:bg-brand hover:text-white font-black text-xs transition-all active:scale-95"
                                         >
                                             <IconPrinter size={16} /> Ticket
                                         </button>
@@ -826,10 +826,10 @@ export function OrderList() {
                                                     setIsEmittingFactura(false);
                                                 }
                                             }}
-                                            className={`flex-1 flex items-center justify-center gap-2 h-11 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 ${
+                                            className={`flex-1 flex items-center justify-center gap-2 h-11 rounded-xl font-black text-xs transition-all active:scale-95 disabled:opacity-40 ${
                                                 (selectedOrder as any).cae
-                                                    ? 'bg-green-50 text-green-700 hover:bg-green-100'
-                                                    : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                                                    ? 'bg-ok-soft text-ok hover:bg-ok-soft'
+                                                    : 'bg-warn-soft text-warn hover:bg-warn-soft'
                                             }`}
                                         >
                                             {isEmittingFactura
@@ -883,7 +883,7 @@ export function OrderList() {
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.9 }}
                             className={`pointer-events-auto px-8 py-5 rounded-2xl shadow-2xl font-black text-sm ${
-                                reprintFeedback.type === 'success' ? 'bg-gray-900 text-white' : 'bg-white text-red-500 border border-red-100'
+                                reprintFeedback.type === 'success' ? 'bg-brand text-white' : 'bg-white text-bad border border-bad/40'
                             }`}
                         >
                             {reprintFeedback.message}

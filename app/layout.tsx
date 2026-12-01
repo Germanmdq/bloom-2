@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import "./globals.css";
-import "./bloom-ui.css";
 import Providers from "./providers";
 
 // La aplicación usa sesión y datos en tiempo real; evita prerenderizar el
