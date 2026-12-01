@@ -1,6 +1,5 @@
 "use client";
 
-import { Loading } from "@/components/ui/feedback";
 import { buttonVariants } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
@@ -60,15 +59,18 @@ export default function HistoryStockPage() {
 
     if (movementsLoading) {
         return (
-            <Loading />
+            <div className="h-full flex flex-col items-center justify-center py-40 gap-4">
+                <IconLoader2 className="animate-spin text-gray-200" size={64} />
+                <p className="text-gray-400 font-bold text-xs">Cargando Historial...</p>
+            </div>
         );
     }
 
     return (
-        <div className="pb-6">
-            <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-5">
+        <div className="p-4 md:p-8 max-w-7xl mx-auto pb-40">
+            <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
                 <div>
-                    <h1 className="text-2xl font-bold md:text-3xl">Historial de Stock</h1>
+                    <h1 className="text-4xl font-black text-gray-900 mb-1">Historial de Stock</h1>
                     <p className="text-gray-400 font-bold text-xs">Auditoría de Insumos y Movimientos</p>
                 </div>
                 <button 
@@ -80,7 +82,7 @@ export default function HistoryStockPage() {
             </header>
 
             {/* FILTERS BAR */}
-            <div className="bg-white p-5 rounded-card shadow-sm border border-gray-100 mb-5 space-y-6">
+            <div className="bg-white p-8 rounded-card shadow-sm border border-gray-100 mb-10 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {/* IconSearch by Product */}
                     <div className="relative">
@@ -142,17 +144,17 @@ export default function HistoryStockPage() {
                 <table className="w-full text-left border-collapse">
                     <thead className="bg-gray-50/50 border-b border-gray-100">
                         <tr>
-                            <th className="p-5 text-xs font-black text-gray-400">Fecha / Hora</th>
-                            <th className="p-5 text-xs font-black text-gray-400">Insumo</th>
-                            <th className="p-5 text-xs font-black text-gray-400 text-right">Cantidad</th>
-                            <th className="p-5 text-xs font-black text-gray-400">Motivo</th>
-                            <th className="p-5 text-xs font-black text-gray-400">Proveedor</th>
+                            <th className="p-8 text-xs font-black text-gray-400">Fecha / Hora</th>
+                            <th className="p-8 text-xs font-black text-gray-400">Insumo</th>
+                            <th className="p-8 text-xs font-black text-gray-400 text-right">Cantidad</th>
+                            <th className="p-8 text-xs font-black text-gray-400">Motivo</th>
+                            <th className="p-8 text-xs font-black text-gray-400">Proveedor</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50 font-bold">
                         {filteredMovements.map((mov: any) => (
                             <tr key={mov.id} className="hover:bg-gray-50/50 transition-colors group">
-                                <td className="p-5 text-sm text-gray-400">
+                                <td className="p-8 text-sm text-gray-400">
                                     {new Date(mov.created_at).toLocaleString('es-AR', {
                                         day: '2-digit',
                                         month: '2-digit',
@@ -161,7 +163,7 @@ export default function HistoryStockPage() {
                                         minute: '2-digit'
                                     })}
                                 </td>
-                                <td className="p-5">
+                                <td className="p-8">
                                     <div className="flex items-center gap-3">
                                         <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center text-gray-400">
                                             <IconPackage size={14} />
@@ -169,13 +171,13 @@ export default function HistoryStockPage() {
                                         <span className="text-gray-900">{mov.products?.name}</span>
                                     </div>
                                 </td>
-                                <td className={`p-5 text-right`}>
+                                <td className={`p-8 text-right`}>
                                     <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl font-black ${mov.qty > 0 ? 'bg-ok-soft text-ok' : 'bg-bad-soft text-bad'}`}>
                                         {mov.qty > 0 ? <IconArrowUpRight size={14} /> : <IconArrowDownLeft size={14} />}
                                         {mov.qty > 0 ? '+' : ''}{mov.qty} <span className="text-xs">{mov.products?.unit}</span>
                                     </div>
                                 </td>
-                                <td className="p-5">
+                                <td className="p-8">
                                     <span className={`px-3 py-1 rounded-full text-xs font-black
                                         ${mov.reason === 'sale' ? 'bg-brand-soft text-brand' :
                                             mov.reason === 'purchase' ? 'bg-ok-soft text-ok' :
@@ -183,14 +185,14 @@ export default function HistoryStockPage() {
                                         {mov.reason === 'sale' ? 'Venta' : mov.reason === 'purchase' ? 'Compra' : mov.reason === 'waste' ? 'Merma' : mov.reason}
                                     </span>
                                 </td>
-                                <td className="p-5">
+                                <td className="p-8">
                                     {mov.suppliers ? (
                                         <div className="flex items-center gap-2 text-ok">
                                             <IconUsers size={14} className="opacity-50" />
                                             <span className="text-xs font-black">{mov.suppliers.name}</span>
                                         </div>
                                     ) : (
-                                        <span className="text-xs text-gray-400 font-bold">{mov.reason === 'sale' ? 'Sistema' : 'Manual'}</span>
+                                        <span className="text-xs text-gray-400 font-bold italic">{mov.reason === 'sale' ? 'Sistema' : 'Manual'}</span>
                                     )}
                                 </td>
                             </tr>

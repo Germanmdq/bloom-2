@@ -1,6 +1,5 @@
 "use client";
 
-import { Loading } from "@/components/ui/feedback";
 import { buttonVariants } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
@@ -108,10 +107,10 @@ export default function StaffPage() {
     }
 
     return (
-        <div className="pb-6">
-            <div className="flex justify-between items-center mb-5">
+        <div className="pb-20">
+            <div className="flex justify-between items-center mb-10">
                 <div>
-                    <h2 className="text-2xl font-bold md:text-3xl">Personal</h2>
+                    <h2 className="text-4xl font-black text-gray-900">Personal</h2>
                     <p className="text-gray-500 font-medium">Gestiona tu equipo y su desempeño</p>
                 </div>
                 <button
@@ -125,13 +124,16 @@ export default function StaffPage() {
 
             {error && !isAdding && (
                 <div className="bg-bad-soft text-bad p-5 rounded-3xl mb-8 border border-bad/40 text-sm font-bold flex items-center gap-3">
-                    <div className="w-1.5 h-1.5 rounded-full bg-bad" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-bad animate-pulse" />
                     {error}
                 </div>
             )}
 
             {loading && profiles.length === 0 ? (
-                <Loading />
+                <div className="flex flex-col items-center justify-center py-20 gap-4">
+                    <IconLoader2 className="animate-spin text-gray-200" size={48} />
+                    <p className="text-gray-400 font-medium italic">Sincronizando equipo...</p>
+                </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                     {profiles.map((profile) => (
@@ -139,7 +141,7 @@ export default function StaffPage() {
                             key={profile.id}
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="bg-white/70 p-5 rounded-card border border-white/40 shadow-xl hover:shadow-2xl transition-all group overflow-hidden relative"
+                            className="bg-white/70 p-8 rounded-card border border-white/40 shadow-xl hover:shadow-2xl transition-all group overflow-hidden relative"
                         >
                             <div className="relative z-10">
                                 <div className="flex justify-between items-start mb-6">
@@ -200,7 +202,7 @@ export default function StaffPage() {
                             initial={{ opacity: 0, scale: 0.9, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                            className="relative bg-white p-5 rounded-card shadow-2xl w-full max-w-sm text-center"
+                            className="relative bg-white p-8 rounded-card shadow-2xl w-full max-w-sm text-center"
                         >
                             <div className="w-16 h-16 bg-bad-soft text-bad rounded-full flex items-center justify-center mx-auto mb-4">
                                 <IconTrash size={28} />
@@ -242,13 +244,13 @@ export default function StaffPage() {
                             initial={{ opacity: 0, scale: 0.95, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                            className="relative bg-white/90 p-5 rounded-card border border-white/40 shadow-2xl w-full max-w-lg overflow-y-auto max-h-[90vh]"
+                            className="relative bg-white/90 p-10 rounded-card border border-white/40 shadow-2xl w-full max-w-lg overflow-y-auto max-h-[90vh]"
                         >
                             <h3 className="text-4xl font-black text-gray-900 mb-8">Nuevo Empleado</h3>
 
                             {error && (
                                 <div className="bg-bad-soft text-bad p-5 rounded-3xl mb-8 border border-bad/40 text-sm font-bold flex items-center gap-3">
-                                    <div className="w-1.5 h-1.5 rounded-full bg-bad" />
+                                    <div className="w-1.5 h-1.5 rounded-full bg-bad animate-pulse" />
                                     {error}
                                 </div>
                             )}

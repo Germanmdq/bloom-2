@@ -66,7 +66,7 @@ function QRModal({ table, baseUrl, onClose }: { table: TableEntry; baseUrl: stri
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl p-5 flex flex-col items-center gap-4 shadow-2xl relative border-4 border-gray-900"
+        className="bg-white rounded-3xl p-10 flex flex-col items-center gap-4 shadow-2xl relative border-4 border-gray-900"
         onClick={e => e.stopPropagation()}
       >
         <button onClick={onClose} className="absolute top-4 right-4 text-gray-300 hover:text-gray-700 transition-colors">
@@ -158,7 +158,7 @@ export default function QRCodesPage() {
           <IconQrcode size={24} className="text-white" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold md:text-3xl">Códigos QR</h1>
+          <h1 className="text-2xl font-black text-gray-900">Códigos QR</h1>
           <p className="text-gray-400 text-sm font-medium">Abajo 1–9 · Deck 20–27 · Arriba 30–37 — tocá para imprimir</p>
         </div>
       </div>

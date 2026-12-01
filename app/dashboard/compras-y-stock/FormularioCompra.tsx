@@ -123,10 +123,10 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
     );
 
     return (
-        <section className="mb-5">
+        <section className="mb-10">
             {!open ? (
                 <div className="flex flex-col gap-3 sm:flex-row">
-                <button onClick={() => setOpen(true)} className="flex-1 p-5 rounded-card border-2 border-dashed border-gray-200 hover:border-brand hover:bg-brand hover:text-white transition-all group flex items-center justify-center gap-4">
+                <button onClick={() => setOpen(true)} className="flex-1 p-8 rounded-card border-2 border-dashed border-gray-200 hover:border-brand hover:bg-brand hover:text-white transition-all group flex items-center justify-center gap-4">
                     <div className="w-14 h-14 rounded-2xl bg-gray-100 group-hover:bg-white/20 flex items-center justify-center transition-all">
                         <IconShoppingCart size={28} className="text-gray-400 group-hover:text-white" />
                     </div>
@@ -141,7 +141,7 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-white rounded-card border border-gray-100 shadow-xl p-5 md:p-6"
+                    className="bg-white rounded-card border border-gray-100 shadow-xl p-8 md:p-10"
                 >
                     <div className="flex items-center justify-between mb-8">
                         <div>

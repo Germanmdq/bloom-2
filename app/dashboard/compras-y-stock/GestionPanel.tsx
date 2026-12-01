@@ -332,7 +332,7 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                                                                             {insumo.proveedores?.nombre || 'Sin proveedor'} · {insumo.categoria}
                                                                         </p>
                                                                     </div>
-                                                                    {isLow && <IconAlertTriangle size={16} className="text-bad shrink-0" />}
+                                                                    {isLow && <IconAlertTriangle size={16} className="text-bad animate-pulse shrink-0" />}
                                                                 </div>
                                                                 <div className="flex items-baseline gap-1">
                                                                     <span className={`text-3xl font-black ${isLow ? 'text-bad' : 'text-gray-900'}`}>
@@ -536,7 +536,7 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
             {pagoModal && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
                     <div className="absolute inset-0 bg-black/40" onClick={() => { setPagoModal(null); setMotivoPago(''); }} />
-                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative bg-white p-5 rounded-card shadow-2xl w-full max-w-sm">
+                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative bg-white p-8 rounded-card shadow-2xl w-full max-w-sm">
                         <h3 className="text-xl font-black mb-1">Abonar a {pagoModal.nombre}</h3>
                         <p className="text-sm text-gray-400 font-bold mb-6">Deuda total: ${(pagoModal.saldo_cc || 0).toLocaleString('es-AR')}</p>
                         
@@ -556,7 +556,7 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
             {gastoModal && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
                     <div className="absolute inset-0 bg-black/40" onClick={() => setGastoModal(null)} />
-                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative bg-white p-5 rounded-card shadow-2xl w-full max-w-sm">
+                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative bg-white p-8 rounded-card shadow-2xl w-full max-w-sm">
                         <h3 className="text-xl font-black mb-6">{gastoModal.id ? 'Editar Gasto' : 'Nuevo Gasto'}</h3>
                         
                         <div className="space-y-4 mb-6">
@@ -593,7 +593,7 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
             {proveedorModal && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
                     <div className="absolute inset-0 bg-black/40" onClick={() => setProveedorModal(null)} />
-                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative bg-white p-5 rounded-card shadow-2xl w-full max-w-sm">
+                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative bg-white p-8 rounded-card shadow-2xl w-full max-w-sm">
                         <h3 className="text-xl font-black mb-6">{proveedorModal.id ? 'Editar Proveedor' : 'Nuevo Proveedor'}</h3>
                         
                         <div className="space-y-4 mb-6">

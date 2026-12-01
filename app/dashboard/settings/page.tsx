@@ -296,10 +296,10 @@ export default function SettingsPage() {
     };
 
     return (
-        <div className="pb-6 space-y-6">
+        <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-6">
             <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-2xl font-bold md:text-3xl">Ajustes</h1>
+                    <h1 className="text-2xl md:text-3xl font-black text-gray-900 mb-1">Ajustes</h1>
                     <p className="text-gray-500 font-medium text-sm">Configurá tu sistema POS.</p>
                 </div>
                 <button
@@ -316,7 +316,7 @@ export default function SettingsPage() {
 
 
                 {/* SALON CONFIG */}
-                <section className="bg-white p-5 rounded-card shadow-sm border border-gray-100 md:col-span-2">
+                <section className="bg-white p-8 rounded-card shadow-sm border border-gray-100 md:col-span-2">
                     <div className="flex items-center gap-4 mb-6">
                         <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center text-gray-700">
                             <IconLayoutGrid size={24} />
@@ -353,7 +353,7 @@ export default function SettingsPage() {
                 </section>
 
                 {/* KEYBOARD SHORTCUTS */}
-                <section className="bg-white p-5 rounded-card shadow-sm border border-gray-100 md:col-span-2">
+                <section className="bg-white p-8 rounded-card shadow-sm border border-gray-100 md:col-span-2">
                     <div className="flex items-center gap-4 mb-6">
                         <div className="w-12 h-12 rounded-2xl bg-gold/20 flex items-center justify-center text-ink">
                             <IconKeyboard size={24} />
@@ -401,7 +401,7 @@ export default function SettingsPage() {
                 </section>
 
                 {/* PLATO DEL DÍA */}
-                <section className="bg-white p-5 rounded-card shadow-sm border border-gray-100 md:col-span-2">
+                <section className="bg-white p-8 rounded-card shadow-sm border border-gray-100 md:col-span-2">
                     <div className="flex items-center gap-4 mb-6">
                         <div className="w-12 h-12 rounded-2xl bg-bloom-50 flex items-center justify-center text-bloom-600">
                             <IconStar size={24} />
@@ -410,7 +410,7 @@ export default function SettingsPage() {
                             <h2 className="text-xl font-black text-gray-900">Plato del Día</h2>
                             <p className="text-xs text-gray-400 font-medium mt-0.5">El plato seleccionado se destacará en el menú público</p>
                         </div>
-                        {savingPlatoDia && <span className="ml-auto text-xs text-gray-400">Guardando...</span>}
+                        {savingPlatoDia && <span className="ml-auto text-xs text-gray-400 animate-pulse">Guardando...</span>}
                     </div>
 
                     {/* Precio combo con bebida */}
@@ -474,7 +474,7 @@ export default function SettingsPage() {
                 </section>
 
                 {/* OFERTAS DEL DÍA */}
-                <section className="bg-white p-5 rounded-card shadow-sm border border-gray-100 md:col-span-2">
+                <section className="bg-white p-8 rounded-card shadow-sm border border-gray-100 md:col-span-2">
                     <div className="flex items-center gap-4 mb-6">
                         <div className="w-12 h-12 rounded-2xl bg-warn-soft flex items-center justify-center text-warn">
                             <IconSpeakerphone size={24} />
@@ -551,7 +551,7 @@ export default function SettingsPage() {
                 </section>
 
                 {/* PROMOCIONES */}
-                <section className="bg-white p-5 rounded-card shadow-sm border border-gray-100 md:col-span-2">
+                <section className="bg-white p-8 rounded-card shadow-sm border border-gray-100 md:col-span-2">
                     <div className="flex items-center gap-4 mb-6">
                         <div className="w-12 h-12 rounded-2xl bg-brand-soft flex items-center justify-center text-brand">
                             <IconSpeakerphone size={24} />
@@ -599,7 +599,7 @@ export default function SettingsPage() {
                 </section>
 
                 {/* DEVICE & DATA */}
-                <section className="bg-white p-5 rounded-card shadow-sm border border-gray-100 md:col-span-2">
+                <section className="bg-white p-8 rounded-card shadow-sm border border-gray-100 md:col-span-2">
                     <div className="flex items-center gap-4 mb-6">
                         <div className="w-12 h-12 rounded-2xl bg-brand-soft flex items-center justify-center text-brand">
                             <IconDatabase size={24} />
@@ -700,7 +700,7 @@ export default function SettingsPage() {
                 {showPromoModal && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
                         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/40" onClick={() => setShowPromoModal(false)} />
-                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white p-5 rounded-card shadow-2xl w-full max-w-lg z-10 border border-gray-100">
+                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white p-8 rounded-card shadow-2xl w-full max-w-lg z-10 border border-gray-100">
                             <div className="flex items-center justify-between mb-6">
                                 <h2 className="text-2xl font-black text-gray-900">{promoForm.id ? "Editar" : "Crear"} Promoción</h2>
                                 <button onClick={() => setShowPromoModal(false)} className="text-gray-400 hover:text-ink"><IconX size={24} /></button>

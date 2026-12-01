@@ -56,9 +56,9 @@ export function ProductFormModal({ product, categories, loading, onChange, onSav
                 initial={{ opacity: 0, scale: 0.95, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                className="relative bg-white/90 p-5 rounded-card border border-white/40 shadow-2xl w-full max-w-2xl overflow-y-auto max-h-[90vh]"
+                className="relative bg-white/90 p-10 rounded-card border border-white/40 shadow-2xl w-full max-w-2xl overflow-y-auto max-h-[90vh]"
             >
-                <h3 className="text-4xl font-black text-gray-900 mb-5">
+                <h3 className="text-4xl font-black text-gray-900 mb-10">
                     {product.id ? "Editar Producto" : "Nuevo Producto"}
                 </h3>
 

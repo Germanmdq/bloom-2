@@ -52,7 +52,7 @@ export default function WhatsAppPOSPage() {
             {/* Header */}
             <header className="flex justify-between items-center mb-8">
                 <div>
-                    <h1 className="text-2xl font-bold md:text-3xl">
+                    <h1 className="text-3xl font-bold flex items-center gap-3 text-gray-900">
                         <IconMessageCircle className="w-8 h-8 text-ok" />
                         Pedidos WhatsApp
                     </h1>
@@ -164,7 +164,7 @@ function OrderCard({
                                     <span className="font-bold bg-gray-100 px-2 rounded-md h-fit text-gray-700">{item.cantidad}x</span>
                                     <div>
                                         <p className="text-gray-900 font-medium leading-tight">{item.nombre}</p>
-                                        {item.notas && <p className="text-gray-500 text-xs mt-0.5">{item.notas}</p>}
+                                        {item.notas && <p className="text-gray-500 text-xs mt-0.5 italic">{item.notas}</p>}
                                     </div>
                                 </div>
                             </div>
@@ -188,7 +188,7 @@ function OrderCard({
                         )}
                     </div>
                 ) : (
-                    <div className="bg-gray-50 p-3 rounded-lg text-sm text-gray-600">
+                    <div className="bg-gray-50 p-3 rounded-lg text-sm text-gray-600 italic">
                         {`\u201C${pedido.mensaje}\u201D`}
                     </div>
                 )}
