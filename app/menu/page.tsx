@@ -1,5 +1,6 @@
 "use client";
 
+import { ajustarCarrito, categoriaEnModalidad, categoriasDe, MODALIDAD_LABEL, nombrePublico, precioDe, productosDe, type Entrega, type Modalidad } from "@/lib/menu/modalidad";
 import { PedidoActivoBanner } from "@/components/PedidoActivoBanner";
 import { recordarPedido } from "@/lib/orders/mi-pedido";
 import { arsFormatter } from "@/lib/format";
@@ -40,151 +41,11 @@ const formatCurrency = (val: number) =>
 
 const PAYMENTS_SIMULATION = process.env.NEXT_PUBLIC_PAYMENTS_SIMULATION === "true";
 
-// Fallback inicial para carga instantánea
-const FALLBACK_CATEGORIES = [
-  { id: "cat-cafeteria", name: "Cafetería" },
-  { id: "cat-pasteleria", name: "Pastelería" },
-  { id: "cat-desayunos", name: "Desayunos y Meriendas" },
-  { id: "cat-jugos", name: "Jugos y Licuados" },
-  { id: "cat-bebidas", name: "Bebidas" },
-];
-
-const FALLBACK_PRODUCTS = [
-  {
-    id: "p-1",
-    category_id: "cat-cafeteria",
-    name: "Café Doble Espresso",
-    description: "Doble carga de café espresso de especialidad, aromático y con cuerpo.",
-    price: 3300,
-    image_url: "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?q=80&w=800&auto=format&fit=crop",
-  },
-  {
-    id: "p-2",
-    category_id: "cat-cafeteria",
-    name: "Capuchino Italiano",
-    description: "Café, leche vaporizada, densa espuma y un toque de cacao puro.",
-    price: 3800,
-    image_url: "https://images.unsplash.com/photo-1534778101976-62847782c213?q=80&w=800&auto=format&fit=crop",
-  },
-  {
-    id: "p-3",
-    category_id: "cat-pasteleria",
-    name: "Medialuna de Manteca",
-    description: "Tradicional medialuna hojaldrada, suave y con almíbar artesanal.",
-    price: 1100,
-    image_url: "https://images.unsplash.com/photo-1555507036-ab1f4038808a?q=80&w=800&auto=format&fit=crop",
-  },
-  {
-    id: "p-4",
-    category_id: "cat-pasteleria",
-    name: "Torta Lemon Pie",
-    description: "Masa sablée crocante, curd de limón fresco y merengue italiano dorado.",
-    price: 4500,
-    image_url: "https://images.unsplash.com/photo-1519869325930-281384150729?q=80&w=800&auto=format&fit=crop",
-  },
-  {
-    id: "p-5",
-    category_id: "cat-desayunos",
-    name: "Tostado Jamón & Queso",
-    description: "En pan de campo tostado a la manteca con abundante queso derretido.",
-    price: 5500,
-    image_url: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?q=80&w=800&auto=format&fit=crop",
-  },
-  {
-    id: "p-6",
-    category_id: "cat-desayunos",
-    name: "Bagel Veggie & Rúcula",
-    description: "Vegetales asados de estación, queso crema a las finas hierbas y rúcula.",
-    price: 6900,
-    image_url: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?q=80&w=800&auto=format&fit=crop",
-  },
-  {
-    id: "p-7",
-    category_id: "cat-jugos",
-    name: "Limonada con Menta & Jengibre",
-    description: "Limones recién exprimidos, menta de huerta y un toque refrescante de jengibre.",
-    price: 3200,
-    image_url: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?q=80&w=800&auto=format&fit=crop",
-  },
-  {
-    id: "p-8",
-    category_id: "cat-bebidas",
-    name: "Exprimido de Naranja Natural",
-    description: "100% naranjas seleccionadas, recién exprimidas al momento.",
-    price: 3500,
-    image_url: "https://images.unsplash.com/photo-1613478223719-2ab802602423?q=80&w=800&auto=format&fit=crop",
-  },
-];
-
-// Emojis e íconos por nombre de categoría (funciona con cualquier ID de Supabase)
-const CATEGORY_EMOJIS: Record<string, React.ReactNode> = {
-  "menú del día": "🍛",
-  "cafetería": "☕",
-  "platos": "🍽️",
-  "ofertas": "🏷️",
-  "cafetería delivery": "🛵",
-  "pastelería": "🧁",
-  "desayunos y meriendas": "🥞",
-  "jugos y licuados": "🍹",
-  "bebidas": "🥤",
-  "sandwiches": "🥪",
-  "hamburguesas": "🍔",
-  "pizzas": "🍕",
-  "pastas": "🍝",
-  "milanesas": (
-    <img
-      src="/icons/milanesa.png"
-      alt="Milanesa"
-      className="w-10 h-10 object-contain drop-shadow-sm inline-block"
-    />
-  ),
-  "ensaladas": "🥗",
-  "empanadas": "🥟",
-  "tartas individuales": "🥧",
-  "panificados": "🥖",
-  "postres": "🍰",
-  "tortillas": "🫓",
-  "promociones": "🏷️",
-};
-
-// Orden pensado para que cada modalidad muestre sólo las categorías útiles.
-// Si una categoría todavía no existe en la base, simplemente no se muestra.
-// Primero las categorías que hoy existen en la base; después nombres viejos
-// que se conservan por si se vuelven a cargar.
-const LOCAL_CATEGORY_NAMES = [
-  "menú del día",
-  "cafetería",
-  "platos",
-  "ofertas",
-  "desayunos y meriendas",
-  "platos diarios",
-  "ensaladas",
-  "hamburguesas",
-  "milanesas",
-  "pastas",
-  "pizzas",
-  "tartas individuales",
-  "promociones",
-];
-
-const TAKEAWAY_CATEGORY_NAMES = [
-  "cafetería delivery",
-  "cafetería",
-  "platos",
-  "menú del día",
-  "ofertas",
-  "panificados",
-  "pastelería",
-  "bebidas",
-  "jugos y licuados",
-  "sandwiches",
-  "empanadas",
-];
-
 // Cambiar esta versión cuando cambia la estructura del catálogo. Así no se
 // hidratan categorías/productos de una versión anterior desde localStorage.
-const MENU_CACHE_VERSION = "v2-four-categories";
+const MENU_CACHE_VERSION = "v3-modalidades";
 const menuCacheKey = (name: string) => `bloom_${MENU_CACHE_VERSION}_${name}`;
+const MODALIDAD_KEY = "bloom_modalidad";
 const REPEAT_ORDER_KEY = "bloom_repeat_order";
 
 interface CartItem {
@@ -223,15 +84,20 @@ function MenuContent() {
   const [activeTab, setActiveTab] = useState<"inicio" | "menu">("inicio");
 
   // Estados de datos
-  const [categories, setCategories] = useState<any[]>(FALLBACK_CATEGORIES);
-  const [products, setProducts] = useState<any[]>(FALLBACK_PRODUCTS);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
   const [whatsappNumber, setWhatsappNumber] = useState("5492231234567");
   const [latestNotification, setLatestNotification] = useState<any | null>(null);
 
   // Filtros y búsqueda
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [catalogMode, setCatalogMode] = useState<"local" | "takeaway">("local");
+  // La modalidad elegida al inicio manda en la carta, el carrito y el pedido. El QR de la mesa la fija en "local".
+  const [modalidad, setModalidad] = useState<Modalidad | null>(tableId ? "local" : null);
+  const [cambio, setCambio] = useState<{ a: Modalidad; queda: CartItem[]; sale: CartItem[]; abrir: boolean } | null>(null);
+  const [ajustes, setAjustes] = useState<{ plato_del_dia_id?: string | null; plato_dia_price?: unknown } | null>(null);
+  const [cargaFallida, setCargaFallida] = useState(false);
+  const [intento, setIntento] = useState(0);
 
   // Producto seleccionado para el modal de detalle
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
@@ -246,10 +112,9 @@ function MenuContent() {
   const [orderNotes, setOrderNotes] = useState("");
   const [repeatOrderLoaded, setRepeatOrderLoaded] = useState(false);
 
-  // Modalidad del pedido: 'mesa' | 'delivery' | 'retiro'
-  const [orderModality, setOrderModality] = useState<"mesa" | "delivery" | "retiro">(
-    "mesa"
-  );
+  // Para llevar: retiro o delivery. En el local: siempre mesa.
+  const [entrega, setEntrega] = useState<"retiro" | "delivery">("retiro");
+  const orderModality: Entrega = modalidad === "local" ? "mesa" : entrega;
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "mercadopago">("cash");
   const [selectedTableNum, setSelectedTableNum] = useState<string>(
     tableId ? String(tableId) : ""
@@ -287,13 +152,16 @@ function MenuContent() {
     })();
     return () => { cancelled = true; };
   }, []);
-  const [voiceOrderModality, setVoiceOrderModality] = useState<"mesa" | "retiro" | "delivery" | null>(null);
-
   useEffect(() => {
     if (tableId) {
-      setOrderModality("mesa");
+      setModalidad("local");
       setSelectedTableNum(String(tableId));
+      return;
     }
+    try {
+      const m = sessionStorage.getItem(MODALIDAD_KEY);
+      if (m === "local" || m === "llevar") setModalidad((actual) => actual ?? m);
+    } catch {}
   }, [tableId]);
 
   // Plato del Día (configurable desde el dashboard)
@@ -309,6 +177,7 @@ function MenuContent() {
       if (cachedCats) setCategories(JSON.parse(cachedCats));
       if (cachedProds) setProducts(withPhotos(JSON.parse(cachedProds)));
       if (cachedPlato) setPlatoDia(JSON.parse(cachedPlato));
+      setAjustes(JSON.parse(localStorage.getItem(menuCacheKey("ajustes")) ?? "null"));
     } catch (e) {
       console.warn("[Menu] Error leyendo caché local:", e);
     }
@@ -316,12 +185,16 @@ function MenuContent() {
     // 2. Carga en red para mantener datos al día
     async function loadData() {
       try {
-        const [{ data: cats }, { data: prodsRaw }, { data: settings }] = await Promise.all([
+        const [{ data: cats, error: e1 }, { data: prodsRaw, error: e2 }, { data: settings, error: e3 }] = await Promise.all([
           supabase.from("categories").select("id, name, sort_order").order("sort_order", { ascending: true }),
           supabase.from("products").select("id, name, description, price, image_url, category_id, active").eq("active", true),
           supabase.from("app_settings").select("whatsapp, plato_del_dia_id, plato_dia_price").eq("id", 1).maybeSingle(),
         ]);
 
+        if (e1 || e2 || e3) throw e1 ?? e2 ?? e3;
+        setCargaFallida(false);
+        setAjustes(settings);
+        try { localStorage.setItem(menuCacheKey("ajustes"), JSON.stringify(settings)); } catch {}
         let prods = prodsRaw;
         if (cats && cats.length > 0) {
           setCategories(cats);
@@ -350,26 +223,30 @@ function MenuContent() {
         }
       } catch (err) {
         console.warn("[Menu] Modo sin conexión / usando catálogo guardado:", err);
+        setCargaFallida(true);
       }
     }
     loadData();
-  }, [supabase]);
+  }, [supabase, intento]);
 
   // Viene desde "Mi cuenta": rearmar el carrito con el precio vigente del catálogo.
   useEffect(() => {
-    if (repeatOrderLoaded || searchParams.get("repeat") !== "1" || products.length === 0) return;
+    if (repeatOrderLoaded || searchParams.get("repeat") !== "1" || products.length === 0 || categories.length === 0) return;
     setRepeatOrderLoaded(true);
     try {
       const raw = sessionStorage.getItem(REPEAT_ORDER_KEY);
       const previous = raw ? JSON.parse(raw) as Array<{ id?: string; name: string; quantity: number }> : [];
+      const anteriores = previous.map((item) => products.find((p: any) => p.id === item.id || p.name === item.name)).filter(Boolean);
+      const m: Modalidad = modalidad ?? (productosDe("local", categories, anteriores).length > productosDe("llevar", categories, anteriores).length ? "local" : "llevar");
+      const ofrecidos = productosDe(m, categories, products);
       const restored = previous.map((item) => {
-        const product = products.find((p: any) => p.id === item.id || p.name === item.name);
-        return product ? { id: product.id, name: product.name, price: Number(product.price) || 0, quantity: item.quantity, image_url: product.image_url } : null;
+        const product = ofrecidos.find((p: any) => p.id === item.id || p.name === item.name);
+        return product ? { id: product.id, name: product.name, price: precioDe(product, ajustes), quantity: item.quantity, image_url: product.image_url } : null;
       }).filter(Boolean) as CartItem[];
       sessionStorage.removeItem(REPEAT_ORDER_KEY);
       if (restored.length) {
         setCart(restored);
-        setActiveTab("menu");
+        aplicarModalidad(m, true);
         setIsCartOpen(true);
         toast.success("Rearmamos tu último pedido", { description: "Podés revisarlo antes de confirmar." });
       } else {
@@ -379,7 +256,7 @@ function MenuContent() {
       sessionStorage.removeItem(REPEAT_ORDER_KEY);
       toast.error("No se pudo recuperar el pedido anterior.");
     }
-  }, [products, repeatOrderLoaded, searchParams]);
+  }, [products, repeatOrderLoaded, searchParams, categories, ajustes, modalidad]);
 
   // Novedades creadas desde Administración. El aviso nativo sólo se usa si la
   // persona eligió recibirlo desde el botón de la campana.
@@ -430,75 +307,60 @@ function MenuContent() {
     }
   };
 
-  const visibleCategories = useMemo(() => {
-    const names = catalogMode === "local" ? LOCAL_CATEGORY_NAMES : TAKEAWAY_CATEGORY_NAMES;
-    // Solo categorías que tienen productos (ej.: "Empanadas" vacía no se muestra)
-    return names
-      .map((name) => categories.find((cat) => cat.name?.toLowerCase() === name))
-      .filter((cat: any) => cat && products.some((p: any) => p.category_id === cat.id));
-  }, [categories, catalogMode, products]);
-
-  // Las facturas suelen ser lo primero que se busca. Las detectamos también
-  // cuando el negocio las llamó "Pastelería" o "Panificados".
-  const facturasCategory = useMemo(
-    () =>
-      categories.find((category) => /factura|medialuna/i.test(category.name || "")) ||
-      categories.find((category) => /pasteler[ií]a|panificados/i.test(category.name || "")),
-    [categories]
+  const visibleCategories = useMemo(
+    () => (modalidad ? categoriasDe(modalidad, categories, products) : []),
+    [modalidad, categories, products],
   );
 
-  const openCategory = (categoryId: string) => {
-    setSelectedCategory(categoryId);
-    setSearchQuery("");
-    setActiveTab("menu");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const hasFacturas = useMemo(
-    () => products.some((product) => /factura|medialuna/i.test(product.name || "")),
-    [products]
-  );
-
-  const openFacturas = () => {
-    if (facturasCategory) {
-      openCategory(facturasCategory.id);
-      return;
-    }
-    setSelectedCategory("all");
-    setSearchQuery("factura");
-    setActiveTab("menu");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const changeCatalogMode = (mode: "local" | "takeaway", openMenu = false) => {
-    setCatalogMode(mode);
+  const aplicarModalidad = (m: Modalidad, abrir: boolean) => {
+    setModalidad(m);
+    try { sessionStorage.setItem(MODALIDAD_KEY, m); } catch {}
     setSelectedCategory("all");
     setSearchQuery("");
-    if (openMenu) {
+    if (abrir) {
       setActiveTab("menu");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
-  // Filtrado reactivo de productos, según la modalidad elegida y la búsqueda.
+  /** Elegir modalidad. Si hay productos en el carrito, primero se avisa qué cambia. */
+  const changeCatalogMode = (m: Modalidad, abrir = false) => {
+    if (tableId && m === "llevar") {
+      toast.message("Escaneaste el QR de una mesa", { description: "Para pedir para llevar, entrá a la web desde el inicio." });
+      return;
+    }
+    if (m !== modalidad && cart.length > 0) {
+      setCambio({ a: m, abrir, ...ajustarCarrito(cart, productosDe(m, categories, products), ajustes) });
+      return;
+    }
+    aplicarModalidad(m, abrir);
+  };
+
+  const confirmarCambio = () => {
+    if (!cambio) return;
+    setCart(cambio.queda);
+    aplicarModalidad(cambio.a, cambio.abrir);
+    setCambio(null);
+  };
+
+  // Productos de la modalidad elegida, con su precio, categoría y búsqueda.
   const filteredProducts = useMemo(() => {
-    const allowedCategoryIds = new Set(visibleCategories.map((category: any) => category.id));
-    return products.filter((p) => {
-      const matchCatalogMode = allowedCategoryIds.has(p.category_id);
-      const matchCategory =
-        selectedCategory === "all" ||
-        p.category_id === selectedCategory ||
-        p.category_name?.toLowerCase() === selectedCategory.toLowerCase();
+    if (!modalidad) return [];
+    const q = searchQuery.toLowerCase().trim();
+    return productosDe(modalidad, categories, products)
+      .filter((p) => Number(p.price) > 0)
+      .filter((p) => selectedCategory === "all" || p.category_id === selectedCategory)
+      .filter((p) => !q || p.name?.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q))
+      .map((p) => ({ ...p, price: precioDe(p, ajustes) }));
+  }, [modalidad, categories, products, ajustes, selectedCategory, searchQuery]);
 
-      const q = searchQuery.toLowerCase().trim();
-      const matchSearch =
-        !q ||
-        p.name?.toLowerCase().includes(q) ||
-        p.description?.toLowerCase().includes(q);
-
-      return matchCatalogMode && matchCategory && matchSearch;
-    });
-  }, [products, selectedCategory, searchQuery, visibleCategories]);
+  // El plato del día solo se ofrece en las modalidades que incluyen su categoría.
+  const categoriaPlato = categories.find((c: any) => c.id === platoDia?.category_id)?.name;
+  const modalidadPlato: Modalidad | null = !platoDia
+    ? null
+    : modalidad
+      ? categoriaEnModalidad(categoriaPlato, modalidad) ? modalidad : null
+      : categoriaEnModalidad(categoriaPlato, "local") ? "local" : categoriaEnModalidad(categoriaPlato, "llevar") ? "llevar" : null;
 
   // Carrito helpers
   const cartTotal = useMemo(
@@ -544,38 +406,6 @@ function MenuContent() {
     setSelectedProduct(null);
   };
 
-  const handleVoiceAddItems = (voiceItems: Array<{ id: string; quantity: number }>) => {
-    const additions = voiceItems
-      .map((item) => {
-        const product = products.find((candidate: any) => candidate.id === item.id);
-        return product
-          ? {
-              id: product.id,
-              name: product.name,
-              price: Number(product.price) || 0,
-              quantity: item.quantity,
-              image_url: product.image_url,
-            }
-          : null;
-      })
-      .filter(Boolean) as CartItem[];
-
-    if (!additions.length) return;
-    setCart((previous) => {
-      const next = [...previous];
-      for (const addition of additions) {
-        const existingIndex = next.findIndex((item) => item.id === addition.id);
-        if (existingIndex >= 0) {
-          next[existingIndex] = { ...next[existingIndex], quantity: next[existingIndex].quantity + addition.quantity };
-        } else {
-          next.push(addition);
-        }
-      }
-      return next;
-    });
-    toast.success("Agregamos tu pedido al carrito", { description: `${additions.length} producto(s) reconocido(s).` });
-  };
-
   const updateQuantity = (id: string, delta: number) => {
     setCart((prev) =>
       prev
@@ -592,6 +422,10 @@ function MenuContent() {
 
   const handleConfirmOrder = async () => {
     if (cart.length === 0 || isSending) return;
+    if (!modalidad) {
+      toast.error("Elegí si es para llevar o en el local.");
+      return;
+    }
 
     if (orderModality === "delivery") {
       if (!deliveryAddress.trim()) {
@@ -612,7 +446,7 @@ function MenuContent() {
         return;
       }
       const parsedTable = parseInt(selectedTableNum, 10);
-      if (isNaN(parsedTable) || parsedTable < 1 || parsedTable > 40) {
+      if (isNaN(parsedTable) || parsedTable < 1 || (!tableId && parsedTable > 40)) {
         toast.error("Por favor ingresá un número de mesa válido (1 al 40).");
         return;
       }
@@ -663,7 +497,6 @@ function MenuContent() {
       setCustomerName("");
       setDeliveryAddress("");
       setCustomerPhone("");
-      setVoiceOrderModality(null);
       setOrderNotes("");
       toast.warning("¡Pedido guardado sin conexión! 📶", {
         description: "Se enviará automáticamente en cuanto recuperes señal.",
@@ -891,39 +724,35 @@ function MenuContent() {
         {activeTab === "inicio" && (
           <div className="home-layout">
             <div className="home-col">
-            {/* ========== TAKE AWAY / SALÓN ========== */}
-            <div className="home-mode-grid px-4 md:px-0 mb-6 grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => changeCatalogMode("takeaway", true)}
-                className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-[22px] bg-[#777b5b] text-[#f5e8ca] shadow-md active:scale-[0.97] transition-transform"
-              >
-                <TakeAwayIcon size={44} />
-                <span className="text-base font-extrabold tracking-wide">TAKE AWAY</span>
-                <span className="text-[11px] text-[#ebe8d6] font-semibold">Para llevar</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => changeCatalogMode("local", true)}
-                className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-[22px] bg-[#c4b896] text-[#4b4e38] shadow-md active:scale-[0.97] transition-transform"
-              >
-                <SalonIcon size={44} />
-                <span className="text-base font-extrabold tracking-wide">SALÓN</span>
-                <span className="text-[11px] text-[#4b4e38]/70 font-semibold">Comer en el local</span>
-              </button>
-            </div>
-
-            {/* Video destacado: mantiene vivo el inicio sin cambiar los accesos de pedido. */}
-            <div className="home-media-section px-4 md:px-0 mb-7">
-              <div className="home-feature-video relative rounded-[24px] overflow-hidden bg-[#1a3028] border border-[#c4b896]/25 shadow-md">
-                <AutoplayVideo
-                  className="w-full h-full object-cover"
-                  src="/videos/yogurt-pouring.mp4"
-                  poster="/videos/yogurt-poster.jpg"
-                  label="Preparación de yogurt Bloom"
-                />
+            {/* HERO: el video de siempre, de fondo, con las dos modalidades encima */}
+            <section className="home-hero" aria-label="¿Cómo querés pedir?">
+              <AutoplayVideo
+                className="absolute inset-0 h-full w-full object-cover"
+                src="/videos/yogurt-pouring.mp4"
+                poster="/videos/yogurt-poster.jpg"
+                label="Preparación de yogurt Bloom"
+              />
+              <div className="home-mode-grid relative z-10 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => changeCatalogMode("llevar", true)}
+                  className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-[22px] bg-[#777b5b] text-[#f5e8ca] shadow-md active:scale-[0.97] transition-transform"
+                >
+                  <TakeAwayIcon size={44} />
+                  <span className="text-lg font-extrabold">Para llevar</span>
+                  <span className="text-sm text-[#f5e8ca] font-semibold">Retiro o delivery</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => changeCatalogMode("local", true)}
+                  className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-[22px] bg-[#c4b896] text-[#1a3028] shadow-md active:scale-[0.97] transition-transform"
+                >
+                  <SalonIcon size={44} />
+                  <span className="text-lg font-extrabold">En el local</span>
+                  <span className="text-sm text-[#1a3028] font-semibold">{tableLabel ?? "Pedí a tu mesa"}</span>
+                </button>
               </div>
-            </div>
+            </section>
             </div>
 
             <div className="home-col">
@@ -943,7 +772,7 @@ function MenuContent() {
                 </button>
               </div>
             )}
-            {platoDia && (
+            {platoDia && modalidadPlato && (
               <>
                 <div className="px-4 md:px-0 mb-3">
                   <h2 className="text-xl font-extrabold text-[#4b4e38] tracking-tight">
@@ -955,7 +784,10 @@ function MenuContent() {
                 </div>
                 <div className="home-dish-section px-4 md:px-0 mb-6">
                   <div
-                    onClick={() => handleOpenProduct(platoDia)}
+                    onClick={() => {
+                      if (!modalidad) aplicarModalidad(modalidadPlato, false);
+                      handleOpenProduct(platoDia);
+                    }}
                     className="home-dish-card glass-card is-pressable w-full overflow-hidden cursor-pointer"
                   >
                     {/* Franja superior destacada para el badge sin superposición */}
@@ -965,7 +797,7 @@ function MenuContent() {
                         <span>Plato del Día</span>
                       </div>
                       <span className="min-w-0 truncate text-right text-[11px] text-[#c4b896] font-semibold">
-                        Recomendación del chef
+                        {MODALIDAD_LABEL[modalidadPlato]}
                       </span>
                     </div>
 
@@ -1027,8 +859,29 @@ function MenuContent() {
             TAB: MENÚ — Categorías + Búsqueda + Productos
         ============================================ */}
         {activeTab === "menu" && (
+          !modalidad ? (
+            <section className="px-4 py-8">
+              <h1 className="mb-4 text-center text-2xl font-extrabold text-[#1a3028]">¿Cómo querés pedir?</h1>
+              <div className="mx-auto grid max-w-md grid-cols-2 gap-3">
+                <button type="button" onClick={() => changeCatalogMode("llevar", true)} className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-[22px] bg-[#777b5b] text-lg font-extrabold text-[#f5e8ca]">
+                  <TakeAwayIcon size={44} /> Para llevar
+                </button>
+                <button type="button" onClick={() => changeCatalogMode("local", true)} className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-[22px] bg-[#c4b896] text-lg font-extrabold text-[#1a3028]">
+                  <SalonIcon size={44} /> En el local
+                </button>
+              </div>
+            </section>
+          ) : (
           <div className="menu-layout">
             <div className="menu-sticky-controls">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-base font-extrabold text-[#1a3028]">{tableLabel ?? MODALIDAD_LABEL[modalidad]}</span>
+                {!tableId && (
+                  <button type="button" onClick={() => changeCatalogMode(modalidad === "local" ? "llevar" : "local")} className="btn btn-glass !min-h-11 !rounded-full !px-4 !py-2 text-sm">
+                    Cambiar a {MODALIDAD_LABEL[modalidad === "local" ? "llevar" : "local"].toLowerCase()}
+                  </button>
+                )}
+              </div>
               {/* BUSCADOR */}
               <section className="search-box" aria-label="Buscador de productos">
                 <Search size={18} className="text-[#a39a7f] shrink-0" />
@@ -1063,7 +916,7 @@ function MenuContent() {
                     onClick={() => setSelectedCategory(cat.id)}
                     className={`filter-chip ${selectedCategory === cat.id ? "active" : ""}`}
                   >
-                    {cat.name}
+                    {nombrePublico(cat.name)}
                   </button>
                 ))}
               </nav>
@@ -1077,7 +930,7 @@ function MenuContent() {
             >
               {filteredProducts.map((p) => {
                 const catObj = categories.find((c) => c.id === p.category_id);
-                const catName = catObj?.name || "Café & Delicias";
+                const catName = nombrePublico(catObj?.name) || "Bloom";
                 const imageUrl =
                   p.image_url ||
                   "https://images.unsplash.com/photo-1509042239860-f550ce710b93?q=80&w=600&auto=format&fit=crop";
@@ -1100,7 +953,7 @@ function MenuContent() {
                     </div>
                     <div className="product-info">
                       <small>{catName}</small>
-                      <h3>{p.name}</h3>
+                      <h3>{nombrePublico(p.name)}</h3>
                       {p.description && <p>{p.description}</p>}
                       <span className="product-price">{formatCurrency(p.price)}</span>
                     </div>
@@ -1110,23 +963,29 @@ function MenuContent() {
             </section>
 
             {filteredProducts.length === 0 && (
-              <div className="text-center py-16 px-4">
-                <p className="text-[#7a765a] font-medium text-sm">
-                  No encontramos productos que coincidan con tu búsqueda.
-                </p>
-                <button
-                  onClick={() => {
-                    setSearchQuery("");
-                    setSelectedCategory("all");
-                  }}
-                  className="mt-3 text-xs font-bold text-[#1a3028] underline underline-offset-4"
-                >
-                  Ver todos los productos
-                </button>
-              </div>
+              products.length === 0 ? (
+                <div className="px-4 py-16 text-center text-lg font-semibold text-[#5f5c46]">
+                  {cargaFallida ? (
+                    <>
+                      <p>No pudimos cargar la carta. Revisá tu conexión.</p>
+                      <button onClick={() => { setCargaFallida(false); setIntento((n) => n + 1); }} className="btn btn-primary mt-4">Probar de nuevo</button>
+                    </>
+                  ) : (
+                    <p>Cargando la carta…</p>
+                  )}
+                </div>
+              ) : (
+                <div className="px-4 py-16 text-center">
+                  <p className="text-lg font-medium text-[#5f5c46]">No encontramos productos que coincidan con tu búsqueda.</p>
+                  <button onClick={() => { setSearchQuery(""); setSelectedCategory("all"); }} className="btn btn-glass mt-4">
+                    Ver todos los productos
+                  </button>
+                </div>
+              )
             )}
             </div>
           </div>
+          )
         )}
       </main>
 
@@ -1173,10 +1032,9 @@ function MenuContent() {
 
                 <div className="product-detail-content">
                   <small>
-                    {categories.find((c) => c.id === selectedProduct.category_id)?.name ||
-                      "Bloom Selección"}
+                    {nombrePublico(categories.find((c) => c.id === selectedProduct.category_id)?.name) || "Bloom"}
                   </small>
-                  <h1>{selectedProduct.name}</h1>
+                  <h1>{nombrePublico(selectedProduct.name)}</h1>
                   {selectedProduct.description && (
                     <p>{selectedProduct.description}</p>
                   )}
@@ -1287,7 +1145,7 @@ function MenuContent() {
                         className="glass-card !rounded-[16px] p-3.5 flex min-w-0 items-center justify-between gap-2.5"
                       >
                         <div className="flex-1 min-w-0">
-                          <h4 className="font-bold text-sm text-[#1a3028] truncate">{item.name}</h4>
+                          <h4 className="font-bold text-base text-[#1a3028] break-words leading-tight">{nombrePublico(item.name)}</h4>
                           <span className="text-xs font-semibold text-[#7a765a]">
                             {formatCurrency(item.price)} c/u
                           </span>
@@ -1321,68 +1179,43 @@ function MenuContent() {
 
                     {/* Selector de modalidad — las tres opciones quedan en una misma fila. */}
                     <div className="mt-4 pt-4 border-t border-[#c4b896]/30 space-y-3">
-                      <div className="space-y-2">
-                        <label className="text-xs font-black tracking-wider uppercase text-[#1a3028] block">
-                          ¿Cómo querés tu pedido? *
-                        </label>
-                        <div className="grid grid-cols-3 gap-2">
-                          {/* Retirar */}
-                          <button
-                            type="button"
-                            onClick={() => setOrderModality("retiro")}
-                            className={`relative flex flex-col items-center justify-center gap-1.5 py-3.5 px-3 rounded-2xl border-2 transition-all font-black text-sm ${
-                              orderModality === "retiro"
-                                ? "border-[#1a3028] bg-[#1a3028] text-[#f5e8ca] shadow-lg scale-[1.01]"
-                                : "border-[#c4b896]/50 bg-white text-[#7a765a] hover:border-[#1a3028]/40"
-                            }`}
-                          >
-                            <span className="text-xl">🏃</span>
-                            <span className="text-center leading-tight text-xs">Retirar<br/>del local</span>
-                            {orderModality === "retiro" && (
-                              <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-[#f5e8ca]" />
-                            )}
-                          </button>
-
-                          {/* Comer en el local */}
-                          <button
-                            type="button"
-                            onClick={() => setOrderModality("mesa")}
-                            className={`relative flex flex-col items-center justify-center gap-1.5 py-3.5 px-3 rounded-2xl border-2 transition-all font-black text-sm ${
-                              orderModality === "mesa"
-                                ? "border-[#1a3028] bg-[#1a3028] text-[#f5e8ca] shadow-lg scale-[1.01]"
-                                : "border-[#c4b896]/50 bg-white text-[#7a765a] hover:border-[#1a3028]/40"
-                            }`}
-                          >
-                            <span className="text-xl">🍽️</span>
-                            <span className="text-center leading-tight text-xs">Comer en<br/>el local</span>
-                            {orderModality === "mesa" && (
-                              <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-[#f5e8ca]" />
-                            )}
-                          </button>
-
-                          {/* Delivery */}
-                          <button
-                            type="button"
-                            onClick={() => setOrderModality("delivery")}
-                            className={`relative flex flex-col items-center justify-center gap-1.5 py-3.5 px-2 rounded-2xl border-2 transition-all font-black text-sm ${
-                              orderModality === "delivery"
-                                ? "border-[#1a3028] bg-[#1a3028] text-[#f5e8ca] shadow-lg scale-[1.01]"
-                                : "border-[#c4b896]/50 bg-white text-[#7a765a] hover:border-[#1a3028]/40"
-                            }`}
-                          >
-                            <span className="text-xl">🛵</span>
-                            <span className="text-center leading-tight text-xs">Delivery<br/>a domicilio</span>
-                            {orderModality === "delivery" && (
-                              <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-[#f5e8ca]" />
-                            )}
-                          </button>
+                      {!modalidad ? (
+                        <div className="space-y-2">
+                          <p className="text-base font-extrabold text-[#1a3028]">¿Cómo querés pedir?</p>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button type="button" onClick={() => changeCatalogMode("llevar")} className="btn btn-primary">Para llevar</button>
+                            <button type="button" onClick={() => changeCatalogMode("local")} className="btn btn-glass">En el local</button>
+                          </div>
                         </div>
-                      </div>
+                      ) : modalidad === "llevar" ? (
+                        <div className="space-y-2">
+                          <p className="text-base font-extrabold text-[#1a3028]">Para llevar: ¿lo retirás o te lo enviamos?</p>
+                          <div className="grid grid-cols-2 gap-2">
+                            {([["retiro", "Retiro en el local"], ["delivery", "Delivery"]] as const).map(([id, label]) => (
+                              <button
+                                key={id}
+                                type="button"
+                                aria-pressed={entrega === id}
+                                onClick={() => setEntrega(id)}
+                                className={`min-h-[60px] rounded-2xl border-2 px-3 text-base font-extrabold transition-colors ${
+                                  entrega === id ? "border-[#1a3028] bg-[#1a3028] text-[#f5e8ca]" : "border-[#c4b896] bg-white text-[#1a3028]"
+                                }`}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-base font-extrabold text-[#1a3028]">
+                          {tableLabel ? `En el local: ${tableLabel}` : "En el local: te lo llevamos a la mesa"}
+                        </p>
+                      )}
 
                       {/* Campos según la modalidad */}
                       {account && (
                         <div className="glass-card space-y-2 p-3.5" aria-label="Datos del pedido">
-                          {orderModality === "mesa" && (
+                          {orderModality === "mesa" && !tableId && (
                             <div>
                               <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#7a765a]">N° de mesa *</label>
                               <input
@@ -1430,11 +1263,11 @@ function MenuContent() {
                         </div>
                       )}
 
-                      {!account && orderModality === "mesa" && (
+                      {!account && modalidad === "local" && (
                         <div className="space-y-2 bg-[#fdfbf7] p-3 rounded-2xl border border-[#c4b896]/30">
                           <p className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider">Datos para la mesa</p>
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
+                          <div className={tableId ? "" : "grid grid-cols-2 gap-2"}>
+                            {!tableId && <div>
                               <label className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider block mb-1">
                                 N° de Mesa *
                               </label>
@@ -1452,7 +1285,7 @@ function MenuContent() {
                                   1-40
                                 </span>
                               </div>
-                            </div>
+                            </div>}
                             <div>
                               <label className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider block mb-1">
                                 Tu Nombre *
@@ -1469,7 +1302,7 @@ function MenuContent() {
                         </div>
                       )}
 
-                      {!account && orderModality === "retiro" && (
+                      {!account && modalidad === "llevar" && orderModality === "retiro" && (
                         <div className="space-y-2 bg-[#fdfbf7] p-3 rounded-2xl border border-[#c4b896]/30">
                           <p className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider">Datos para retirar</p>
                           <div className="grid grid-cols-2 gap-2">
@@ -1566,7 +1399,7 @@ function MenuContent() {
                               : "border-[#c4b896]/40 text-[#5f5c46] hover:border-[#1a3028]/40"
                           }`}
                         >
-                          Efectivo al retirar
+                          {orderModality === "retiro" ? "Efectivo al retirar" : "Efectivo"}
                         </button>
                         <button
                           type="button"
@@ -1618,6 +1451,29 @@ function MenuContent() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* Cambio de modalidad con productos en el carrito */}
+      {cambio && (
+        <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/60 p-4 sm:items-center">
+          <div role="alertdialog" aria-modal="true" aria-label="Cambiar modalidad" className="w-full max-w-md rounded-[24px] bg-[#fffdf8] p-5 shadow-2xl">
+            <h2 className="text-xl font-extrabold text-[#1a3028]">¿Cambiar a {MODALIDAD_LABEL[cambio.a].toLowerCase()}?</h2>
+            {cambio.sale.length > 0 && (
+              <p className="mt-2 text-base text-[#4b4e38]">
+                Se saca de tu pedido, porque no está en esa carta: <b>{cambio.sale.map((i) => nombrePublico(i.name)).join(", ")}</b>.
+              </p>
+            )}
+            {cambio.queda.length > 0 && (
+              <p className="mt-2 text-base text-[#4b4e38]">
+                El resto queda con su precio para esa modalidad. Total: <b>{formatCurrency(cambio.queda.reduce((t, i) => t + i.price * i.quantity, 0))}</b>.
+              </p>
+            )}
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setCambio(null)} className="btn btn-glass">Dejar como está</button>
+              <button type="button" onClick={confirmarCambio} className="btn btn-primary">Cambiar</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* DOCK INFERIOR (PWA FLOATING DOCK) */}
       <div 
