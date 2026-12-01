@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
     .from("profiles")
     .select("id, full_name, role, is_customer")
     .eq("tel_norm", phone)
-    .limit(5);
+    .limit(50);
   if (lookupError) {
     console.error("[phone-access] lookup", lookupError.message);
     return NextResponse.json({ error: "No pudimos verificar el número. Intentá de nuevo." }, { status: 500 });

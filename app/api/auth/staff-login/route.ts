@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
   const service = createServiceRoleClient();
   let email = usuario;
   if (!esEmail) {
-    const { data: matches } = await service.from("profiles").select("id, role, is_customer").eq("tel_norm", phone).limit(10);
+    const { data: matches } = await service.from("profiles").select("id, role, is_customer").eq("tel_norm", phone).limit(50);
     const staff = (matches ?? []).filter((p) => p.is_customer === false && STAFF_ROLES.includes(p.role ?? ""));
     if (staff.length !== 1) return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
     const { data: found } = await service.auth.admin.getUserById(staff[0].id);
