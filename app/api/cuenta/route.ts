@@ -31,7 +31,7 @@ export async function GET() {
   const db = createServiceRoleClient();
 
   const [profileRes, cuenta] = await Promise.all([
-    db.from("profiles").select("full_name, phone, default_address, is_customer").eq("id", user.id).maybeSingle(),
+    db.from("profiles").select("is_customer").eq("id", user.id).maybeSingle(),
     cuentaDelCliente(db, user.id).catch((e: Error) => {
       console.error("[cuenta]", e.message);
       return null;
@@ -49,12 +49,6 @@ export async function GET() {
   }
 
   return NextResponse.json({
-    profile: {
-      fullName: profileRes.data.full_name ?? "",
-      phone: profileRes.data.phone ?? "",
-      phoneFormatted: formatPhone(profileRes.data.phone),
-      address: profileRes.data.default_address ?? "",
-    },
     // El botón Pagar solo se habilita cuando Getnet tiene sus credenciales cargadas (o en modo demo fuera de producción).
     paymentsEnabled: getnetConfig().enabled || simulationEnabled(),
     ...cuenta,

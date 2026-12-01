@@ -1,23 +1,23 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { detalleCuenta } from "@/lib/cuenta-corriente";
-import { esCancelado } from "@/lib/orders/estados";
+import { esActivo, normalizarEstado, type EstadoPedido } from "@/lib/orders/estados";
+import { COLS_PEDIDO_CLIENTE, pedidoParaCliente, type PedidoCliente } from "@/lib/orders/para-cliente";
+import { formatPhone } from "@/lib/phone";
 
 const METODO: Record<string, string> = {
   GETNET: "Getnet", MERCADO_PAGO: "Mercado Pago", CASH: "efectivo", CARD: "tarjeta", SANTANDER_RIO: "Santander",
   TRANSFER: "transferencia", BANK_TRANSFER: "transferencia", SIMULADO: "demo",
 };
 
-export type EstadoPagoCliente = "pagado" | "pendiente" | "parcial" | "cancelado";
-
 export type CuentaCliente = {
+  profile: { fullName: string; phone: string; phoneFormatted: string; address: string };
+  activo: PedidoCliente | null;
   balance: number;
   orders: Array<{
     id: string;
     createdAt: string;
     total: number;
-    paymentStatus: EstadoPagoCliente;
-    paidAmount: number;
-    onAccount: boolean;
+    estado: EstadoPedido | "pending_payment";
     items: Array<{ name: string; quantity: number }>;
   }>;
   movements: Array<{ id: string; date: string; type: "cargo" | "pago"; amount: number; detail: string }>;
@@ -28,42 +28,39 @@ export type CuentaCliente = {
  * "Ver como lo ve el cliente"): al ser el mismo código, siempre muestran lo mismo.
  */
 export async function cuentaDelCliente(db: SupabaseClient, clienteId: string): Promise<CuentaCliente> {
-  const [pedidos, cuenta] = await Promise.all([
+  const [perfil, pedidos, cuenta] = await Promise.all([
+    db.from("profiles").select("full_name, phone, default_address").eq("id", clienteId).maybeSingle(),
     db
       .from("orders")
-      .select("id, created_at, total, items, status, paid, es_cc")
+      .select(COLS_PEDIDO_CLIENTE)
       .eq("customer_id", clienteId)
       .eq("es_abono", false)
-      .neq("status", "pending_payment")
       .order("created_at", { ascending: false })
       .limit(50),
     detalleCuenta(db, clienteId),
   ]);
-  if (pedidos.error) throw new Error(pedidos.error.message);
+  if (perfil.error || pedidos.error) throw new Error((perfil.error ?? pedidos.error)!.message);
 
-  const enCuenta = new Map(cuenta.pedidos.map((p) => [p.id, p]));
+  const filas = pedidos.data ?? [];
+  const hace24h = Date.now() - 24 * 3600_000;
+  const activo = filas.find((o) => o.origen === "web" && esActivo(o.status) && new Date(o.created_at).getTime() > hace24h);
   return {
+    profile: {
+      fullName: perfil.data?.full_name ?? "",
+      phone: perfil.data?.phone ?? "",
+      phoneFormatted: formatPhone(perfil.data?.phone),
+      address: perfil.data?.default_address ?? "",
+    },
+    activo: activo ? pedidoParaCliente(activo) : null,
     balance: cuenta.saldo,
-    orders: (pedidos.data ?? []).map((o) => {
-      const total = Number(o.total) || 0;
-      const cc = enCuenta.get(o.id);
-      const paymentStatus: EstadoPagoCliente = esCancelado(o.status)
-        ? "cancelado"
-        : cc
-          ? cc.estado_pago === "impago" ? "pendiente" : cc.estado_pago
-          : o.paid ? "pagado" : "pendiente";
-      return {
-        id: o.id as string,
-        createdAt: o.created_at as string,
-        total,
-        paymentStatus,
-        paidAmount: cc ? cc.pagado : o.paid ? total : 0,
-        onAccount: Boolean(o.es_cc),
-        items: (Array.isArray(o.items) ? (o.items as any[]) : [])
-          .filter((i) => i?.id !== "meta-customer" && !i?.is_meta)
-          .map((i) => ({ name: String(i?.name ?? ""), quantity: Number(i?.quantity) || 1 })),
-      };
-    }),
+    orders: filas.map((o) => ({
+      id: o.id as string,
+      createdAt: o.created_at as string,
+      total: Number(o.total) || 0,
+      // Un pago online sin terminar se muestra como tal: no puede parecer que el pedido no existe.
+      estado: normalizarEstado(o.status),
+      items: pedidoParaCliente(o).items,
+    })),
     movements: [
       ...cuenta.pedidos.map((p) => ({ id: `o-${p.id}`, date: p.created_at, type: "cargo" as const, amount: p.total, detail: "Pedido a cuenta" })),
       ...cuenta.abonos.map((a) => ({ id: `a-${a.id}`, date: a.created_at, type: "pago" as const, amount: a.total, detail: `Pago (${METODO[String(a.payment_method)] ?? "otro medio"})` })),

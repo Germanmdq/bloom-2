@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { SECTORES } from "@/lib/mesas";
 import { QRCodeSVG } from "qrcode.react";
 import { IconPrinter, IconQrcode, IconPencil, IconCheck, IconX, IconAlertTriangle } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/client";
@@ -12,17 +13,17 @@ const ZONES: { label: string; color: string; tables: TableEntry[] }[] = [
   {
     label: "Abajo",
     color: "text-gray-400",
-    tables: Array.from({ length: 9 }, (_, i) => ({ id: i + 1, label: String(i + 1), zone: "Abajo" })),
+    tables: SECTORES[0].mesas.map((n) => ({ id: n, label: String(n), zone: "Abajo" })),
   },
   {
     label: "Deck",
     color: "text-blue-500",
-    tables: Array.from({ length: 8 }, (_, i) => ({ id: 20 + i, label: String(20 + i), zone: "Deck" })),
+    tables: SECTORES[1].mesas.map((n) => ({ id: n, label: String(n), zone: "Deck" })),
   },
   {
     label: "Arriba",
     color: "text-amber-500",
-    tables: Array.from({ length: 8 }, (_, i) => ({ id: 30 + i, label: String(30 + i), zone: "Arriba" })),
+    tables: SECTORES[2].mesas.map((n) => ({ id: n, label: String(n), zone: "Arriba" })),
   },
 ];
 

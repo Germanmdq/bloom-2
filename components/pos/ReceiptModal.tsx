@@ -1,5 +1,6 @@
 "use client";
 
+import { mesaVisible } from "@/lib/orders/etiqueta";
 import { CartItem } from "@/lib/store/order-store";
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState } from "react";
@@ -87,7 +88,7 @@ export function ReceiptModal({
         const now = new Date();
         const dateStr = now.toLocaleDateString("es-AR");
         const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        const headerLeft = customerName ? `${isKitchen ? "Alias" : "Cliente"}: ${customerName}` : `Mesa: ${tableId}`;
+        const headerLeft = customerName ? `${isKitchen ? "Alias" : "Cliente"}: ${customerName}` : mesaVisible(tableId) ? `Mesa: ${tableId}` : "Mostrador";
         const isLegal = !!cae && !!voucherNumber;
         const isSinValidez = invoiceType === 'Sin Validez' || isPreview;
 

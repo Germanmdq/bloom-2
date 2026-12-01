@@ -1,3 +1,5 @@
+import { etiquetaComanda, numeroPedido, type ParaEtiqueta } from "@/lib/orders/etiqueta";
+
 /**
  * Thermal Printer Kitchen Ticket formatting and direct printing utility (80mm & 58mm).
  * Sends formatted production orders directly to kitchen receipt printers.
@@ -16,6 +18,8 @@ export interface PrintableKitchenTicket {
     notes?: string;
     created_at?: string;
     order_type?: string;
+    orders?: (ParaEtiqueta & { numero_dia?: number | null }) | null;
+    mesa?: ParaEtiqueta | null;
 }
 
 export function printKitchenTicket(ticket: PrintableKitchenTicket, options?: { is58mm?: boolean }) {
@@ -33,9 +37,7 @@ export function printKitchenTicket(ticket: PrintableKitchenTicket, options?: { i
     const timeStr = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const dateStr = date.toLocaleDateString("es-AR");
 
-    const tableLabel = ticket.table_id 
-        ? `MESA ${ticket.table_id}` 
-        : (ticket.order_type === "web" ? "PEDIDO WEB" : "MOSTRADOR / RETIRO");
+    const tableLabel = etiquetaComanda(ticket as Parameters<typeof etiquetaComanda>[0]).toUpperCase();
 
     const itemsHtml = (ticket.items || []).map((item) => {
         const qty = Number(item.quantity || 1);
@@ -52,7 +54,7 @@ export function printKitchenTicket(ticket: PrintableKitchenTicket, options?: { i
     }).join("");
 
     const totalItems = (ticket.items || []).reduce((acc, i) => acc + (Number(i.quantity) || 1), 0);
-    const shortId = ticket.id ? String(ticket.id).slice(0, 6).toUpperCase() : "";
+    const numero = numeroPedido(ticket.orders ?? {});
 
     const ticketHtml = `
         <div class="ticket">
@@ -64,7 +66,7 @@ export function printKitchenTicket(ticket: PrintableKitchenTicket, options?: { i
                     <span class="table-badge">${esc(tableLabel)}</span>
                     <span class="time-badge">${timeStr}</span>
                 </div>
-                <div class="meta-sub">${dateStr} ${shortId ? `· #${shortId}` : ""}</div>
+                <div class="meta-sub">${dateStr} ${numero ? `· Pedido ${numero}` : ""}</div>
             </div>
 
             <div class="cols-header">

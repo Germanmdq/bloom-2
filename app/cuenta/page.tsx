@@ -1,18 +1,17 @@
 "use client";
 
-import { VistaCuenta } from "@/components/cuenta/VistaCuenta";
+import { DatosCliente, VistaCuenta } from "@/components/cuenta/VistaCuenta";
 import type { CuentaCliente } from "@/lib/cuenta-cliente";
 import { arsFormatter } from "@/lib/format";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { IconArrowLeft, IconLoader2, IconLogout } from "@tabler/icons-react";
-import { PedidoActivoBanner } from "@/components/PedidoActivoBanner";
+import { usePedidoEnVivo } from "@/lib/orders/usePedidoEnVivo";
 import { createClient } from "@/lib/supabase/client";
 
 const GREEN = "#1a3028";
 
 type CuentaData = CuentaCliente & {
-  profile: { fullName: string; phone: string; phoneFormatted: string; address: string };
   paymentsEnabled: boolean;
 };
 
@@ -22,6 +21,7 @@ export default function CuentaPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [form, setForm] = useState({ fullName: "", phone: "", address: "" });
+  const [editando, setEditando] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [payMode, setPayMode] = useState<"total" | "parcial">("total");
@@ -46,13 +46,15 @@ export default function CuentaPage() {
         return;
       }
       setData(json as CuentaData);
-      setForm({ fullName: json.profile.fullName, phone: json.profile.phone, address: json.profile.address });
+      setError("");
     } catch {
       setError("No pudimos conectarnos. Revisá tu conexión.");
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const { pedido } = usePedidoEnVivo({ alCambiar: load });
 
   useEffect(() => {
     void load();
@@ -157,13 +159,11 @@ export default function CuentaPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-6 px-4 pt-6">
+      <main className="mx-auto max-w-2xl space-y-3 px-4 pt-3">
         <div>
           <h1 className="text-2xl font-black tracking-tight" style={{ color: GREEN }}>Mi cuenta</h1>
           <p className="text-sm font-medium text-neutral-500">Hola, {data.profile.fullName || "bienvenido/a"}</p>
         </div>
-
-        <div className="-mx-4"><PedidoActivoBanner /></div>
 
         {payMessage && (
           <p className={`rounded-2xl px-4 py-3 text-sm font-semibold ${payMessage.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{payMessage.text}</p>
@@ -171,6 +171,7 @@ export default function CuentaPage() {
 
         <VistaCuenta
           cuenta={data}
+          activo={pedido ?? data.activo}
           pago={data.paymentsEnabled ? (
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-2 gap-2">
@@ -190,10 +191,7 @@ export default function CuentaPage() {
           ) : (
             <p className="mt-1 text-base font-medium text-[#5f5c46]">Se puede pagar en el local. Pago online: próximamente.</p>
           )}
-        />
-
-        <section className="glass-card p-5">
-          <h2 className="mb-4 text-base font-black text-neutral-900">Mis datos</h2>
+          datos={editando ? (
           <form onSubmit={save} className="space-y-3">
             <label className="block">
               <span className="mb-1 block text-sm font-bold text-neutral-700">Nombre</span>
@@ -214,7 +212,22 @@ export default function CuentaPage() {
               {saving ? <IconLoader2 className="h-5 w-5 animate-spin" /> : "GUARDAR CAMBIOS"}
             </button>
           </form>
-        </section>
+          ) : (
+            <>
+              <DatosCliente profile={data.profile} />
+              <button
+                type="button"
+                onClick={() => {
+                  setForm({ fullName: data.profile.fullName, phone: data.profile.phone, address: data.profile.address });
+                  setEditando(true);
+                }}
+                className="btn btn-glass mt-2 w-full"
+              >
+                Editar
+              </button>
+            </>
+          )}
+        />
 
       </main>
     </div>

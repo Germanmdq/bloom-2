@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { useKitchenTickets } from "@/lib/hooks/use-pos-data";
+import { traerComandas, useKitchenTickets } from "@/lib/hooks/use-pos-data";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
     IconClock, 
@@ -16,6 +16,8 @@ import {
     IconVolume,
     IconVolumeOff
 } from "@tabler/icons-react";
+import { etiquetaComanda, mesaVisible, numeroPedido } from "@/lib/orders/etiqueta";
+import { enVivo } from "@/lib/supabase/en-vivo";
 import { soundAlerts } from "@/lib/audio/sound-alerts";
 import { printKitchenTicket } from "@/lib/printer/kitchen-print";
 import { toast } from "sonner";
@@ -28,7 +30,8 @@ type KitchenTicket = {
     notes?: string;
     created_at: string;
     order_id?: string | null;
-    orders?: { delivery_type: string | null } | null;
+    orders?: { delivery_type: string | null; numero_dia?: number | null; customer_name?: string | null; order_type?: string | null; origen?: string | null; table_id?: number | null } | null;
+    mesa?: { items?: unknown; order_type?: string | null } | null;
 };
 
 export default function KitchenPage() {
@@ -106,36 +109,30 @@ export default function KitchenPage() {
     }, [tickets]);
 
     useEffect(() => {
-        // Subscribe to real-time changes with Optimistic Updates & Alerts
-        const channel = supabase
+        // Comanda nueva: primero se trae completa, para avisar e imprimir con su mesa o su nombre.
+        const avisarNueva = async (id: string) => {
+            if (soundEnabledRef.current) soundAlerts.playKitchenChime();
+            const lista = await traerComandas().catch(() => null) as KitchenTicket[] | null;
+            if (lista) queryClient.setQueryData(['kitchen_tickets'], lista);
+            const nueva = lista?.find((t) => t.id === id);
+            toast.success(`¡Nueva comanda! ${nueva ? etiquetaComanda(nueva) : ''}`, {
+                description: nueva ? `${nueva.items?.length || 0} ítems pedidos` : undefined,
+                duration: 8000
+            });
+            if (autoPrintRef.current && nueva) printKitchenTicket(nueva);
+        };
+
+        return enVivo(supabase, () => supabase
             .channel('kitchen_realtime')
             .on('postgres_changes',
                 { event: '*', schema: 'public', table: 'kitchen_tickets' },
                 (payload) => {
+                    if (payload.eventType === 'INSERT') {
+                        void avisarNueva(payload.new.id);
+                        return;
+                    }
                     queryClient.setQueryData(['kitchen_tickets'], (oldTickets: KitchenTicket[] = []) => {
-                        if (payload.eventType === 'INSERT') {
-                            const newTicket = payload.new as KitchenTicket;
-
-                            // 1. Sonido campana de cocina
-                            if (soundEnabledRef.current) {
-                                soundAlerts.playKitchenChime();
-                            }
-
-                            // 2. Toast aviso cocina
-                            toast.success(`¡Nueva Comanda! Mesa ${newTicket.table_id || 'Mostrador'}`, {
-                                description: `${newTicket.items?.length || 0} ítems pedidos`,
-                                duration: 8000
-                            });
-
-                            // 3. Auto-impresión térmica directa si está habilitada
-                            if (autoPrintRef.current) {
-                                printKitchenTicket(newTicket);
-                            }
-
-                            // Trae también si es delivery (no viene en el aviso en vivo)
-                            void queryClient.invalidateQueries({ queryKey: ['kitchen_tickets'] });
-                            return oldTickets.some(t => t.id === newTicket.id) ? oldTickets : [...oldTickets, newTicket];
-                        } else if (payload.eventType === 'UPDATE') {
+                        if (payload.eventType === 'UPDATE') {
                             const updated = payload.new as KitchenTicket;
                             if (!['PENDING', 'PREPARING', 'READY'].includes(updated.status)) {
                                 return oldTickets.filter(t => t.id !== updated.id);
@@ -148,11 +145,7 @@ export default function KitchenPage() {
                     });
                 }
             )
-            .subscribe();
-
-        return () => {
-            supabase.removeChannel(channel);
-        };
+            .subscribe());
     }, [queryClient, supabase]);
 
     async function updateStatus(ticket: KitchenTicket) {
@@ -210,51 +203,47 @@ export default function KitchenPage() {
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                    {/* Botón Auto-impresión Térmica */}
+                <div className="flex items-center gap-2">
                     <button
                         onClick={toggleAutoPrint}
-                        className={`px-4 py-3 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 transition-all shadow-sm border ${
-                            autoPrint 
-                                ? 'bg-emerald-600 text-white border-emerald-700 shadow-emerald-500/20' 
+                        aria-pressed={autoPrint}
+                        className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-2xl border px-3 text-xs font-black shadow-sm transition-all ${
+                            autoPrint
+                                ? 'bg-emerald-600 text-white border-emerald-700 shadow-emerald-500/20'
                                 : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
                         }`}
                         title="Imprimir comanda automáticamente al entrar un nuevo pedido"
+                        aria-label={`Auto-imprimir: ${autoPrint ? 'ON' : 'OFF'}`}
                     >
                         <IconPrinter size={18} />
-                        Auto-imprimir: {autoPrint ? 'ON' : 'OFF'}
+                        <span className="hidden sm:inline">Auto-imprimir:</span> {autoPrint ? 'ON' : 'OFF'}
                     </button>
 
-                    {/* Botón Sonido / Silencio */}
                     <button
                         onClick={toggleSound}
-                        className={`px-3 py-3 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 transition-all border ${
+                        aria-pressed={soundEnabled}
+                        className={`grid min-h-11 min-w-11 place-items-center rounded-2xl border transition-all ${
                             soundEnabled
                                 ? 'bg-white text-piedra border-gray-200 hover:bg-gray-50'
                                 : 'bg-gray-200 text-gray-500 border-gray-300'
                         }`}
                         title={soundEnabled ? "Desactivar timbre sonoro" : "Activar timbre sonoro"}
+                        aria-label={soundEnabled ? "Desactivar sonido" : "Activar sonido"}
                     >
                         {soundEnabled ? <IconVolume size={18} className="text-emerald-600" /> : <IconVolumeOff size={18} />}
                     </button>
 
-                    {/* Botón Probar Sonido */}
                     <button
                         onClick={handleTestSound}
-                        className="px-4 py-3 rounded-2xl font-bold text-xs uppercase tracking-wider bg-white/80 hover:bg-white text-gray-700 border border-gray-200 flex items-center gap-1.5 transition-all"
+                        className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-2xl border border-gray-200 bg-white/80 px-3 text-xs font-bold text-gray-700 transition-all hover:bg-white"
                     >
-                        🔔 Probar Timbre
+                        🔔 Probar<span className="hidden sm:inline"> timbre</span>
                     </button>
 
-                    {/* Espera Estimada */}
-                    <div className="bg-white px-5 py-3 rounded-2xl font-black shadow-sm border border-chocolate/5 flex items-center gap-3">
-                        <span className="flex items-center gap-1 text-[10px] text-gris uppercase tracking-widest"><IconClock size={12} /> Demora:</span>
-                        <span className="text-xl font-black text-piedra">{estTime} min</span>
-                    </div>
-
-                    <div className="bg-chocolate text-crema px-5 py-3 rounded-2xl font-black flex items-center gap-2 shadow-sm text-sm">
-                        <IconToolsKitchen size={20} />
-                        Cocina Bloom
+                    <div className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-2xl border border-chocolate/5 bg-white px-3 shadow-sm" aria-label={`Demora: ${estTime} minutos`}>
+                        <IconClock size={16} className="text-gris" />
+                        <span className="hidden text-xs font-bold text-gris sm:inline">Demora:</span>
+                        <span className="text-sm font-black text-piedra">{estTime} min</span>
                     </div>
                 </div>
             </header>
@@ -275,16 +264,15 @@ export default function KitchenPage() {
                             }`}
                         >
                             <div>
-                                <div className="flex justify-between items-start mb-6">
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-16 h-16 bg-piedra text-crema rounded-2xl flex items-center justify-center text-3xl font-black shadow-inner">
-                                            {ticket.table_id ? ticket.table_id : 'W'}
+                                <div className="flex flex-wrap justify-between items-start gap-3 mb-6">
+                                    <div className="flex min-w-0 items-center gap-4">
+                                        <div className="w-16 h-16 shrink-0 overflow-hidden bg-piedra text-crema rounded-2xl flex items-center justify-center text-3xl font-black shadow-inner">
+                                            {mesaVisible(ticket.table_id) ?? etiquetaComanda(ticket).charAt(0)}
                                         </div>
-                                        <div>
-                                            <h3 className="font-black text-2xl text-piedra">
-                                                {ticket.table_id ? `Mesa ${ticket.table_id}` : 'Pedido Web / Retiro'}
-                                            </h3>
+                                        <div className="min-w-0">
+                                            <h3 className="break-words font-black text-2xl leading-tight text-piedra">{etiquetaComanda(ticket)}</h3>
                                             <p className="text-sm font-black text-gris uppercase tracking-wider flex items-center gap-1">
+                                                {numeroPedido(ticket.orders ?? {})}
                                                 <IconClock size={16} />
                                                 {new Date(ticket.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                             </p>

@@ -1,5 +1,7 @@
 "use client";
 
+import { enVivo } from "@/lib/supabase/en-vivo";
+import { mesaVisible } from "@/lib/orders/etiqueta";
 import { normalizePhone, PHONE_ERROR } from "@/lib/phone";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState, useRef } from "react";
@@ -202,20 +204,20 @@ export default function TablesPage() {
         fetchWebOrders();
         
         // Listen to salon_tables changes (POS tables)
-        const tableChannel = supabase
+        const cerrarMesas = enVivo(supabase, () => supabase
             .channel('salon_tables_realtime')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'salon_tables' }, () => {
                 fetchTables();
             })
-            .subscribe();
+            .subscribe());
 
         // Listen to orders changes (web orders & salon tables) - para refrescar datos
-        const ordersChannel = supabase
+        const cerrarPedidos = enVivo(supabase, () => supabase
             .channel('orders_realtime_tables')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: 'origen=eq.web' }, () => {
                 fetchWebOrders();
             })
-            .subscribe();
+            .subscribe());
 
         // Polling liviano de respaldo. La notificación global ya usa Realtime,
         // por eso este chequeo no necesita repetirse cada pocos segundos.
@@ -274,8 +276,8 @@ export default function TablesPage() {
         window.addEventListener('bloom-refresh-tables', handleRefreshEvent);
 
         return () => {
-            supabase.removeChannel(tableChannel);
-            supabase.removeChannel(ordersChannel);
+            cerrarMesas();
+            cerrarPedidos();
             clearInterval(pollInterval);
             window.removeEventListener('bloom-refresh-tables', handleRefreshEvent);
         };
@@ -675,7 +677,7 @@ export default function TablesPage() {
                 {newOrderToasts.map((toast) => {
                     const isDelivery = toast.delivery_type === 'delivery' || toast.order_type === 'DELIVERY';
                     const isTakeaway = toast.delivery_type === 'takeaway' || toast.order_type === 'TAKEAWAY';
-                    const label = isDelivery ? '🛵 Delivery' : isTakeaway ? '🏃 Retiro' : `🍽️ Mesa ${toast.table_id ?? ''}`;
+                    const label = isDelivery ? '🛵 Delivery' : isTakeaway ? '🏃 Retiro' : `🍽️ ${mesaVisible(toast.table_id) ? `Mesa ${toast.table_id}` : 'Mostrador'}`;
                     const bg = isDelivery ? 'from-red-500 to-rose-600' : isTakeaway ? 'from-amber-500 to-orange-500' : 'from-emerald-500 to-green-600';
                     return (
                         <motion.div
@@ -1255,7 +1257,7 @@ export default function TablesPage() {
                                     ? metaCust.name.replace('Cliente: ', '')
                                     : isVirtual
                                         ? (isDeliveryTable ? 'Delivery' : 'Retiro')
-                                        : (isFree ? `Mesa ${table.id}` : String(table.id));
+                                        : mesaVisible(table.id) ? `Mesa ${table.id}` : 'Mostrador';
                                 const itemCount = (table.items || []).filter((i: any) => i.id !== 'meta-customer').length;
                                 const orderLabel = table.order_type === 'DELIVERY' ? 'Delivery' : table.order_type === 'TAKEAWAY' ? 'Retiro' : 'Salón';
 

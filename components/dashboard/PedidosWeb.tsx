@@ -1,8 +1,10 @@
 "use client";
 
+import { etiquetaPedido, numeroPedido } from "@/lib/orders/etiqueta";
+import { enVivo } from "@/lib/supabase/en-vivo";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { IconBellRinging, IconLoader2, IconVolumeOff } from "@tabler/icons-react";
+import { IconBellRinging, IconLoader2, IconShoppingBag, IconVolumeOff } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { soundAlerts } from "@/lib/audio/sound-alerts";
 import { formatARS } from "@/lib/format";
@@ -11,6 +13,8 @@ import { createClient } from "@/lib/supabase/client";
 
 export type PedidoWeb = {
   id: string;
+  numero_dia: number | null;
+  origen: string | null;
   status: string;
   total: number;
   items: any[];
@@ -44,7 +48,7 @@ export function usePedidosWeb() {
 }
 
 const COLS =
-  "id, status, total, items, created_at, customer_name, customer_phone, delivery_type, delivery_info, payment_notes, table_id, paid, es_cc, es_comanda";
+  "id, numero_dia, origen, status, total, items, created_at, customer_name, customer_phone, delivery_type, delivery_info, payment_notes, table_id, paid, es_cc, es_comanda";
 
 /** Única fuente de pedidos web del panel: Realtime + control cada 10 s. La alarma suena hasta que se toman todos. */
 export function PedidosWebProvider({ children }: { children: React.ReactNode }) {
@@ -75,17 +79,17 @@ export function PedidosWebProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     void cargar();
-    const canal = supabase
+    const cerrar = enVivo(supabase, () => supabase
       .channel("pedidos-web-panel")
       .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: "origen=eq.web" }, () => void cargar())
-      .subscribe();
+      .subscribe());
     const t = setInterval(() => void cargar(), 15_000);
     const alVolver = () => document.visibilityState === "visible" && void cargar();
     document.addEventListener("visibilitychange", alVolver);
     return () => {
       clearInterval(t);
       document.removeEventListener("visibilitychange", alVolver);
-      void supabase.removeChannel(canal);
+      cerrar();
     };
   }, [supabase, cargar]);
 
@@ -144,45 +148,56 @@ export function PedidosWebProvider({ children }: { children: React.ReactNode }) 
   );
 }
 
-function destino(p: PedidoWeb) {
-  if (p.es_comanda && p.table_id) return `Mesa ${p.table_id}`;
-  return esDelivery(p) ? "Delivery" : "Retiro";
-}
-
 export function PedidoWebCard({ pedido: p }: { pedido: PedidoWeb }) {
   const { cambiar, ocupado } = usePedidosWeb();
   const [cancelando, setCancelando] = useState(false);
   const estado = normalizarEstado(p.status) as EstadoPedido;
   const paso = siguientePaso(p.status, esDelivery(p));
   const nuevo = estado === "recibido";
+  const [fondo, borde, texto] = esDelivery(p)
+    ? ["bg-red-500", "border-red-500", "text-red-600"]
+    : p.table_id
+      ? ["bg-amber-500", "border-amber-500", "text-amber-700"]
+      : ["bg-emerald-500", "border-emerald-500", "text-emerald-700"];
   const espera = ocupado === p.id;
   const items = (Array.isArray(p.items) ? p.items : []).filter((i) => !i?.is_meta && i?.id !== "meta-customer");
 
   return (
-    <article className={`flex flex-col rounded-3xl border-4 bg-white p-4 ${nuevo ? "border-red-600" : "border-neutral-200"}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-base font-bold text-neutral-600">
-            {destino(p)} · {new Date(p.created_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
-          </p>
-          <h3 className="break-words text-xl font-black text-neutral-950">{p.customer_name || "Cliente"}</h3>
+    <article data-pedido={p.id} className={`flex flex-col rounded-[2.5rem] border-4 bg-white p-6 shadow-sm ${nuevo ? borde : "border-gray-100"}`}>
+      <div className="mb-4 flex items-center gap-3">
+        <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white ${fondo}`}>
+          <IconShoppingBag size={24} />
         </div>
-        <div className="shrink-0 text-right">
-          <p className="text-xl font-black text-neutral-950">{formatARS(p.total)}</p>
-          <p className={`text-base font-bold ${nuevo ? "text-red-700" : "text-neutral-600"}`}>{ESTADO_LABEL[estado]}</p>
+        <div className="min-w-0">
+          <span className={`text-sm font-black ${texto}`}>
+            {numeroPedido(p)} · {nuevo ? "Nuevo pedido" : ESTADO_LABEL[estado]}
+          </span>
+          <h4 className="break-words text-xl font-black leading-tight text-gray-900">{etiquetaPedido(p)}</h4>
         </div>
       </div>
 
-      <ul className="my-3 flex-1 space-y-1 text-lg font-semibold text-neutral-900">
-        {items.map((i, n) => (
-          <li key={n}>
-            {Number(i.quantity) || 1} × {i.name}
-            {(i.observations || i.notes) && <span className="block text-base text-amber-800">{i.observations || i.notes}</span>}
-          </li>
-        ))}
-      </ul>
-      {p.delivery_info && <p className="text-base font-semibold text-neutral-700">📍 {p.delivery_info}</p>}
-      {p.payment_notes && <p className="text-base font-semibold text-amber-800">📝 {p.payment_notes}</p>}
+      <div className="mb-4 flex items-center justify-between rounded-2xl bg-gray-50 p-4">
+        <span className="text-sm font-bold text-gray-500">
+          {new Date(p.created_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
+        </span>
+        <span className="text-lg font-black text-gray-900">{formatARS(p.total)}</span>
+      </div>
+
+      <div className="mb-4 flex-1 rounded-2xl border border-gray-100 p-3">
+        <ul className="space-y-3">
+          {items.map((i, n) => (
+            <li key={n} className="flex items-start gap-3 text-base">
+              <span className="shrink-0 rounded-lg bg-gray-100 px-2 py-1 font-bold text-gray-900">{Number(i.quantity) || 1}×</span>
+              <div className="min-w-0 flex-1">
+                <p className="break-words font-semibold text-gray-900">{i.name}</p>
+                {(i.observations || i.notes) && <p className="mt-1 break-words text-sm text-gray-600">{i.observations || i.notes}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        {p.delivery_info && <p className="mt-3 text-base font-semibold text-gray-700">📍 {p.delivery_info}</p>}
+        {p.payment_notes && <p className="mt-2 text-base text-gray-600"><strong>Nota:</strong> {p.payment_notes}</p>}
+      </div>
       {p.customer_phone && (
         <a href={`tel:${p.customer_phone}`} className="inline-flex min-h-[44px] items-center text-base font-bold text-[#2d4a3e] underline">
           Llamar: {p.customer_phone}
@@ -211,7 +226,7 @@ export function PedidoWebCard({ pedido: p }: { pedido: PedidoWeb }) {
             <button
               disabled={espera}
               onClick={() => void cambiar(p, paso.estado)}
-              className={`flex min-h-[64px] w-full items-center justify-center rounded-2xl text-xl font-black text-white disabled:opacity-60 ${nuevo ? "bg-red-700" : "bg-[#2d4a3e]"}`}
+              className={`flex min-h-[64px] w-full items-center justify-center rounded-2xl text-lg font-black text-white shadow-lg transition-all active:scale-95 disabled:opacity-60 ${nuevo ? fondo : "bg-[#2d4a3e]"}`}
             >
               {espera ? <IconLoader2 className="animate-spin" /> : paso.boton}
             </button>

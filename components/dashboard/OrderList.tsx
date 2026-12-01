@@ -1,5 +1,6 @@
 "use client";
 
+import { etiquetaPedido, mesaVisible, numeroPedido } from "@/lib/orders/etiqueta";
 import { formatARS } from "@/lib/format";
 import { useCallback, useEffect, useState, useMemo } from "react";
 import { Order } from "@/lib/types";
@@ -28,9 +29,11 @@ function orderTypeLabel(order: any) {
     const t = order.delivery_type || order.order_type;
     if (t === "tribunales") return { label: "Tribunales", icon: <IconBuilding size={13} /> };
     if (t === "delivery")   return { label: "Delivery",   icon: <IconBike size={13} /> };
-    if (t === "retiro")     return { label: "Retiro",     icon: <IconBuildingStore size={13} /> };
-    if (order.table_id)     return { label: `Mesa ${order.table_id}`, icon: <IconToolsKitchen size={13} /> };
-    return { label: "Web", icon: <IconBuildingStore size={13} /> };
+    // Los pedidos viejos dicen "retiro" aunque sean de mesa: primero se mira la mesa.
+    const mesa = mesaVisible(order.table_id);
+    if (mesa)               return { label: `Mesa ${mesa}`, icon: <IconToolsKitchen size={13} /> };
+    if (order.origen === "web" || order.order_type === "TAKEAWAY") return { label: "Retiro", icon: <IconBuildingStore size={13} /> };
+    return { label: "Mostrador", icon: <IconBuildingStore size={13} /> };
 }
 
 /** Cuenta corriente: pagado solo si lo cubren los abonos. El resto: solo si está cobrado. */
@@ -229,7 +232,7 @@ export function OrderList() {
                     rows.push({
                         "Fecha": date.toLocaleDateString("es-AR"),
                         "Hora": date.toLocaleTimeString("es-AR", { hour: '2-digit', minute: '2-digit' }),
-                        "Cliente": order.customer_name || `Mesa ${order.table_id}`,
+                        "Cliente": etiquetaPedido(order),
                         "Tipo": orderTypeLabel(order).label,
                         "Método Pago": getPaymentLabel(order.payment_method),
                         "Producto": item.name,
@@ -242,7 +245,7 @@ export function OrderList() {
                 rows.push({
                     "Fecha": date.toLocaleDateString("es-AR"),
                     "Hora": date.toLocaleTimeString("es-AR", { hour: '2-digit', minute: '2-digit' }),
-                    "Cliente": order.customer_name || `Mesa ${order.table_id}`,
+                    "Cliente": etiquetaPedido(order),
                     "Tipo": orderTypeLabel(order).label,
                     "Método Pago": getPaymentLabel(order.payment_method),
                     "Producto": "Venta General", "Cantidad": 1,
@@ -565,10 +568,10 @@ export function OrderList() {
                                                 <div className={`shrink-0 ${paid ? "text-gray-400" : "text-red-500"}`}>{typeIcon}</div>
                                                 <div className="flex-1 min-w-0">
                                                     <p className="text-[11px] font-black uppercase tracking-widest text-red-600 mb-0.5">
-                                                        Pedido #{String(o.id).slice(-6).toUpperCase()}
+                                                        {numeroPedido(o as any) ? `Pedido ${numeroPedido(o as any)}` : "Pedido"}
                                                     </p>
                                                     <p className="font-black text-gray-950 text-base truncate">
-                                                        {o.customer_name || `Mesa ${o.table_id}`}
+                                                        {etiquetaPedido(o as any)}
                                                     </p>
                                                     <p className="text-xs text-gray-500 flex items-center gap-1.5 mt-1 flex-wrap">
                                                         <span>{time}</span>
@@ -659,9 +662,9 @@ export function OrderList() {
                                     >
                                         {CHANNEL_LABEL[getOrderChannel(selectedOrder)]}
                                     </span>
-                                    <p className="font-black text-gray-900 text-lg">{selectedOrder.customer_name || `Mesa ${selectedOrder.table_id}`}</p>
+                                    <p className="font-black text-gray-900 text-lg">{etiquetaPedido(selectedOrder as any)}</p>
                                     <p className="text-[11px] font-black uppercase tracking-widest text-red-600 mt-1">
-                                        Pedido #{String(selectedOrder.id).slice(-6).toUpperCase()}
+                                        {numeroPedido(selectedOrder as any) ? `Pedido ${numeroPedido(selectedOrder as any)}` : "Pedido"}
                                     </p>
                                     {selectedOrder.customer_phone && (
                                         <a href={`tel:${selectedOrder.customer_phone}`} className="text-sm text-bloom-600 font-bold">{selectedOrder.customer_phone}</a>

@@ -1,5 +1,6 @@
 "use client";
 
+import { etiquetaPedido, numeroPedido } from "@/lib/orders/etiqueta";
 import { arsFormatter } from "@/lib/format";
 import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
@@ -14,9 +15,9 @@ import { IconArrowRight, IconCalendar, IconChartBar, IconCurrencyDollar, IconLay
 /** El gráfico pesa mucho: se baja después de mostrar los números. */
 const VentasSemana = dynamic(() => import("./VentasSemana"), { ssr: false, loading: () => <div className="h-full" /> })
 
-type Order = { id: string; created_at: string; customer_name?: string | null; total?: number | null; status?: string | null; order_type?: string | null; table_id?: number | null };
+type Order = { id: string; created_at: string; customer_name?: string | null; total?: number | null; status?: string | null; order_type?: string | null; table_id?: number | null; numero_dia?: number | null; origen?: string | null; delivery_type?: string | null };
 const money = arsFormatter;
-const orderLabel = (order: Order) => order.customer_name?.trim() || (order.table_id ? `Mesa ${order.table_id}` : order.order_type === "DELIVERY" ? "Pedido delivery" : "Pedido sin nombre");
+const orderLabel = (order: Order) => [numeroPedido(order), etiquetaPedido(order)].filter(Boolean).join(" ");
 
 type Dia = { dia: string; total: number; cantidad: number };
 
@@ -49,7 +50,7 @@ export function DashboardHomeClient() {
     queryFn: async () => {
       const { data, error } = await createClient()
         .from("orders")
-        .select("id, created_at, customer_name, total, status, order_type, table_id")
+        .select("id, created_at, customer_name, total, status, order_type, table_id, numero_dia, origen, delivery_type")
         .eq("es_abono", false).eq("es_comanda", false).not("status", "in", "(cancelado,pending_payment)")
         .order("created_at", { ascending: false })
         .limit(5);
@@ -64,10 +65,10 @@ export function DashboardHomeClient() {
   const chartData = semanaQ.data ?? [];
   const orders = recientesQ.data ?? [];
   const stats = [
-    { label: "Ventas de hoy", value: money.format(hoy?.ventas ?? 0), detail: `${hoy?.cantidad ?? 0} ventas`, icon: IconCurrencyDollar, accent: "text-emerald-700 bg-emerald-50" },
-    { label: "Cobrado hoy", value: money.format((hoy?.cobrado ?? 0) + (hoy?.abonos ?? 0)), detail: "Ventas cobradas y abonos", icon: IconLayoutGrid, accent: "text-amber-700 bg-amber-50" },
+    { label: "Ventas de hoy", value: money.format(hoy?.ventas ?? 0), detail: `${hoy?.cantidad ?? 0} pedidos registrados`, icon: IconCurrencyDollar, accent: "text-emerald-700 bg-emerald-50" },
     { label: "Ticket promedio", value: money.format(hoy?.cantidad ? hoy.ventas / hoy.cantidad : 0), detail: "Promedio de la jornada", icon: IconTrendingUp, accent: "text-sky-700 bg-sky-50" },
-    { label: "Pedidos web en curso", value: String(pedidos.length), detail: "Retiro, delivery y mesa", icon: IconShoppingBag, accent: "text-violet-700 bg-violet-50" },
+    { label: "Pedidos activos", value: String(pedidos.length), detail: "En salón, retiro o delivery", icon: IconShoppingBag, accent: "text-violet-700 bg-violet-50" },
+    { label: "Operación", value: "Abierta", detail: "Gestioná mesas y cobros", icon: IconLayoutGrid, accent: "text-amber-700 bg-amber-50" },
   ];
 
   if (loadingRole) return <div className="grid h-64 place-items-center"><IconLoader2 className="animate-spin text-gray-400" size={32} /></div>;

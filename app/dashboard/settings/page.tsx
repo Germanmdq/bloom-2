@@ -1,5 +1,6 @@
 "use client";
 
+import { etiquetaPedido, numeroPedido } from "@/lib/orders/etiqueta";
 import { useState, useEffect } from "react";
 import { IconDeviceFloppy, IconBuildingStore, IconAdjustments, IconDatabase, IconPrinter, IconShield, IconDownload, IconLayoutGrid, IconKeyboard, IconStar, IconCheck, IconSpeakerphone, IconPlus, IconTrash, IconEdit, IconX } from "@tabler/icons-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -639,13 +640,13 @@ export default function SettingsPage() {
                                     }
 
                                     // Generate CSV
-                                    const headers = ["ID", "Fecha", "Total", "Estado", "Mesa"];
+                                    const headers = ["Pedido", "Fecha", "Total", "Estado", "Mesa o cliente"];
                                     const rows = sales.map(sale => [
-                                        sale.id,
+                                        numeroPedido(sale) || "-",
                                         new Date(sale.created_at).toLocaleString('es-AR'),
                                         sale.total,
                                         sale.status,
-                                        sale.table_id || '-'
+                                        `"${etiquetaPedido(sale).replaceAll('"', '""')}"`
                                     ]);
 
                                     const csvContent = "data:text/csv;charset=utf-8,"

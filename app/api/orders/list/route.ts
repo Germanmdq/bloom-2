@@ -34,7 +34,7 @@ export async function GET(req: Request) {
     for (let offset = 0; offset < maxRows; offset += pageSize) {
       const { data: page, error } = await supabase
         .from("orders")
-        .select("id, table_id, total, items, created_at, customer_id, customer_name, customer_phone, order_type, delivery_type, delivery_info, delivery_person_id, status, paid, cuenta_corriente, payment_method, payment_notes, waiter_id, discount, cae, voucher_number, cae_expiration, origen, es_cc")
+        .select("id, numero_dia, table_id, total, items, created_at, customer_id, customer_name, customer_phone, order_type, delivery_type, delivery_info, delivery_person_id, status, paid, cuenta_corriente, payment_method, payment_notes, waiter_id, discount, cae, voucher_number, cae_expiration, origen, es_cc")
         .eq("es_abono", false)
         .eq("es_comanda", false)
         .not("status", "in", "(cancelado,pending_payment)")

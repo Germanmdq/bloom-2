@@ -1,3 +1,4 @@
+import { enviarACocina } from "@/lib/orders/comanda";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { MercadoPagoConfig, MerchantOrder, Payment } from "mercadopago";
@@ -46,7 +47,7 @@ async function markOrderPaid(orderId: string, payment: { id: string; amount: num
 
   const { data: orderData } = await supabase
     .from("orders")
-    .select("customer_id, debt_payment_amount, total, status, paid, origen")
+    .select("id, customer_id, debt_payment_amount, total, status, paid, origen, items, table_id, delivery_type, delivery_info")
     .eq("id", orderId)
     .maybeSingle();
   if (!orderData) {
@@ -99,6 +100,7 @@ async function markOrderPaid(orderId: string, payment: { id: string; amount: num
     console.error("[payments/webhook] update", error);
     return false;
   }
+  if (pendiente && orderData.origen === "web") await enviarACocina(supabase, orderData, "Pagado con Mercado Pago");
 
   await supabase.rpc("release_table_for_paid_order", { p_order_id: orderId }).then(({ data, error: rpcErr }) => {
     if (rpcErr) console.error("[payments/webhook] release_table_for_paid_order error:", rpcErr.message);

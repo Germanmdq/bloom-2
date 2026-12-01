@@ -8,7 +8,7 @@
 export type Modalidad = "local" | "llevar";
 export type Entrega = "mesa" | "retiro" | "delivery";
 
-export const MODALIDAD_LABEL: Record<Modalidad, string> = { local: "En el local", llevar: "Para llevar" };
+export const MODALIDAD_LABEL: Record<Modalidad, string> = { local: "Salón", llevar: "Para llevar" };
 
 const CATEGORIAS: Record<Modalidad, string[]> = {
   llevar: ["cafetería delivery", "pastelería", "panificados", "sandwiches", "empanadas", "jugos y licuados", "bebidas"],

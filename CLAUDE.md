@@ -34,13 +34,17 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 
 ## Diseño
 - Se mantiene la interfaz Bloom de siempre (el dueño rechazó el rediseño del 2026-11-30 con shadcn/ui: no volver a proponerlo). Clientes: `app/bloom-ui.css` y `app/menu/menu-pwa.css`. Panel: `app/dashboard/dashboard.css`. Las pantallas nuevas usan esos mismos estilos.
-- La portada lleva el video de fondo en el hero (`/videos/yogurt-pouring.mp4`), con "Para llevar" y "En el local" encima.
+- **Referencia visual: commit `6855347`.** No se inventa diseño. Inicio, encabezado y barra de abajo son los de ese commit: los dos botones (TAKE AWAY / SALÓN), el video solo en su propio bloque (nunca detrás de los botones) y el plato del día. Sin "Ver Menú Completo".
+- **Mi cuenta** (`components/cuenta/VistaCuenta.tsx`) son 4 cards: pedido en curso, mis pedidos, cuenta corriente y mis datos. Es la misma pantalla que "Ver como lo ve el cliente".
+- **Nombres de pedidos:** siempre con `lib/orders/etiqueta.ts` ("Mesa 7", "Retiro · Ana", "Delivery · Ana") y `#numero_dia`. Los ids internos nunca se muestran. Mesas reales: `lib/mesas.ts`.
+- **Tiempo real:** todo canal se abre con `enVivo()` (`lib/supabase/en-vivo.ts`), que pone la sesión antes de suscribirse. El cliente usa `usePedidoEnVivo`.
+- **Pago online:** solo para llevar y solo si está configurado en el servidor (`lib/payments/disponible.ts`). Un pedido sin pagar no va a cocina; entra cuando se aprueba el pago (`lib/orders/comanda.ts`).
 - Celular primero: lo esencial sin scroll, textos grandes y botones obvios.
 - **Deuda:** el cliente la ve solo en `/cuenta` → "Mi cuenta corriente", con tono neutro ("Saldo pendiente: $X"). En el panel, "Total adeudado" va solo en Clientes y en Informes. Nada de etiquetas de deuda en mesas ni POS.
 - El aviso de stock bajo va solo en las pantallas de stock (en el menú, un número chico).
 
 ## Modalidad del pedido (`lib/menu/modalidad.ts`)
-- "Para llevar" o "En el local" se elige al inicio y manda en la carta, el carrito y el pedido. El QR de mesa la fija en "En el local".
+- "Para llevar" o "Salón" se elige al inicio y manda en la carta, el carrito y el pedido. El QR de mesa la fija en "Salón".
 - Para llevar: retiro o delivery, nunca mesa. En el local: mesa.
 - "Cafetería Delivery" (para llevar) y "Cafetería" (salón) nunca aparecen juntas. `nombrePublico()` saca "Delivery" solo al mostrar.
 - Una categoría que no está en las listas no se muestra. Dudas en `~/Documents/bloom-2-revisar/productos-modalidad.md`: no adivinar.
@@ -89,6 +93,7 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - Login sin contraseña: quien conozca el teléfono de un cliente puede entrar a su cuenta (no hay código por SMS).
 - Migración `supabase/migrations/20261031000000_proveedores_gastos_os.sql` (proveedores, compras, gastos, pagos y registro de la API de Bloom OS): sin ejecutar, espera aprobación.
 - Ya aplicada en "bloom nuevo": `20261202000000_reservas_y_velocidad.sql` (2026-11-30).
+- Ya aplicada en "bloom nuevo": `20261203000000_numero_de_pedido.sql` (2026-12-01): número corto por día (`orders.numero_dia`).
 - Ya aplicada en "bloom nuevo": `20261201000000_base_unificada.sql` (2026-11-30), con la primera copia verificada.
 - Ya aplicada: `20261027000000_acceso_clientes.sql` (RLS por cliente, 2026-10-30). Reversión en `~/Proyectos/bloom-2-backups/revertir-acceso-clientes.sql`.
 - Interfaz de proveedores y gastos en el dashboard de Bloom y POS conversacional.

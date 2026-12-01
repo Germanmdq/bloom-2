@@ -1,3 +1,4 @@
+import { enviarACocina } from "@/lib/orders/comanda";
 import { NextResponse } from "next/server";
 import { MercadoPagoConfig, Preference } from "mercadopago";
 import { createClient } from "@supabase/supabase-js";
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
     if (simulationEnabled) {
       const { data: order, error: orderErr } = await supabase
         .from("orders")
-        .select("id,status,paid")
+        .select("id,status,paid,items,table_id,delivery_type,delivery_info")
         .eq("id", orderId)
         .maybeSingle();
 
@@ -80,6 +81,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "No se pudo simular el pago" }, { status: 500 });
       }
 
+      await enviarACocina(supabase, order, "Pago de prueba");
       return NextResponse.json({
         init_point: `${baseUrl}/menu?payment=success&simulation=1`,
         preference_id: `SIMULATED-${orderId}`,

@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { esDelivery, normalizarEstado } from "@/lib/orders/estados";
+import { COLS_PEDIDO_CLIENTE, pedidoParaCliente } from "@/lib/orders/para-cliente";
 
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const COLS = "id, status, total, items, delivery_type, created_at, estados_hora, origen, customer_id";
 const ACTIVOS = ["recibido", "tomado", "en_preparacion", "listo", "en_camino"];
 
 /**
@@ -27,7 +26,7 @@ export async function GET(req: Request) {
   if (!id && !userId) return NextResponse.json({ pedido: null });
 
   const svc = createServiceRoleClient();
-  const query = svc.from("orders").select(COLS).eq("origen", "web").neq("status", "pending_payment");
+  const query = svc.from("orders").select(COLS_PEDIDO_CLIENTE).eq("origen", "web").neq("status", "pending_payment");
   const { data, error } = id
     ? await query.eq("id", id).maybeSingle()
     : await query
@@ -43,20 +42,5 @@ export async function GET(req: Request) {
   }
   if (!data || (data.customer_id && data.customer_id !== userId)) return NextResponse.json({ pedido: null });
 
-  return NextResponse.json({
-    pedido: {
-      id: data.id,
-      estado: normalizarEstado(data.status),
-      delivery: esDelivery(data),
-      total: Number(data.total) || 0,
-      creado: data.created_at,
-      horas: data.estados_hora ?? {},
-      items: (Array.isArray(data.items) ? data.items : []).map((i: any) => ({
-        name: String(i?.name ?? ""),
-        quantity: Number(i?.quantity) || 1,
-      })),
-      // Con cuenta, la pantalla usa Realtime; un invitado consulta cada pocos segundos.
-      enVivo: Boolean(data.customer_id),
-    },
-  });
+  return NextResponse.json({ pedido: pedidoParaCliente(data) });
 }

@@ -2,7 +2,8 @@
 
 import { ajustarCarrito, categoriaEnModalidad, categoriasDe, MODALIDAD_LABEL, nombrePublico, precioDe, productosDe, type Entrega, type Modalidad } from "@/lib/menu/modalidad";
 import { PedidoActivoBanner } from "@/components/PedidoActivoBanner";
-import { recordarPedido } from "@/lib/orders/mi-pedido";
+import { esMesaDelSalon, SECTORES } from "@/lib/mesas";
+import { PEDIDO_ENVIADO, recordarPedido } from "@/lib/orders/mi-pedido";
 import { arsFormatter } from "@/lib/format";
 import AutoplayVideo from "@/components/Menu/AutoplayVideo";
 import { normalizePhoneOrKeep } from "@/lib/phone";
@@ -62,7 +63,8 @@ function MenuContent() {
 
   // Parámetros de mesa si el cliente escaneó el QR del salón
   const tableParam = searchParams.get("table");
-  const tableId = tableParam ? parseInt(tableParam, 10) : null;
+  // Un QR viejo o inventado no fija la mesa: se elige entre las mesas reales.
+  const tableId = tableParam && esMesaDelSalon(tableParam) ? Number(tableParam) : null;
   const zona = searchParams.get("zona");
   const num = searchParams.get("num");
   const sector = searchParams.get("sector");
@@ -115,7 +117,14 @@ function MenuContent() {
   // Para llevar: retiro o delivery. En el local: siempre mesa.
   const [entrega, setEntrega] = useState<"retiro" | "delivery">("retiro");
   const orderModality: Entrega = modalidad === "local" ? "mesa" : entrega;
-  const [paymentMethod, setPaymentMethod] = useState<"cash" | "mercadopago">("cash");
+  const [pagoElegido, setPaymentMethod] = useState<"cash" | "mercadopago">("cash");
+  // Pago online: solo para llevar y solo si está configurado en el servidor.
+  const [pagoDisponible, setPagoDisponible] = useState(false);
+  const pagoOnline = pagoDisponible && modalidad === "llevar";
+  const paymentMethod = pagoOnline ? pagoElegido : "cash";
+  useEffect(() => {
+    fetch("/api/pagos/online").then((r) => r.json()).then((d) => setPagoDisponible(Boolean(d.disponible))).catch(() => {});
+  }, []);
   const [selectedTableNum, setSelectedTableNum] = useState<string>(
     tableId ? String(tableId) : ""
   );
@@ -354,13 +363,13 @@ function MenuContent() {
       .map((p) => ({ ...p, price: precioDe(p, ajustes) }));
   }, [modalidad, categories, products, ajustes, selectedCategory, searchQuery]);
 
-  // El plato del día solo se ofrece en las modalidades que incluyen su categoría.
+  // El plato del día se muestra siempre; al tocarlo se pasa a la modalidad que lo ofrece.
   const categoriaPlato = categories.find((c: any) => c.id === platoDia?.category_id)?.name;
   const modalidadPlato: Modalidad | null = !platoDia
     ? null
-    : modalidad
-      ? categoriaEnModalidad(categoriaPlato, modalidad) ? modalidad : null
-      : categoriaEnModalidad(categoriaPlato, "local") ? "local" : categoriaEnModalidad(categoriaPlato, "llevar") ? "llevar" : null;
+    : modalidad && categoriaEnModalidad(categoriaPlato, modalidad)
+      ? modalidad
+      : (["local", "llevar"] as const).find((m) => categoriaEnModalidad(categoriaPlato, m) && !(tableId && m === "llevar")) ?? null;
 
   // Carrito helpers
   const cartTotal = useMemo(
@@ -445,9 +454,8 @@ function MenuContent() {
         toast.error("Por favor ingresá tu número de mesa.");
         return;
       }
-      const parsedTable = parseInt(selectedTableNum, 10);
-      if (isNaN(parsedTable) || parsedTable < 1 || (!tableId && parsedTable > 40)) {
-        toast.error("Por favor ingresá un número de mesa válido (1 al 40).");
+      if (!esMesaDelSalon(selectedTableNum)) {
+        toast.error("Elegí tu mesa.");
         return;
       }
       if (!customerName.trim()) {
@@ -463,7 +471,7 @@ function MenuContent() {
 
     setIsSending(true);
 
-    const numericTable = orderModality === "mesa" ? (parseInt(selectedTableNum, 10) || 1) : null;
+    const numericTable = orderModality === "mesa" ? Number(selectedTableNum) : null;
     const computedCustomerName = customerName.trim() || (numericTable ? `Mesa ${numericTable}` : "Cliente Web");
 
     const orderPayload = {
@@ -553,6 +561,7 @@ function MenuContent() {
         window.location.assign(`/mi-pedido?id=${data.orderId}`);
         return;
       }
+      window.dispatchEvent(new Event(PEDIDO_ENVIADO));
       setOrderSuccess(true);
       setCustomerName("");
       setDeliveryAddress("");
@@ -724,35 +733,39 @@ function MenuContent() {
         {activeTab === "inicio" && (
           <div className="home-layout">
             <div className="home-col">
-            {/* HERO: el video de siempre, de fondo, con las dos modalidades encima */}
-            <section className="home-hero" aria-label="¿Cómo querés pedir?">
-              <AutoplayVideo
-                className="absolute inset-0 h-full w-full object-cover"
-                src="/videos/yogurt-pouring.mp4"
-                poster="/videos/yogurt-poster.jpg"
-                label="Preparación de yogurt Bloom"
-              />
-              <div className="home-mode-grid relative z-10 grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => changeCatalogMode("llevar", true)}
-                  className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-[22px] bg-[#777b5b] text-[#f5e8ca] shadow-md active:scale-[0.97] transition-transform"
-                >
-                  <TakeAwayIcon size={44} />
-                  <span className="text-lg font-extrabold">Para llevar</span>
-                  <span className="text-sm text-[#f5e8ca] font-semibold">Retiro o delivery</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => changeCatalogMode("local", true)}
-                  className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-[22px] bg-[#c4b896] text-[#1a3028] shadow-md active:scale-[0.97] transition-transform"
-                >
-                  <SalonIcon size={44} />
-                  <span className="text-lg font-extrabold">En el local</span>
-                  <span className="text-sm text-[#1a3028] font-semibold">{tableLabel ?? "Pedí a tu mesa"}</span>
-                </button>
+            {/* ========== TAKE AWAY / SALÓN ========== */}
+            <div className="home-mode-grid px-4 md:px-0 mb-6 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => changeCatalogMode("llevar", true)}
+                className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-[22px] bg-[#777b5b] text-[#f5e8ca] shadow-md active:scale-[0.97] transition-transform"
+              >
+                <TakeAwayIcon size={44} />
+                <span className="text-base font-extrabold tracking-wide">TAKE AWAY</span>
+                <span className="text-[11px] text-[#ebe8d6] font-semibold">Para llevar</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => changeCatalogMode("local", true)}
+                className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-[22px] bg-[#c4b896] text-[#4b4e38] shadow-md active:scale-[0.97] transition-transform"
+              >
+                <SalonIcon size={44} />
+                <span className="text-base font-extrabold tracking-wide">SALÓN</span>
+                <span className="text-[11px] text-[#4b4e38]/70 font-semibold">Comer en el local</span>
+              </button>
+            </div>
+
+            {/* Video destacado: mantiene vivo el inicio sin cambiar los accesos de pedido. */}
+            <div className="home-media-section px-4 md:px-0 mb-7">
+              <div className="home-feature-video relative rounded-[24px] overflow-hidden bg-[#1a3028] border border-[#c4b896]/25 shadow-md">
+                <AutoplayVideo
+                  className="w-full h-full object-cover"
+                  src="/videos/yogurt-pouring.mp4"
+                  poster="/videos/yogurt-poster.jpg"
+                  label="Preparación de yogurt Bloom"
+                />
               </div>
-            </section>
+            </div>
             </div>
 
             <div className="home-col">
@@ -785,8 +798,8 @@ function MenuContent() {
                 <div className="home-dish-section px-4 md:px-0 mb-6">
                   <div
                     onClick={() => {
-                      if (!modalidad) aplicarModalidad(modalidadPlato, false);
-                      handleOpenProduct(platoDia);
+                      if (modalidad !== modalidadPlato) changeCatalogMode(modalidadPlato);
+                      if (modalidad === modalidadPlato || cart.length === 0) handleOpenProduct(platoDia);
                     }}
                     className="home-dish-card glass-card is-pressable w-full overflow-hidden cursor-pointer"
                   >
@@ -797,7 +810,7 @@ function MenuContent() {
                         <span>Plato del Día</span>
                       </div>
                       <span className="min-w-0 truncate text-right text-[11px] text-[#c4b896] font-semibold">
-                        {MODALIDAD_LABEL[modalidadPlato]}
+                        Recomendación del chef
                       </span>
                     </div>
 
@@ -835,22 +848,6 @@ function MenuContent() {
                 </div>
               </>
             )}
-
-            {/* CTA FINAL */}
-            <div className="home-menu-action px-4 md:px-0 mb-8">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab("menu");
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                className="w-full flex items-center justify-center gap-2 bg-[#777b5b] text-[#f5e8ca] text-sm font-bold px-6 py-4 rounded-2xl shadow-lg hover:bg-[#5f5c46] transition-colors active:scale-[0.98]"
-              >
-                <Coffee size={18} />
-                Ver Menú Completo
-                <ChevronRight size={16} />
-              </button>
-            </div>
             </div>
           </div>
         )}
@@ -860,16 +857,28 @@ function MenuContent() {
         ============================================ */}
         {activeTab === "menu" && (
           !modalidad ? (
-            <section className="px-4 py-8">
-              <h1 className="mb-4 text-center text-2xl font-extrabold text-[#1a3028]">¿Cómo querés pedir?</h1>
-              <div className="mx-auto grid max-w-md grid-cols-2 gap-3">
-                <button type="button" onClick={() => changeCatalogMode("llevar", true)} className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-[22px] bg-[#777b5b] text-lg font-extrabold text-[#f5e8ca]">
-                  <TakeAwayIcon size={44} /> Para llevar
-                </button>
-                <button type="button" onClick={() => changeCatalogMode("local", true)} className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-[22px] bg-[#c4b896] text-lg font-extrabold text-[#1a3028]">
-                  <SalonIcon size={44} /> En el local
-                </button>
-              </div>
+            <section className="pt-4" aria-label="Elegí cómo pedir">
+            {/* ========== TAKE AWAY / SALÓN ========== */}
+            <div className="home-mode-grid px-4 md:px-0 mb-6 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => changeCatalogMode("llevar", true)}
+                className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-[22px] bg-[#777b5b] text-[#f5e8ca] shadow-md active:scale-[0.97] transition-transform"
+              >
+                <TakeAwayIcon size={44} />
+                <span className="text-base font-extrabold tracking-wide">TAKE AWAY</span>
+                <span className="text-[11px] text-[#ebe8d6] font-semibold">Para llevar</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => changeCatalogMode("local", true)}
+                className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-[22px] bg-[#c4b896] text-[#4b4e38] shadow-md active:scale-[0.97] transition-transform"
+              >
+                <SalonIcon size={44} />
+                <span className="text-base font-extrabold tracking-wide">SALÓN</span>
+                <span className="text-[11px] text-[#4b4e38]/70 font-semibold">Comer en el local</span>
+              </button>
+            </div>
             </section>
           ) : (
           <div className="menu-layout">
@@ -1107,14 +1116,14 @@ function MenuContent() {
                   <h3 className="font-extrabold text-2xl text-[#1a3028] mb-2">¡Pedido Confirmado!</h3>
                   <div className="mb-4 rounded-full bg-[#1a3028] text-[#f5e8ca] px-4 py-2 text-xs font-black shadow-sm">
                     {orderModality === "mesa"
-                      ? `🍽️ Para consumir en el local · Mesa ${selectedTableNum || 1}`
+                      ? `🍽️ Para consumir en el local · Mesa ${selectedTableNum}`
                       : orderModality === "retiro"
                       ? "🏃 Para retirar en el local"
                       : "🛵 Envío a domicilio"}
                   </div>
                   <p className="text-sm text-[#5f5c46] max-w-xs leading-relaxed">
                     {orderModality === 'mesa' 
-                      ? `Tu pedido fue recibido con éxito para la Mesa ${selectedTableNum || 1}. En breve te lo alcanzamos a tu mesa.`
+                      ? `Tu pedido fue recibido con éxito para la Mesa ${selectedTableNum}. En breve te lo alcanzamos a tu mesa.`
                       : orderModality === 'delivery'
                       ? `Tu pedido fue recibido con éxito. ¡Ya lo estamos preparando para el envío!`
                       : `Tu pedido fue recibido con éxito. Te avisaremos cuando esté listo en el mostrador.`}
@@ -1184,7 +1193,7 @@ function MenuContent() {
                           <p className="text-base font-extrabold text-[#1a3028]">¿Cómo querés pedir?</p>
                           <div className="grid grid-cols-2 gap-2">
                             <button type="button" onClick={() => changeCatalogMode("llevar")} className="btn btn-primary">Para llevar</button>
-                            <button type="button" onClick={() => changeCatalogMode("local")} className="btn btn-glass">En el local</button>
+                            <button type="button" onClick={() => changeCatalogMode("local")} className="btn btn-glass">Salón</button>
                           </div>
                         </div>
                       ) : modalidad === "llevar" ? (
@@ -1208,7 +1217,7 @@ function MenuContent() {
                         </div>
                       ) : (
                         <p className="text-base font-extrabold text-[#1a3028]">
-                          {tableLabel ? `En el local: ${tableLabel}` : "En el local: te lo llevamos a la mesa"}
+                          {tableLabel ? `Salón: ${tableLabel}` : "Salón: te lo llevamos a la mesa"}
                         </p>
                       )}
 
@@ -1218,15 +1227,19 @@ function MenuContent() {
                           {orderModality === "mesa" && !tableId && (
                             <div>
                               <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#7a765a]">N° de mesa *</label>
-                              <input
-                                type="number"
-                                min={1}
-                                max={40}
+                              <select
+                                aria-label="Número de mesa"
                                 value={selectedTableNum}
                                 onChange={(e) => setSelectedTableNum(e.target.value)}
-                                placeholder="Ej: 3"
-                                className="w-full px-3 py-2.5 text-sm font-semibold"
-                              />
+                                className="w-full px-3 py-2.5 text-base font-semibold"
+                              >
+                                <option value="">Elegir</option>
+                                {SECTORES.map((sector) => (
+                                  <optgroup key={sector.nombre} label={sector.nombre}>
+                                    {sector.mesas.map((n) => <option key={n} value={n}>Mesa {n}</option>)}
+                                  </optgroup>
+                                ))}
+                              </select>
                             </div>
                           )}
                           <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7a765a]">Tu pedido</p>
@@ -1271,20 +1284,19 @@ function MenuContent() {
                               <label className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider block mb-1">
                                 N° de Mesa *
                               </label>
-                              <div className="relative">
-                                <input
-                                  type="number"
-                                  min={1}
-                                  max={40}
-                                  value={selectedTableNum}
-                                  onChange={(e) => setSelectedTableNum(e.target.value)}
-                                  placeholder="Ej: 3"
-                                  className="w-full text-xs font-extrabold px-3 py-2.5 rounded-xl border border-[#c4b896]/40 bg-white outline-none focus:border-[#1a3028] focus:ring-1 focus:ring-[#1a3028]"
-                                />
-                                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#7a765a]">
-                                  1-40
-                                </span>
-                              </div>
+                              <select
+                                aria-label="Número de mesa"
+                                value={selectedTableNum}
+                                onChange={(e) => setSelectedTableNum(e.target.value)}
+                                className="w-full text-base font-extrabold px-3 py-2.5 rounded-xl border border-[#c4b896]/40 bg-white outline-none focus:border-[#1a3028] focus:ring-1 focus:ring-[#1a3028]"
+                              >
+                                <option value="">Elegir</option>
+                                {SECTORES.map((sector) => (
+                                  <optgroup key={sector.nombre} label={sector.nombre}>
+                                    {sector.mesas.map((n) => <option key={n} value={n}>Mesa {n}</option>)}
+                                  </optgroup>
+                                ))}
+                              </select>
                             </div>}
                             <div>
                               <label className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider block mb-1">
@@ -1404,13 +1416,15 @@ function MenuContent() {
                         <button
                           type="button"
                           onClick={() => setPaymentMethod("mercadopago")}
-                          className={`rounded-xl border-2 px-3 py-2.5 text-xs font-black transition-colors ${
+                          disabled={!pagoOnline}
+                          className={`disabled:opacity-60 rounded-xl border-2 px-3 py-2.5 text-xs font-black transition-colors ${
                             paymentMethod === "mercadopago"
                               ? "border-[#009ee3] bg-[#e8f7ff] text-[#007eb8]"
                               : "border-[#c4b896]/40 text-[#5f5c46] hover:border-[#009ee3]/50"
                           }`}
                         >
                           {PAYMENTS_SIMULATION ? "Pago simulado" : "Mercado Pago"}
+                          {!pagoOnline && <span className="block text-[11px] font-bold">Próximamente</span>}
                         </button>
                       </div>
                     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { enVivo } from "@/lib/supabase/en-vivo";
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { 
@@ -640,7 +641,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
 
         // Realtime: re-fetch when kitchen_tickets change for this table
         if (!isWebTable) {
-            const channel = supabase
+            return enVivo(supabase, () => supabase
                 .channel(`kitchen-tickets-table-${tableId}`)
                 .on('postgres_changes', {
                     event: 'INSERT',
@@ -650,8 +651,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                 }, () => {
                     refreshData();
                 })
-                .subscribe();
-            return () => { supabase.removeChannel(channel); };
+                .subscribe());
         }
     }, [tableId, webOrderId, webOrderData]);
 

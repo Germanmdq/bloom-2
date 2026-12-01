@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { enVivo } from "@/lib/supabase/en-vivo";
 import { createClient } from "@/lib/supabase/client";
 
 /** Reservas por confirmar, de hoy en adelante. Se actualiza en vivo y avisa cuando entra una nueva. */
@@ -29,7 +30,7 @@ export function useAvisoReservas() {
   const queryClient = useQueryClient();
   useEffect(() => {
     const supabase = createClient();
-    const canal = supabase
+    return enVivo(supabase, () => supabase
       .channel("reservas-panel")
       .on("postgres_changes", { event: "*", schema: "public", table: "reservations" }, (cambio) => {
         void queryClient.invalidateQueries({ queryKey: ["reservas-pendientes"] });
@@ -39,7 +40,6 @@ export function useAvisoReservas() {
           toast.info("Nueva reserva", { description: `${r.customer_name}, ${r.guests} personas, ${r.time}`, duration: 10_000 });
         }
       })
-      .subscribe();
-    return () => { void supabase.removeChannel(canal); };
+      .subscribe());
   }, [queryClient]);
 }

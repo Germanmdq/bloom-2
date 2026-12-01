@@ -121,7 +121,7 @@ export default function AccesoPage() {
             ☕
           </div>
           <h1 className="text-2xl font-black tracking-tight text-neutral-900">Ingresar</h1>
-          <p className="mt-1 text-lg font-semibold text-neutral-700">Escribí tu teléfono, sin 0 ni 15</p>
+          <p className="mt-1 text-sm font-medium text-neutral-500">Escribí tu característica y número, sin 0 ni 15</p>
         </div>
 
         <div className="glass-card p-8">

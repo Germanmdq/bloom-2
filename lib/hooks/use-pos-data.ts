@@ -1,4 +1,5 @@
 
+import { mesaVisible } from "@/lib/orders/etiqueta";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 
@@ -128,18 +129,25 @@ export function useCreateOrder() {
     });
 }
 
+/** Comandas activas con lo necesario para nombrarlas (pedido web, o mesa virtual del POS). */
+export async function traerComandas() {
+    const { data, error } = await supabase
+        .from('kitchen_tickets')
+        .select('*, orders(numero_dia, customer_name, delivery_type, order_type, origen, table_id)')
+        .in('status', ['PENDING', 'PREPARING', 'READY'])
+        .order('created_at', { ascending: true });
+    if (error) throw error;
+    const virtuales = [...new Set(data.filter((t) => !t.orders && t.table_id && !mesaVisible(t.table_id)).map((t) => t.table_id))];
+    if (virtuales.length === 0) return data;
+    const { data: mesas } = await supabase.from('salon_tables').select('id, items, order_type').in('id', virtuales);
+    const porId = new Map((mesas ?? []).map((m) => [m.id, { items: m.items, order_type: m.order_type }]));
+    return data.map((t) => ({ ...t, mesa: porId.get(t.table_id) ?? null }));
+}
+
 export function useKitchenTickets() {
     return useQuery({
         queryKey: ['kitchen_tickets'],
-        queryFn: async () => {
-            const { data, error } = await supabase
-                .from('kitchen_tickets')
-                .select('*, orders(delivery_type)')
-                .in('status', ['PENDING', 'PREPARING', 'READY'])
-                .order('created_at', { ascending: true });
-            if (error) throw error;
-            return data;
-        },
+        queryFn: traerComandas,
         staleTime: 5000,
     });
 }

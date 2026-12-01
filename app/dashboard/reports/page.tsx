@@ -1,13 +1,13 @@
 "use client";
 
-import { leerResumen, ResumenNegocio } from "@/components/dashboard/ResumenNegocio";
+import { etiquetaPedido, numeroPedido } from "@/lib/orders/etiqueta";
+import { leerResumen, ResumenNegocio, SummaryCard, type Resumen } from "@/components/dashboard/ResumenNegocio";
 import { rangoPeriodo, type Periodo } from "@/lib/fechas";
 import { traerTodo } from "@/lib/cuenta-corriente";
-import { formatARS } from "@/lib/format";
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
-import { IconLoader2, IconShoppingBag, IconReceipt, IconPackage, IconPrinter, IconFileInvoice, IconChevronDown } from "@tabler/icons-react";
+import { IconChartPie, IconCurrencyDollar, IconCreditCard, IconWallet, IconCalendar, IconLoader2, IconTrendingUp, IconShoppingBag, IconReceipt, IconRefresh, IconPackage, IconArrowUpRight, IconArrowDownRight, IconPrinter, IconFileInvoice, IconChevronDown } from "@tabler/icons-react";
 import { ReceiptModal } from "@/components/pos/ReceiptModal";
 
 /** Plata que entró: ventas cobradas y abonos. Lo cargado a cuenta no entra hasta que se paga. */
@@ -54,6 +54,7 @@ export default function ReportsPage() {
         orders: [] as any[]
     });
     const [timeframe, setTimeframe] = useState<Periodo>('hoy');
+    const [resumen, setResumen] = useState<Resumen | null>(null);
     const [loading, setLoading] = useState(true);
     const [drillMethod, setDrillMethod] = useState<string | null>(null);
     const [apertura, setApertura] = useState<{ efectivo: number; mercadoPago: number; santander: number } | null>(null);
@@ -95,11 +96,11 @@ export default function ReportsPage() {
         const thresholdDate = desde.toISOString();
 
         try {
-            const [resumen, ordenes, comprasRes, gastosFijosRes, productsRes] = await Promise.all([
+            const [nuevoResumen, ordenes, comprasRes, gastosFijosRes, productsRes] = await Promise.all([
                 leerResumen(timeframe),
                 traerTodo<any>((a, b) => supabase
                     .from('orders')
-                    .select('id, total, payment_method, items, table_id, customer_id, customer_name, created_at, cae, voucher_number, cae_expiration, paid, es_cc, es_abono')
+                    .select('id, numero_dia, origen, order_type, delivery_type, total, payment_method, items, table_id, customer_id, customer_name, created_at, cae, voucher_number, cae_expiration, paid, es_cc, es_abono')
                     .eq('es_comanda', false)
                     .not('status', 'in', '(cancelado,pending_payment)')
                     .gte('created_at', thresholdDate)
@@ -133,14 +134,14 @@ export default function ReportsPage() {
             }
 
             const medio = (...ids: string[]) =>
-                resumen.medios.filter((m) => ids.includes(m.medio)).reduce((sum, m) => sum + Number(m.total), 0);
+                nuevoResumen.medios.filter((m) => ids.includes(m.medio)).reduce((sum, m) => sum + Number(m.total), 0);
             const totals = {
                 cash: medio('CASH'),
                 card: medio('CARD', 'GETNET'),
                 mercadoPago: medio('MERCADO_PAGO'),
                 santanderRio: medio('SANTANDER_RIO', 'BANK_TRANSFER', 'TRANSFER'),
-                totalSales: Number(resumen.cobrado) + Number(resumen.abonos), // ingresado
-                salesCount: resumen.cantidad,
+                totalSales: Number(nuevoResumen.cobrado) + Number(nuevoResumen.abonos), // ingresado
+                salesCount: nuevoResumen.cantidad,
             };
 
             // Procesar Compras (Mercadería)
@@ -171,6 +172,7 @@ export default function ReportsPage() {
                 }
             });
 
+            setResumen(nuevoResumen);
             setStats({
                 ...totals,
                 totalExpenses: totalFixedExpenses,
@@ -187,6 +189,10 @@ export default function ReportsPage() {
         }
     }
 
+    const cashPercentage = stats.totalSales > 0 ? (stats.cash / stats.totalSales) * 100 : 0;
+    const cardPercentage = stats.totalSales > 0 ? (stats.card / stats.totalSales) * 100 : 0;
+    const mpPercentage = stats.totalSales > 0 ? (stats.mercadoPago / stats.totalSales) * 100 : 0;
+    const santanderPercentage = stats.totalSales > 0 ? (stats.santanderRio / stats.totalSales) * 100 : 0;
 
     const drillOrders = drillMethod ? stats.orders.filter(o => {
         if (!entroPlata(o)) return false;
@@ -202,7 +208,7 @@ export default function ReportsPage() {
         const items = Array.isArray(order.items) ? order.items : [];
         const haystack = [
             order.customer_name,
-            order.table_id != null ? `mesa ${order.table_id}` : "",
+            etiquetaPedido(order), numeroPedido(order),
             order.total,
             order.payment_method,
             ...items.map((item: any) => item.name),
@@ -336,8 +342,34 @@ export default function ReportsPage() {
 
     return (
         <div className="p-0 sm:p-6 md:p-10 max-w-[1600px] mx-auto pb-40">
-            <h1 className="mb-4 text-2xl font-black text-neutral-950">Informes</h1>
-            <div className="mb-6"><ResumenNegocio periodo={timeframe} onPeriodo={setTimeframe} /></div>
+            {/* Header Section */}
+            <header className="flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-8 mb-8 md:mb-16">
+                <div>
+                    <div className="flex items-center gap-3 mb-2">
+                        <div className="w-10 h-10 bg-black rounded-xl flex items-center justify-center">
+                            <IconChartPie className="text-[#FFD60A]" size={20} />
+                        </div>
+                        <h1 className="text-3xl md:text-4xl font-black tracking-tight text-gray-900">Reporte Diario</h1>
+                    </div>
+                    <p className="text-sm font-bold text-gray-400 uppercase tracking-[0.2em] ml-1">Estatus del negocio en tiempo real</p>
+                </div>
+                
+                <div className="flex bg-gray-100/80 backdrop-blur-xl p-1 rounded-2xl border border-gray-200">
+                    {(['hoy', 'semana', 'mes'] as Periodo[]).map((tf) => (
+                        <button
+                            key={tf}
+                            onClick={() => setTimeframe(tf)}
+                            className={`flex-1 md:flex-none px-5 md:px-8 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${
+                                timeframe === tf 
+                                ? 'bg-white text-black shadow-sm border border-gray-100' 
+                                : 'text-gray-400 hover:text-gray-600'
+                            }`}
+                        >
+                            {tf === 'hoy' ? 'Hoy' : tf === 'semana' ? 'Semana' : 'Mes'}
+                        </button>
+                    ))}
+                </div>
+            </header>
 
             {loading ? (
                 <div className="flex flex-col items-center justify-center py-40 gap-4">
@@ -443,32 +475,91 @@ export default function ReportsPage() {
 
                     </>}
 
-                    {/* Plata que entró y resultado */}
-                    <div className="grid gap-3 lg:grid-cols-2">
-                        <div className="rounded-2xl bg-white p-4">
-                            <h3 className="mb-1 text-lg font-black text-neutral-950">Plata que entró</h3>
-                            <p className="mb-2 text-base font-semibold text-neutral-600">Ventas cobradas y abonos</p>
-                            {([['CASH', 'Efectivo', stats.cash], ['MERCADO_PAGO', 'Mercado Pago', stats.mercadoPago], ['SANTANDER_RIO', 'Santander y transferencias', stats.santanderRio], ['CARD', 'Tarjeta', stats.card]] as const)
-                                .filter(([id, , total]) => id !== 'CARD' || total > 0)
-                                .map(([id, label, total]) => (
-                                    <button key={id} onClick={() => setDrillMethod(id)} className="flex min-h-[48px] w-full items-center justify-between gap-3 text-left text-lg">
-                                        <span className="font-semibold text-neutral-700 underline">{label}</span>
-                                        <span className="font-black text-neutral-950">{formatARS(total)}</span>
-                                    </button>
-                                ))}
+                    {resumen && <ResumenNegocio resumen={resumen} />}
+
+                    {/* KPI Cards Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <SummaryCard 
+                            title="Ingresos" 
+                            amount={stats.totalSales} 
+                            subtitle="Ventas cobradas y abonos" 
+                            icon={IconTrendingUp} 
+                            color="emerald" 
+                        />
+                        <SummaryCard 
+                            title="Compras Mercadería" 
+                            amount={stats.totalPurchases} 
+                            subtitle="Inversión en stock" 
+                            icon={IconShoppingBag} 
+                            color="amber" 
+                        />
+                        <SummaryCard 
+                            title="Gastos Fijos" 
+                            amount={stats.totalExpenses} 
+                            subtitle="Sueldos y servicios" 
+                            icon={IconReceipt} 
+                            color="red" 
+                        />
+                        <SummaryCard 
+                            title="Balance Neto" 
+                            amount={stats.netBalance} 
+                            subtitle="Margen de ganancia" 
+                            icon={IconCurrencyDollar} 
+                            color={stats.netBalance >= 0 ? "black" : "red-dark"} 
+                            dark
+                        />
+                    </div>
+
+                    {/* Main Analytics Grid */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        {/* Breakdown Chart-like area */}
+                        <div className="lg:col-span-2 bg-white rounded-[2rem] md:rounded-[3rem] p-5 md:p-10 shadow-sm border border-gray-100">
+                            <div className="flex items-center justify-between mb-6 md:mb-12">
+                                <h3 className="text-xl font-black text-gray-900 tracking-tight uppercase">Medios de Pago</h3>
+                                <button onClick={fetchReports} className="p-2 hover:bg-gray-50 rounded-full transition-colors">
+                                    <IconRefresh size={18} className="text-gray-300" />
+                                </button>
+                            </div>
+
+                            <div className="space-y-10">
+                                <PaymentRow label="Efectivo" amount={stats.cash} percentage={cashPercentage} icon={IconWallet} color="bg-emerald-500" textColor="text-emerald-600" bgColor="bg-emerald-50" onClick={() => setDrillMethod('CASH')} />
+                                <PaymentRow label="Mercado Pago" amount={stats.mercadoPago} percentage={mpPercentage} icon={IconCurrencyDollar} color="bg-sky-500" textColor="text-sky-600" bgColor="bg-sky-50" onClick={() => setDrillMethod('MERCADO_PAGO')} />
+                                <PaymentRow label="Santander Río" amount={stats.santanderRio} percentage={santanderPercentage} icon={IconCreditCard} color="bg-red-500" textColor="text-red-600" bgColor="bg-red-50" onClick={() => setDrillMethod('SANTANDER_RIO')} />
+                                {stats.card > 0 && <PaymentRow label="Tarjeta" amount={stats.card} percentage={cardPercentage} icon={IconCreditCard} color="bg-violet-500" textColor="text-violet-600" bgColor="bg-violet-50" onClick={() => setDrillMethod('CARD')} />}
+                            </div>
                         </div>
-                        <div className="rounded-2xl bg-white p-4 text-lg">
-                            <h3 className="mb-2 text-lg font-black text-neutral-950">Resultado</h3>
-                            {([['Entró', stats.totalSales], ['Compras', -stats.totalPurchases], ['Gastos fijos pagados', -stats.totalExpenses]] as const).map(([label, total]) => (
-                                <p key={label} className="flex justify-between gap-3 py-1">
-                                    <span className="font-semibold text-neutral-700">{label}</span>
-                                    <span className="font-black text-neutral-950">{formatARS(total)}</span>
-                                </p>
-                            ))}
-                            <p className="mt-2 flex justify-between gap-3 border-t border-neutral-200 pt-2 text-xl font-black">
-                                <span>Queda</span>
-                                <span className={stats.netBalance >= 0 ? "text-emerald-700" : "text-red-700"}>{formatARS(stats.netBalance)}</span>
-                            </p>
+
+                        {/* Profitability Column */}
+                        <div className="bg-white rounded-[2rem] md:rounded-[3rem] p-5 md:p-10 shadow-sm border border-gray-100 flex flex-col">
+                            <h3 className="text-xl font-black text-gray-900 tracking-tight uppercase mb-10">Rentabilidad</h3>
+                            <div className="space-y-8 flex-1">
+                                <div className="flex justify-between items-center group">
+                                    <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Ingresos</span>
+                                    <span className="text-lg font-black text-gray-900 flex items-center gap-2"><IconArrowUpRight size={16} className="text-emerald-500" /> ${stats.totalSales.toLocaleString('es-AR')}</span>
+                                </div>
+                                <div className="flex justify-between items-center group">
+                                    <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Egresos</span>
+                                    <span className="text-lg font-bold text-red-500 flex items-center gap-2"><IconArrowDownRight size={16} className="text-red-500" /> -${(stats.totalExpenses + stats.totalPurchases).toLocaleString('es-AR')}</span>
+                                </div>
+                                <div className="h-px bg-gray-50" />
+                                <div className="flex justify-between items-center py-4 rounded-3xl bg-gray-50/50 px-6">
+                                    <span className="text-xs font-black text-gray-900 uppercase tracking-widest">Margen</span>
+                                    <span className={`text-2xl font-black ${stats.netBalance >= 0 ? "text-emerald-600" : "text-red-600"}`}>
+                                        {stats.totalSales > 0 ? ((stats.netBalance / stats.totalSales) * 100).toFixed(1) : 0}%
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <div className="mt-8">
+                                <p className="text-[10px] font-black text-gray-300 uppercase tracking-[0.2em] mb-4">Meta Diaria: $250.000</p>
+                                <div className="h-4 w-full bg-gray-100 rounded-full overflow-hidden p-1">
+                                    <motion.div 
+                                        initial={{ width: 0 }} 
+                                        animate={{ width: `${Math.min(100, (stats.totalSales / 250000) * 100)}%` }} 
+                                        className="h-full bg-black rounded-full" 
+                                    />
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -638,7 +729,7 @@ export default function ReportsPage() {
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex items-center gap-2 mb-2">
                                                         <span className="text-xs font-black text-gray-900 uppercase tracking-tight">
-                                                            {order.customer_name ? `👤 ${order.customer_name}` : `Mesa ${order.table_id ?? '—'}`}
+                                                            {numeroPedido(order)} {etiquetaPedido(order)}
                                                         </span>
                                                         <span className="text-[10px] font-bold text-gray-400">
                                                             {dateLabel} {timeLabel}
@@ -727,7 +818,7 @@ export default function ReportsPage() {
                                     <div key={order.id} className="p-5">
                                         <div className="flex items-center justify-between mb-2">
                                             <span className="text-xs font-black text-gray-500 uppercase tracking-widest">
-                                                {order.customer_name ? `👤 ${order.customer_name}` : `Mesa ${order.table_id ?? '—'}`}
+                                                {numeroPedido(order)} {etiquetaPedido(order)}
                                             </span>
                                             <span className="text-base font-black text-gray-900">${Number(order.total).toLocaleString('es-AR')}</span>
                                         </div>
@@ -936,3 +1027,27 @@ export default function ReportsPage() {
 }
 
 // Subcomponentes para Limpieza de Código
+
+function PaymentRow({ label, amount, percentage, icon: Icon, color, textColor, bgColor, onClick }: any) {
+    return (
+        <div className="group cursor-pointer" onClick={onClick}>
+            <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-4">
+                    <div className={`w-12 h-12 rounded-2xl ${bgColor} ${textColor} flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                        <Icon size={22} />
+                    </div>
+                    <div>
+                        <p className="text-xs font-black uppercase tracking-widest text-gray-900 leading-none">{label}</p>
+                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1.5">{percentage.toFixed(1)}% de los ingresos</p>
+                    </div>
+                </div>
+                <div className="text-right">
+                    <p className="text-2xl font-black text-gray-900 tracking-tighter">${amount.toLocaleString('es-AR')}</p>
+                </div>
+            </div>
+            <div className="h-2 w-full bg-gray-50 rounded-full overflow-hidden">
+                <motion.div initial={{ width: 0 }} animate={{ width: `${percentage}%` }} className={`h-full ${color} shadow-sm`} />
+            </div>
+        </div>
+    );
+}

@@ -3,6 +3,9 @@
 /** Último pedido enviado desde este teléfono (comodidad: si se borra, con cuenta igual se encuentra). */
 const CLAVE = "bloom_mi_pedido";
 
+/** Evento: se acaba de enviar un pedido desde esta pantalla. */
+export const PEDIDO_ENVIADO = "bloom:pedido-enviado";
+
 export function recordarPedido(id: string) {
   try { localStorage.setItem(CLAVE, JSON.stringify({ id, t: Date.now() })); } catch {}
 }

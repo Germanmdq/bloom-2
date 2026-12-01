@@ -1,3 +1,6 @@
+import { esMesaDelSalon } from "@/lib/mesas";
+import { enviarACocina } from "@/lib/orders/comanda";
+import { pagoOnlineDisponible } from "@/lib/payments/disponible";
 import { categoriaEnModalidad, nombrePublico, precioDe, type Modalidad } from "@/lib/menu/modalidad";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
@@ -18,7 +21,8 @@ export async function POST(request: Request) {
         let accountAddress: string | null = null;
         try {
             const session = await createSessionClient();
-            const { data: { user } } = await session.auth.getUser();
+            const { data: sesion } = await session.auth.getClaims();
+            const user = sesion?.claims?.sub ? { id: sesion.claims.sub } : null;
             if (user && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
                 const svc = createClient(getSupabaseUrl(), process.env.SUPABASE_SERVICE_ROLE_KEY.trim());
                 const { data: prof } = await svc.from("profiles").select("full_name, phone, default_address, is_customer").eq("id", user.id).maybeSingle();
@@ -52,10 +56,14 @@ export async function POST(request: Request) {
         // Con RLS por cliente, el insert con .select() necesita permiso de lectura: se usa la clave de servidor si existe.
         const supabase = createClient(getSupabaseUrl(), process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || getSupabaseAnonKey());
         const numericTableId = table_id ? Number(table_id) : null;
+        // Sin forma de cobrar online, el pedido no se crea: quedaría sin terminar y nadie lo vería.
+        if (payment_method === "MERCADO_PAGO" && (numericTableId || !pagoOnlineDisponible())) {
+            return NextResponse.json({ error: "El pago online todavía no está disponible. Elegí efectivo." }, { status: 409 });
+        }
         const finalDeliveryType = numericTableId ? "salon" : delivery_type === "delivery" ? "delivery" : "retiro";
         const finalOrderType = numericTableId ? "LOCAL" : (finalDeliveryType === "delivery" ? "DELIVERY" : "TAKEAWAY");
-        if (numericTableId !== null && (!Number.isInteger(numericTableId) || numericTableId < 1 || numericTableId > 400)) {
-            return NextResponse.json({ error: "El número de mesa no es válido." }, { status: 400 });
+        if (numericTableId !== null && !esMesaDelSalon(numericTableId)) {
+            return NextResponse.json({ error: "Esa mesa no existe en el salón. Revisá el número." }, { status: 400 });
         }
         if (!numericTableId && delivery_type === "salon") {
             return NextResponse.json({ error: "Falta el número de mesa." }, { status: 400 });
@@ -182,30 +190,8 @@ export async function POST(request: Request) {
         }
 
 
-        // 2. Crear Comanda en tabla 'kitchen_tickets' (aparece en Cocina del Dashboard)
-        const kitchenNotes = [
-            displayName,
-            numericTableId ? `Mesa ${numericTableId}` : (finalDeliveryType === 'delivery' ? `DELIVERY: ${delivery_info || accountAddress || ''}` : 'RETIRO EN LOCAL'),
-            customer_phone ? `Tel: ${customer_phone}` : null,
-            notes ? `Nota: ${notes}` : null
-        ].filter(Boolean).join(" | ");
-
-        const kitchenPayload = {
-            order_id: orderData.id,
-            table_id: numericTableId || 0,
-            items: items.map((i: any) => ({ name: i.name, quantity: i.quantity, price: i.price })),
-            status: "PENDING",
-            notes: kitchenNotes,
-            created_at: new Date().toISOString()
-        };
-
-        const { error: kitchenError } = await supabase
-            .from("kitchen_tickets")
-            .insert([kitchenPayload]);
-
-        if (kitchenError) {
-            console.error("[orders API] error insertando kitchen_ticket:", kitchenError);
-        }
+        // 2. Cocina. Con pago online, recién cuando se aprueba (webhook).
+        if (!isMercadoPago) await enviarACocina(supabase, orderData, notes);
 
         // 3. Si hay mesa, actualizar 'salon_tables' para que aparezca ocupada en el salón
         if (numericTableId) {
@@ -251,6 +237,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ 
             success: true, 
             orderId: orderData.id,
+            numero: orderData.numero_dia ?? null,
             message: "Pedido creado y enviado a cocina exitosamente" 
         }, { status: 200 });
 

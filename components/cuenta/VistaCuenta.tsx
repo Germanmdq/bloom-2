@@ -1,71 +1,120 @@
 "use client";
 
+import { useState } from "react";
 import { arsFormatter } from "@/lib/format";
-import type { CuentaCliente, EstadoPagoCliente } from "@/lib/cuenta-cliente";
+import type { CuentaCliente } from "@/lib/cuenta-cliente";
+import { ESTADO_LABEL, esActivo, mensajeCliente, pasosPedido } from "@/lib/orders/estados";
+import type { PedidoCliente } from "@/lib/orders/para-cliente";
 
+const ZONA = "America/Argentina/Buenos_Aires";
 const money = (n: number) => arsFormatter.format(n);
-const when = (iso: string) =>
-  new Date(iso).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
+const fecha = (iso: string) => new Date(iso).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", timeZone: ZONA });
+const hora = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", timeZone: ZONA }) : "");
 
-const ESTADO: Record<EstadoPagoCliente, { label: string; className: string }> = {
-  pagado: { label: "Pagado", className: "bg-emerald-100 text-emerald-800" },
-  pendiente: { label: "Pendiente", className: "bg-[#ebe8d6] text-[#4b4e38]" },
-  parcial: { label: "Pago parcial", className: "bg-[#ebe8d6] text-[#4b4e38]" },
-  cancelado: { label: "Cancelado", className: "bg-neutral-200 text-neutral-700" },
-};
+const TITULO = "text-base font-black text-neutral-900";
+const ENLACE = "min-h-[44px] text-sm font-bold text-[#1a3028] underline underline-offset-4";
 
-/** Pedidos y cuenta corriente del cliente. Misma pantalla para el cliente y para "Ver como lo ve el cliente". */
-export function VistaCuenta({ cuenta, pago }: { cuenta: CuentaCliente; pago?: React.ReactNode }) {
+function EnCurso({ pedido }: { pedido: PedidoCliente }) {
+  const pasos = pasosPedido(pedido.delivery);
+  const actual = pasos.indexOf(pedido.estado);
   return (
-    <>
-      <section className="glass-card p-5">
-        <h2 className="mb-3 text-lg font-extrabold text-[#1a3028]">Mis pedidos</h2>
-        {cuenta.orders.length === 0 ? (
-          <p className="text-base font-medium text-[#5f5c46]">Todavía no hiciste pedidos.</p>
+    <section className="rounded-3xl bg-[#1a3028] p-4 text-[#f5e8ca]" aria-live="polite" data-estado={pedido.estado}>
+      <p className="text-sm font-bold">
+        Pedido en curso{pedido.numero ? ` · #${pedido.numero}` : ""}{pedido.mesa ? ` · Mesa ${pedido.mesa}` : ""}
+      </p>
+      <p className="mt-0.5 text-2xl font-black leading-tight">{mensajeCliente(pedido.estado, pedido.delivery)}</p>
+      <ol className="mt-3 grid grid-cols-5 gap-1">
+        {pasos.map((p, i) => (
+          <li key={p} aria-current={i === actual ? "step" : undefined} className={`text-xs leading-tight ${i <= actual ? "font-bold" : "opacity-60"}`}>
+            <span className={`mb-1 block h-1.5 rounded-full ${i <= actual ? "bg-[#f5e8ca]" : "bg-white/25"}`} />
+            {ESTADO_LABEL[p]}
+            <span className="block">{i <= actual ? hora(pedido.horas[p] ?? (i === 0 ? pedido.creado : undefined)) : ""}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/**
+ * "Mi cuenta" en cards. Es la misma pantalla para el cliente y para "Ver como lo ve el cliente".
+ * `datos` y `pago` los agrega solo el cliente; el personal la ve en modo lectura.
+ */
+export function VistaCuenta({ cuenta, activo, pago, datos }: {
+  cuenta: CuentaCliente;
+  activo: PedidoCliente | null;
+  pago?: React.ReactNode;
+  datos?: React.ReactNode;
+}) {
+  const [todos, setTodos] = useState(false);
+  const pedidos = todos ? cuenta.orders : cuenta.orders.slice(0, 3);
+  const { profile } = cuenta;
+
+  return (
+    <div className="space-y-3">
+      {activo && esActivo(activo.estado) && <EnCurso pedido={activo} />}
+
+      <section className="glass-card p-4">
+        <h2 className={TITULO}>Mis pedidos</h2>
+        {pedidos.length === 0 ? (
+          <p className="mt-1 text-base font-medium text-neutral-500">Todavía no hiciste pedidos.</p>
         ) : (
-          <ul className="space-y-3">
-            {cuenta.orders.map((o) => (
-              <li key={o.id} className="rounded-2xl border border-[#c4b896]/50 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-lg font-extrabold text-[#1a3028]">{money(o.total)}</p>
-                    <p className="text-sm font-medium text-[#5f5c46]">{when(o.createdAt)}{o.onAccount ? " · Cuenta corriente" : ""}</p>
-                  </div>
-                  <span className={`rounded-full px-3 py-1 text-sm font-bold ${ESTADO[o.paymentStatus].className}`}>{ESTADO[o.paymentStatus].label}</span>
+          <ul className="divide-y divide-neutral-100">
+            {pedidos.map((o) => (
+              <li key={o.id} data-pedido={o.id} className="py-2">
+                <div className="flex items-center justify-between gap-2 text-base">
+                  <span className="font-medium text-neutral-500">{fecha(o.createdAt)}</span>
+                  <span className="font-black text-neutral-900">{money(o.total)}</span>
+                  <span className="text-right font-bold text-[#1a3028]">{o.estado === "pending_payment" ? "Pago sin terminar" : ESTADO_LABEL[o.estado]}</span>
                 </div>
-                {o.items.length > 0 && <p className="mt-2 text-base text-[#4b4e38]">{o.items.map((i) => `${i.quantity} × ${i.name}`).join(" · ")}</p>}
-                {o.paymentStatus === "parcial" && (
-                  <p className="mt-1 text-sm font-semibold text-[#5f5c46]">Pagado {money(o.paidAmount)} de {money(o.total)}</p>
+                {todos && o.items.length > 0 && (
+                  <p className="mt-1 text-sm font-medium text-neutral-500">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(" · ")}</p>
                 )}
               </li>
             ))}
           </ul>
         )}
+        {cuenta.orders.length > 0 && (
+          <button type="button" onClick={() => setTodos((v) => !v)} className={ENLACE}>{todos ? "Ver menos" : "Ver todos"}</button>
+        )}
       </section>
 
-      <section className="glass-card p-5">
-        <h2 className="text-lg font-extrabold text-[#1a3028]">Mi cuenta corriente</h2>
-        <p className="mt-1 text-xl font-bold text-[#1a3028]">
-          {cuenta.balance > 0 ? `Saldo pendiente: ${money(cuenta.balance)}` : cuenta.balance < 0 ? `Saldo a favor: ${money(-cuenta.balance)}` : "Sin saldo pendiente"}
+      <section className="glass-card p-4">
+        <h2 className={TITULO}>Mi cuenta corriente</h2>
+        <p className="mt-0.5 text-xl font-black text-[#1a3028]">
+          {cuenta.balance > 0 ? `Saldo pendiente: ${money(cuenta.balance)}` : "Al día"}
         </p>
-        {cuenta.balance > 0 && pago}
-        {cuenta.movements.length > 0 && (
-          <details className="mt-3">
-            <summary className="min-h-[44px] cursor-pointer text-base font-bold leading-[44px] text-[#1a3028]">Ver movimientos</summary>
-            <ul className="divide-y divide-[#c4b896]/40">
+        {cuenta.balance < 0 && <p className="text-base font-semibold text-neutral-500">Saldo a favor: {money(-cuenta.balance)}</p>}
+        {(cuenta.movements.length > 0 || (cuenta.balance > 0 && pago)) && (
+          <details>
+            <summary className={`${ENLACE} cursor-pointer leading-[44px]`}>Ver detalle</summary>
+            {cuenta.balance > 0 && pago}
+            <ul className="divide-y divide-neutral-100">
               {cuenta.movements.map((m) => (
-                <li key={m.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="text-base font-semibold text-[#1a3028]">{m.detail}</p>
-                    <p className="text-sm font-medium text-[#5f5c46]">{when(m.date)}</p>
-                  </div>
-                  <p className="shrink-0 text-base font-bold text-[#1a3028]">{m.type === "pago" ? "−" : "+"} {money(m.amount)}</p>
+                <li key={m.id} className="flex items-center justify-between gap-3 py-2 text-base">
+                  <span className="font-medium text-neutral-500">{fecha(m.date)}</span>
+                  <span className="min-w-0 flex-1 font-bold text-neutral-800">{m.detail}</span>
+                  <span className="shrink-0 font-black text-neutral-900">{m.type === "pago" ? "−" : "+"} {money(m.amount)}</span>
                 </li>
               ))}
             </ul>
           </details>
         )}
       </section>
-    </>
+
+      <section className="glass-card p-4">
+        <h2 className={TITULO}>Mis datos</h2>
+        {datos ?? <DatosCliente profile={profile} />}
+      </section>
+    </div>
+  );
+}
+
+export function DatosCliente({ profile }: { profile: CuentaCliente["profile"] }) {
+  return (
+    <div className="text-base font-semibold leading-snug text-neutral-800">
+      <p>{profile.fullName || "Sin nombre"} · {profile.phoneFormatted || "Sin teléfono"}</p>
+      <p className="text-neutral-500">{profile.address || "Sin dirección"}</p>
+    </div>
   );
 }

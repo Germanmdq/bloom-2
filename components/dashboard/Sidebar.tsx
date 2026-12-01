@@ -19,7 +19,7 @@ const links = [
     { href: "/dashboard/compras-y-stock", label: "Compras & Stock", icon: IconPackage },
     { href: "/dashboard/clientes", label: "Clientes",  icon: IconUsers },
     { href: "/dashboard/staff",    label: "Personal",  icon: IconBriefcase },
-    { href: "/dashboard/reports",  label: "Informes", icon: IconChartPie },
+    { href: "/dashboard/reports",  label: "Reporte Diario", icon: IconChartPie },
     { href: "/dashboard/kitchen",  label: "Cocina",    icon: IconToolsKitchen },
     { href: "/dashboard/whatsapp", label: "WhatsApp",  icon: IconMessageCircle },
     { href: "/dashboard/qr",       label: "QR Mesas",  icon: IconQrcode },

@@ -17,11 +17,12 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Falta SUPABASE_SERVICE_ROLE_KEY en el servidor." }, { status: 503 });
         }
 
-        const { full_name, phone, cuit, birthdate } = await req.json() as {
+        const { full_name, phone, cuit, birthdate, address } = await req.json() as {
             full_name: string;
             phone: string;
             cuit?: string | null;
             birthdate?: string | null;
+            address?: string | null;
         };
 
         if (!full_name?.trim() || !phone?.trim()) {
@@ -59,6 +60,7 @@ export async function POST(req: Request) {
             full_name: full_name.trim(),
             phone: phoneClean,
             cuit: cuit?.trim() || null,
+            default_address: address?.trim() || null,
             customer_number: customerNumber,
             is_customer: true,
             ...(birthdate ? { birthdate } : {}),

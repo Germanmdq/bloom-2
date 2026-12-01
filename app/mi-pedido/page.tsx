@@ -1,92 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { IconArrowLeft, IconBell, IconCheck, IconLoader2 } from "@tabler/icons-react";
 import { arsFormatter } from "@/lib/format";
-import { soundAlerts } from "@/lib/audio/sound-alerts";
-import { ESTADO_LABEL, esActivo, mensajeCliente, pasosPedido, type EstadoPedido } from "@/lib/orders/estados";
-import { olvidarPedido, pedidoRecordado } from "@/lib/orders/mi-pedido";
+import { ESTADO_LABEL, esActivo, mensajeCliente, pasosPedido } from "@/lib/orders/estados";
+import { pedidoRecordado } from "@/lib/orders/mi-pedido";
 import { activarPush, estadoPush, type EstadoPush } from "@/lib/push/client";
-import { createClient } from "@/lib/supabase/client";
-
-type Pedido = {
-  id: string;
-  estado: EstadoPedido;
-  delivery: boolean;
-  total: number;
-  creado: string;
-  horas: Record<string, string>;
-  items: Array<{ name: string; quantity: number }>;
-  enVivo: boolean;
-};
+import { usePedidoEnVivo } from "@/lib/orders/usePedidoEnVivo";
 
 const hora = (iso?: string) =>
   iso ? new Date(iso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : "";
 
 export default function MiPedidoPage() {
-  const [pedido, setPedido] = useState<Pedido | null>(null);
-  const [cargando, setCargando] = useState(true);
-  const [sinConexion, setSinConexion] = useState(false);
+  const [fijo, setFijo] = useState<string | null>(""); // "" = todavía sin leer la dirección
+  const { pedido, cargando, sinConexion, recargar: cargar } = usePedidoEnVivo({ fijo });
   const [push, setPush] = useState<EstadoPush>("no-disponible");
   const [activando, setActivando] = useState(false);
-  const idRef = useRef<string | null>(null);
-  const estadoRef = useRef<EstadoPedido | null>(null);
 
-  const cargar = useCallback(async () => {
-    try {
-      const res = await fetch(idRef.current ? `/api/mi-pedido?id=${idRef.current}` : "/api/mi-pedido", { cache: "no-store" });
-      if (!res.ok) throw new Error();
-      const p = (await res.json()).pedido as Pedido | null;
-      setSinConexion(false);
-      setPedido(p);
-      if (!p) return;
-      idRef.current = p.id;
-      if (estadoRef.current && estadoRef.current !== p.estado) {
-        try { soundAlerts.playOrderAlert(); } catch {}
-        try { navigator.vibrate?.([200, 100, 200]); } catch {}
-      }
-      estadoRef.current = p.estado;
-      if (!esActivo(p.estado) && pedidoRecordado() === p.id) olvidarPedido();
-    } catch {
-      setSinConexion(true);
-    } finally {
-      setCargando(false);
-    }
+  useEffect(() => {
+    setFijo(new URLSearchParams(window.location.search).get("id") ?? pedidoRecordado());
+    setPush(estadoPush());
   }, []);
 
+  // Se queda en este pedido: cuando termina, muestra el final en lugar de "no tenés un pedido".
+  const pedidoId = pedido?.id;
   useEffect(() => {
-    idRef.current = new URLSearchParams(window.location.search).get("id") ?? pedidoRecordado();
-    setPush(estadoPush());
-    void cargar();
-    const alVolver = () => document.visibilityState === "visible" && void cargar();
-    document.addEventListener("visibilitychange", alVolver);
-    window.addEventListener("online", alVolver);
-    return () => {
-      document.removeEventListener("visibilitychange", alVolver);
-      window.removeEventListener("online", alVolver);
-    };
-  }, [cargar]);
+    if (pedidoId) setFijo((f) => f || pedidoId);
+  }, [pedidoId]);
 
   const id = pedido?.id;
-  const enVivo = pedido?.enVivo;
   const activo = pedido ? esActivo(pedido.estado) : false;
-
-  // En vivo con Realtime; además consulta cada tanto por si el teléfono cortó la conexión.
-  useEffect(() => {
-    if (!id || !activo) return;
-    const t = setInterval(() => void cargar(), enVivo ? 20_000 : 6_000);
-    if (!enVivo) return () => clearInterval(t);
-    const supabase = createClient();
-    const canal = supabase
-      .channel(`mi-pedido-${id}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${id}` }, () => void cargar())
-      .subscribe();
-    return () => {
-      clearInterval(t);
-      void supabase.removeChannel(canal);
-    };
-  }, [id, enVivo, activo, cargar]);
 
   // Si ya había dado permiso, los avisos quedan activos para este pedido sin preguntar.
   useEffect(() => {
@@ -149,7 +93,7 @@ export default function MiPedidoPage() {
           aria-live="assertive"
           className={`rounded-3xl px-5 py-6 text-center text-white ${cancelado ? "bg-red-700" : "bg-[#1a3028]"}`}
         >
-          <p className="text-base font-bold opacity-80">Mi pedido</p>
+          <p className="text-base font-bold opacity-80">Mi pedido{pedido.numero ? ` #${pedido.numero}` : ""}{pedido.mesa ? ` · Mesa ${pedido.mesa}` : ""}</p>
           <h1 className="mt-1 text-3xl font-extrabold leading-tight">{mensajeCliente(pedido.estado, pedido.delivery)}</h1>
           {cancelado && <p className="mt-2 text-lg font-semibold">Si tenés dudas, comunicate con el local.</p>}
         </section>
