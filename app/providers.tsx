@@ -22,7 +22,8 @@ export default function Providers({ children }: { children: ReactNode }) {
                 {children}
                 <InstallPrompt />
             </PWAProvider>
-            <Toaster position="top-right" richColors />
+            {/* En el celular va debajo del encabezado: si no, tapa el carrito y no se puede tocar por 4 s. */}
+            <Toaster position="top-right" richColors mobileOffset={{ top: "calc(env(safe-area-inset-top, 0px) + 76px)" }} />
         </QueryClientProvider>
     );
 }
