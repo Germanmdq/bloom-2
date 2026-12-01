@@ -81,23 +81,7 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
       });
     }
 
-    // 1. Detect if already running standalone
-    const isStandalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      // @ts-expect-error iOS Safari standalone check
-      window.navigator.standalone === true;
-
-    if (isStandalone) {
-      setIsInstalled(true);
-      return;
-    }
-
-    // 2. Detect iOS
-    const userAgent = window.navigator.userAgent.toLowerCase();
-    const isIosDevice = /iphone|ipad|ipod/.test(userAgent) && !(window as unknown as { MSStream: unknown }).MSStream;
-    setIsIOS(isIosDevice);
-
-    // 3. Register Service Worker
+    // 0b. Service worker: también con la app instalada (avisos push en iPhone)
     if ("serviceWorker" in navigator) {
       // Si ya había una versión instalada y toma el control una nueva, se recarga una vez para no seguir con el JS viejo.
       const hadController = Boolean(navigator.serviceWorker.controller);
@@ -126,6 +110,22 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
         window.addEventListener("load", registerServiceWorker, { once: true });
       }
     }
+
+    // 1. Detect if already running standalone
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      // @ts-expect-error iOS Safari standalone check
+      window.navigator.standalone === true;
+
+    if (isStandalone) {
+      setIsInstalled(true);
+      return;
+    }
+
+    // 2. Detect iOS
+    const userAgent = window.navigator.userAgent.toLowerCase();
+    const isIosDevice = /iphone|ipad|ipod/.test(userAgent) && !(window as unknown as { MSStream: unknown }).MSStream;
+    setIsIOS(isIosDevice);
 
     // 4. Listen for beforeinstallprompt event
     const handleBeforeInstallPrompt = (e: Event) => {

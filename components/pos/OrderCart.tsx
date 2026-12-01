@@ -1,3 +1,4 @@
+import { buttonVariants } from "@/components/ui/button";
 import React from 'react';
 import { IconTrash, IconPlus, IconMinus, IconPrinter, IconCurrencyDollar, IconBike, IconShoppingBag, IconBuildingStore } from "@tabler/icons-react";
 
@@ -43,18 +44,18 @@ export function OrderCart({
     return (
         <div className="flex flex-col h-full bg-white w-full">
             {/* Header */}
-            <div className="p-5 border-b border-gray-100 bg-gray-50/50 backdrop-blur-sm shrink-0">
+            <div className="p-5 border-b border-gray-100 bg-gray-50/50 shrink-0">
                 <div className="flex justify-between items-center mb-0">
                     <div className="flex items-center gap-3">
                         <div className={`
                             w-10 h-10 rounded-xl flex items-center justify-center text-white font-black shadow-md
-                            ${orderType === 'DELIVERY' ? 'bg-blue-500' : orderType === 'RETIRO' ? 'bg-purple-500' : 'bg-emerald-500'}
+                            ${orderType === 'DELIVERY' ? 'bg-brand' : orderType === 'RETIRO' ? 'bg-brand' : 'bg-ok'}
                         `}>
                             {tableId}
                         </div>
                         <div>
-                            <h2 className="font-extrabold text-gray-900 uppercase tracking-tight leading-none text-lg">Mesa {tableId}</h2>
-                            <div className="flex items-center gap-1.5 mt-1 text-xs font-bold text-gray-400 uppercase tracking-widest">
+                            <h2 className="font-extrabold text-gray-900 leading-none text-lg">Mesa {tableId}</h2>
+                            <div className="flex items-center gap-1.5 mt-1 text-xs font-bold text-gray-400">
                                 {getTypeIcon()}
                                 {orderType}
                             </div>
@@ -85,7 +86,7 @@ export function OrderCart({
                                     {item.variants && item.variants.length > 0 && (
                                         <div className="mt-1 flex flex-wrap gap-1">
                                             {item.variants.map((v, idx) => (
-                                                <span key={idx} className="text-[10px] font-semibold bg-bloom-50 text-bloom-700 px-1.5 py-0.5 rounded border border-bloom-100">
+                                                <span key={idx} className="text-xs font-semibold bg-bloom-50 text-bloom-700 px-1.5 py-0.5 rounded border border-bloom-100">
                                                     {v.name}
                                                 </span>
                                             ))}
@@ -106,7 +107,7 @@ export function OrderCart({
                             <div className="flex items-center justify-between relative z-10 pt-2 border-t border-gray-50 mt-1">
                                 <button
                                     onClick={() => onRemoveItem(item.cartItemId || item.id)}
-                                    className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                    className="p-2 text-bad hover:text-bad hover:bg-bad-soft rounded-lg transition-colors"
                                     title="Eliminar"
                                 >
                                     <IconTrash size={16} />
@@ -123,7 +124,7 @@ export function OrderCart({
                                     <span className="font-black text-sm w-4 text-center">{item.quantity}</span>
                                     <button
                                         onClick={() => onUpdateQuantity(item.cartItemId || item.id, item.quantity + 1)}
-                                        className="w-7 h-7 flex items-center justify-center bg-white rounded-lg shadow-sm text-gray-600 hover:text-emerald-600 active:scale-95"
+                                        className="w-7 h-7 flex items-center justify-center bg-white rounded-lg shadow-sm text-gray-600 hover:text-ok active:scale-95"
                                     >
                                         <IconPlus size={14} strokeWidth={3} />
                                     </button>
@@ -137,8 +138,8 @@ export function OrderCart({
             {/* Footer Actions */}
             <div className="p-5 border-t border-gray-200 bg-white shrink-0 shadow-[0_-5px_20px_rgba(0,0,0,0.05)] z-20">
                 <div className="flex justify-between items-end mb-4">
-                    <span className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Total a Pagar</span>
-                    <span className="text-4xl font-black text-gray-900 tracking-tight leading-none">
+                    <span className="text-xs font-bold text-gray-400 mb-1">Total a Pagar</span>
+                    <span className="text-4xl font-black text-gray-900 leading-none">
                         ${Number(total || 0).toLocaleString('es-AR')}
                     </span>
                 </div>
@@ -147,16 +148,16 @@ export function OrderCart({
                     <button
                         onClick={onPrintTicket}
                         disabled={items.length === 0}
-                        className="col-span-1 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl flex flex-col items-center justify-center py-3 active:scale-95 transition-all disabled:opacity-50"
+                        className={buttonVariants({ variant: "soft", size: "sm", className: "col-span-1" })}
                     >
                         <IconPrinter size={20} />
-                        <span className="text-[10px] font-bold mt-1 uppercase">Ticket</span>
+                        <span className="text-xs font-bold mt-1">Ticket</span>
                     </button>
 
                     <button
                         onClick={onCheckout}
                         disabled={items.length === 0}
-                        className="col-span-3 bg-gray-900 hover:bg-black text-white rounded-xl py-3 px-4 font-black text-lg shadow-strong flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed group"
+                        className="col-span-3 bg-brand hover:bg-brand text-white rounded-xl py-3 px-4 font-black text-lg shadow-strong flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed group"
                     >
                         <span className="group-hover:translate-x-1 transition-transform">COBRAR</span>
                         <IconCurrencyDollar size={20} strokeWidth={3} />

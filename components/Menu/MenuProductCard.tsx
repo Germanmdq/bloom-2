@@ -11,7 +11,7 @@ export function MenuProductCard({ product }: { product: any }) {
             className="bg-white p-6 rounded-2xl shadow-sm border border-[#E8A387]/20 flex justify-between items-start gap-4"
         >
             <div className="flex-1">
-                <h3 className="text-lg font-bold text-[#3E2723] mb-1">{product.name}</h3>
+                <h3 className="text-lg font-bold text-ink mb-1">{product.name}</h3>
                 {product.description && (
                     <p className="text-sm text-gray-500 leading-relaxed mb-2">{product.description}</p>
                 )}

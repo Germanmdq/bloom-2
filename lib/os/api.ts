@@ -134,13 +134,14 @@ export const reads = {
     const id = idOf(seg[0]);
     const debt = await getDebtState(svc, id);
     if (!debt.exists) throw new HttpError(404, "not_found", "Cliente inexistente.");
-    const [pays, orders] = await Promise.all([
-      svc.from("payments_history").select("id,amount,method,remaining_balance,created_at,notes").eq("profile_id", id).order("created_at", { ascending: false }).limit(20),
-      svc.from("orders").select("id,total,status,paid,payment_method,created_at").eq("customer_id", id).order("created_at", { ascending: false }).limit(10),
+    const [pays, orders, open] = await Promise.all([
+      svc.from("orders").select("id,amount:total,method:payment_method,created_at").eq("customer_id", id).eq("es_abono", true).neq("status", "cancelado").order("created_at", { ascending: false }).limit(20),
+      svc.from("orders").select("id,total,status,paid,payment_method,created_at").eq("customer_id", id).eq("es_abono", false).order("created_at", { ascending: false }).limit(10),
+      svc.from("v_cc_pedidos").select("id,total,pagado,falta,estado_pago,created_at").eq("cliente_id", id).neq("estado_pago", "pagado").order("created_at"),
     ]);
     return {
       id, nombre: debt.name, deuda: debt.effective, saldo_guardado: debt.stored,
-      pedidos_de_cuenta_corriente_abiertos: debt.open,
+      pedidos_de_cuenta_corriente_abiertos: must(open, "cuenta corriente") ?? [],
       ultimos_pagos: must(pays, "pagos") ?? [], ultimos_pedidos: must(orders, "pedidos") ?? [],
     };
   },
@@ -217,7 +218,7 @@ function periodOf(url: URL, defPeriod?: string) {
   return parsePeriod({ from: sp.get("from"), to: sp.get("to"), period: sp.get("period") ?? defPeriod ?? null });
 }
 async function ordersInRange(svc: SupabaseClient, fromIso: string, toIso: string) {
-  return fetchAll<any>((a, b) => svc.from("orders").select(orderCols).gte("created_at", fromIso).lt("created_at", toIso).order("created_at").range(a, b), "pedidos");
+  return fetchAll<any>((a, b) => svc.from("orders").select(orderCols).eq("es_comanda", false).neq("status", "pending_payment").gte("created_at", fromIso).lt("created_at", toIso).order("created_at").range(a, b), "pedidos");
 }
 const lineOut = (i: any) => ({ product_id: i.product_id ?? i.id, name: i.name, quantity: i.quantity, price: i.price, ...(i.observations ? { notes: i.observations } : {}) });
 function shapeTable(t: any, withItems: boolean) {

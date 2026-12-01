@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { IconCalendar, IconClock, IconUsers, IconPhone, IconCircleCheck, IconCircleX, IconRefresh } from "@tabler/icons-react";
@@ -17,9 +18,9 @@ type Reservation = {
 };
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-    PENDING:   { label: "Pendiente",  color: "bg-yellow-100 text-yellow-700" },
-    CONFIRMED: { label: "Confirmada", color: "bg-green-100 text-green-700" },
-    CANCELLED: { label: "Cancelada",  color: "bg-red-100 text-red-500" },
+    PENDING:   { label: "Pendiente",  color: "bg-warn-soft text-warn" },
+    CONFIRMED: { label: "Confirmada", color: "bg-ok-soft text-ok" },
+    CANCELLED: { label: "Cancelada",  color: "bg-bad-soft text-bad" },
 };
 
 export default function ReservationsPage() {
@@ -53,12 +54,12 @@ export default function ReservationsPage() {
         <div className="min-h-full pb-24">
             <div className="flex items-center justify-between mb-6">
                 <div>
-                    <h2 className="text-3xl font-bold tracking-tight text-gray-900">Reservas</h2>
+                    <h2 className="text-2xl font-bold md:text-3xl">Reservas</h2>
                     {pending > 0 && (
-                        <p className="text-sm text-yellow-600 font-bold mt-0.5">{pending} pendiente{pending > 1 ? "s" : ""} de confirmar</p>
+                        <p className="text-sm text-warn font-bold mt-0.5">{pending} pendiente{pending > 1 ? "s" : ""} de confirmar</p>
                     )}
                 </div>
-                <button onClick={load} className="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 transition-colors">
+                <button onClick={load} className={buttonVariants({ variant: "soft", size: "sm" })}>
                     <IconRefresh size={18} className="text-gray-500" />
                 </button>
             </div>
@@ -69,7 +70,7 @@ export default function ReservationsPage() {
                     <button
                         key={s}
                         onClick={() => setFilter(s)}
-                        className={`px-4 py-1.5 rounded-full text-sm font-bold transition-colors ${filter === s ? "bg-black text-white" : "bg-gray-100 text-gray-500 hover:bg-gray-200"}`}
+                        className={`px-4 py-1.5 rounded-full text-sm font-bold transition-colors ${filter === s ? "bg-brand text-white" : "bg-gray-100 text-gray-500 hover:bg-gray-200"}`}
                     >
                         {s === "ALL" ? "Todas" : STATUS_LABELS[s].label}
                     </button>
@@ -111,7 +112,7 @@ export default function ReservationsPage() {
                                 </div>
 
                                 {r.notes && (
-                                    <p className="text-xs text-gray-400 bg-gray-50 px-3 py-2 rounded-xl italic">
+                                    <p className="text-xs text-gray-400 bg-gray-50 px-3 py-2 rounded-xl">
                                         {`\u201C${r.notes}\u201D`}
                                     </p>
                                 )}
@@ -120,13 +121,13 @@ export default function ReservationsPage() {
                                     <div className="flex gap-2 pt-1">
                                         <button
                                             onClick={() => updateStatus(r.id, "CONFIRMED")}
-                                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-green-500 hover:bg-green-600 text-white text-sm font-black transition-colors"
+                                            className={buttonVariants({ variant: "ok", size: "sm", className: "flex-1" })}
                                         >
                                             <IconCircleCheck size={16} /> Confirmar
                                         </button>
                                         <button
                                             onClick={() => updateStatus(r.id, "CANCELLED")}
-                                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-gray-100 hover:bg-red-50 text-gray-500 hover:text-red-500 text-sm font-black transition-colors"
+                                            className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}
                                         >
                                             <IconCircleX size={16} /> Cancelar
                                         </button>

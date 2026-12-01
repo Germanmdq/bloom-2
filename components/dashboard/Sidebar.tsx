@@ -2,20 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconLayoutDashboard, IconLayoutGrid, IconCoffee, IconListCheck, IconSettings, IconUsers, IconChartPie, IconToolsKitchen, IconPackage, IconMessageCircle, IconBriefcase, IconX, IconLogout, IconHome, IconQrcode, IconKey} from "@tabler/icons-react";
+import { IconLayoutDashboard, IconLayoutGrid, IconCoffee, IconListCheck, IconSettings, IconUsers, IconChartPie, IconToolsKitchen, IconPackage, IconMessageCircle, IconBriefcase, IconX, IconLogout, IconHome, IconQrcode, IconKey, IconShoppingBag} from "@tabler/icons-react";
 import { useUserRole } from "@/lib/hooks/use-pos-data";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 
 const links = [
     { href: "/dashboard",          label: "Resumen",   icon: IconLayoutDashboard },
+    { href: "/dashboard/pedidos",  label: "Pedidos web", icon: IconShoppingBag },
     { href: "/dashboard/tables",   label: "Mesas",     icon: IconLayoutGrid },
     { href: "/dashboard/orders",   label: "Ventas",    icon: IconListCheck },
     { href: "/dashboard/products", label: "Menú",      icon: IconCoffee },
     { href: "/dashboard/compras-y-stock", label: "Compras & Stock", icon: IconPackage },
     { href: "/dashboard/clientes", label: "Clientes",  icon: IconUsers },
     { href: "/dashboard/staff",    label: "Personal",  icon: IconBriefcase },
-    { href: "/dashboard/reports",  label: "Reporte Diario", icon: IconChartPie },
+    { href: "/dashboard/reports",  label: "Informes", icon: IconChartPie },
     { href: "/dashboard/kitchen",  label: "Cocina",    icon: IconToolsKitchen },
     { href: "/dashboard/whatsapp", label: "WhatsApp",  icon: IconMessageCircle },
     { href: "/dashboard/qr",       label: "QR Mesas",  icon: IconQrcode },
@@ -23,7 +25,7 @@ const links = [
     { href: "/dashboard/password", label: "Mi contraseña", icon: IconKey },
 ];
 
-const HIDDEN_SECTIONS = ["Cocina", "WhatsApp"];
+const HIDDEN_SECTIONS = ["WhatsApp"];
 
 interface SidebarProps {
     open: boolean;
@@ -38,7 +40,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
     async function handleSignOut() {
         await supabase.auth.signOut();
-        router.push("/auth");
+        router.push("/acceso");
     }
 
     const filteredLinks = links.filter(link => {
@@ -48,79 +50,52 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         if (role === 'ADMIN' || role === 'MANAGER') return true;
 
         // Mozo y Cocinero solo ven "Mesas" (carga de mesas y cobrar)
-        if (link.label === "Mesas") return true;
+        if (["Mesas", "Pedidos web", "Mi contraseña"].includes(link.label)) return true;
+        if (role === 'KITCHEN' && link.label === "Cocina") return true;
+        if (role === 'WAITER' && link.label === "Clientes") return true;
 
         return false;
     });
 
     return (
         <>
-            {/* Overlay en mobile */}
-            {open && (
-                <div
-                    className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm md:hidden"
-                    onClick={onClose}
-                />
-            )}
+            {open && <div className="fixed inset-0 z-[60] bg-brand/55 md:hidden" onClick={onClose} />}
 
-            {/* Sidebar */}
-            <div className={`
-                fixed md:relative z-40 top-0 left-0 h-full
-                dashboard-sidebar w-72 flex min-h-0 flex-col border-r
-                transition-transform duration-300 ease-in-out
-                ${open ? 'translate-x-0' : '-translate-x-full'}
-                md:translate-x-0 md:w-80
-            `}>
-                <div className="mb-5 shrink-0 px-5 pt-5 flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="grid h-9 w-9 place-items-center rounded-lg bg-[#2d4a3e] text-sm font-black text-white">B</div>
-                        <div>
-                            <h1 className="text-sm font-bold tracking-tight text-gray-900">Bloom OS</h1>
-                            <span className="text-xs text-gray-500">Gestión del local</span>
-                        </div>
-                    </div>
-                    {/* Botón cerrar solo en mobile */}
-                    <button
-                        onClick={onClose}
-                        className="md:hidden w-9 h-9 flex items-center justify-center rounded-xl bg-gray-100 hover:bg-gray-200 transition-colors"
-                    >
-                        <IconX size={18} />
-                    </button>
+            <aside
+                className={`fixed left-0 top-0 z-[70] flex h-full w-72 min-h-0 flex-col border-r border-line bg-surface transition-[transform,visibility] duration-200 md:visible md:relative md:z-40 md:translate-x-0 ${open ? "translate-x-0" : "invisible -translate-x-full"}`}
+            >
+                <div className="flex h-16 shrink-0 items-center justify-between px-4">
+                    <span className="flex items-center gap-3">
+                        <span className="grid size-10 place-items-center rounded-control bg-brand text-gold"><IconCoffee size={24} /></span>
+                        <span className="font-display text-2xl font-bold text-brand">Bloom</span>
+                    </span>
+                    <Button size="icon" variant="ghost" onClick={onClose} aria-label="Cerrar menú" className="md:hidden"><IconX size={24} /></Button>
                 </div>
 
-                <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3">
-                    <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Operación</p>
+                <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-2">
                     {filteredLinks.map((link) => {
-                        const isActive = link.href === "/dashboard"
-                            ? pathname === link.href
-                            : pathname.startsWith(link.href);
+                        const isActive = link.href === "/dashboard" ? pathname === link.href : pathname.startsWith(link.href);
                         const Icon = link.icon;
                         return (
-                            <Link key={link.href} href={link.href} onClick={onClose}>
-                                <div className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors ${isActive
-                                    ? "bg-[#777b5b] text-[#f5e8ca] font-semibold shadow-sm"
-                                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
-                                }`}>
-                                    <Icon size={18} className={isActive ? "text-[#f5e8ca]" : "opacity-75"} />
-                                    <span>{link.label}</span>
-                                </div>
+                            <Link
+                                key={link.href}
+                                href={link.href}
+                                onClick={onClose}
+                                aria-current={isActive ? "page" : undefined}
+                                className={`flex min-h-12 items-center gap-3 rounded-control px-4 text-lg transition-colors duration-150 ${isActive ? "bg-brand font-bold text-cream" : "font-medium text-ink hover:bg-sunken"}`}
+                            >
+                                <Icon size={24} className="shrink-0" />
+                                {link.label}
                             </Link>
                         );
                     })}
                 </nav>
 
-                <div className="mt-4 shrink-0 border-t border-gray-200 pt-4 px-4 pb-4 space-y-3">
-                    <Link href="/" onClick={onClose} className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-600 hover:bg-gray-100"><IconHome size={18} /> Ver sitio público</Link>
-                    <button
-                        onClick={handleSignOut}
-                        className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 hover:bg-red-50 hover:text-red-500 transition-all duration-200 text-sm font-medium"
-                    >
-                        <IconLogout size={18} />
-                        <span>Cerrar sesión</span>
-                    </button>
+                <div className="pwa-safe-bottom shrink-0 border-t border-line p-3">
+                    <Button asChild variant="ghost" size="sm" block className="justify-start"><Link href="/" onClick={onClose}><IconHome size={24} /> Ver la web</Link></Button>
+                    <Button variant="ghost" size="sm" block className="justify-start" onClick={handleSignOut}><IconLogout size={24} /> Cerrar sesión</Button>
                 </div>
-            </div>
+            </aside>
         </>
     );
 }
-// Cache bust: Mon Apr 27 14:39:17 -03 2026

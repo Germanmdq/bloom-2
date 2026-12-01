@@ -1,26 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Poppins } from "next/font/google";
+import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import "./globals.css";
-import "./bloom-ui.css";
 import Providers from "./providers";
 
 // La aplicación usa sesión y datos en tiempo real; evita prerenderizar el
 // manejador global de errores sin un contexto de petición.
 export const dynamic = "force-dynamic";
 
-/** Single UI stack site-wide (same as homepage `font-sans`). */
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
+/** Texto: muy legible en tamaños chicos y con números claros. */
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
 
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-poppins",
-  display: "swap",
-});
+/** Títulos: con carácter, sin perder legibilidad. */
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Bloom Cafe | Experiencia Premium",
@@ -51,7 +42,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#777b5b",
+  themeColor: "#1a3028",
   colorScheme: "light",
 };
 
@@ -61,8 +52,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`${inter.variable} ${poppins.variable}`} suppressHydrationWarning>
-      <body className="antialiased text-neutral-900 bg-[#fffdf8]" suppressHydrationWarning>
+    <html lang="es" className={`${figtree.variable} ${bricolage.variable}`} suppressHydrationWarning>
+      <body className="antialiased bg-page text-ink" suppressHydrationWarning>
         <Providers>
           {children}
         </Providers>

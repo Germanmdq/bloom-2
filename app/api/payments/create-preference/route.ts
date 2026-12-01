@@ -69,7 +69,7 @@ export async function POST(req: Request) {
         .from("orders")
         .update({
           paid: true,
-          status: "pending",
+          status: "recibido",
           payment_method: "MERCADO_PAGO_SIMULADO",
           payment_notes: "Pago aprobado en modo simulación",
         })

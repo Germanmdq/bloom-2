@@ -21,7 +21,7 @@ function QRDisplay() {
     <div className="flex h-screen flex-col items-center justify-center bg-white gap-8 px-8">
       <div className="flex flex-col items-center gap-2">
         <img src="/logo.png" alt="Bloom" className="h-12 object-contain" onError={(e) => (e.currentTarget.style.display = "none")} />
-        <p className="text-2xl font-black text-gray-900 tracking-tight">Bloom Café</p>
+        <p className="text-2xl font-black text-gray-900">Bloom Café</p>
       </div>
 
       {amount && (

@@ -7,6 +7,11 @@
   total: number;
   created_at: string;
   retryCount: number;
+  client_id?: string;
+  delivery_type?: string;
+  delivery_info?: string | null;
+  customer_phone?: string | null;
+  payment_method?: string;
 }
 
 const STORAGE_KEY = "bloom_offline_orders_queue";
@@ -67,6 +72,11 @@ export async function syncOfflineOrders(): Promise<{ synced: number; failed: num
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          client_id: order.client_id,
+          delivery_type: order.delivery_type,
+          delivery_info: order.delivery_info,
+          customer_phone: order.customer_phone,
+          payment_method: order.payment_method,
           table_id: order.table_id,
           customer_name: order.customer_name,
           notes: order.notes ? `${order.notes} [Offline Sync]` : "[Offline Sync]",

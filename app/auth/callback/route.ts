@@ -6,7 +6,7 @@ import { supabaseSessionCookieOptions } from "@/lib/supabase/cookie-options";
 function safeNext(raw: string | null): string {
   return raw?.startsWith("/") && !raw.startsWith("//") && !raw.includes("..")
     ? raw
-    : "/registro-google";
+    : "/cuenta";
 }
 
 export async function GET(request: NextRequest) {

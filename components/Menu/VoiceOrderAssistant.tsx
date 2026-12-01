@@ -262,20 +262,20 @@ export function VoiceOrderAssistant({ isOverlayOpen }: { isOverlayOpen: boolean 
   }
 
   return (
-    <div className="fixed inset-0 z-[210] flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-6">
-      <section className="bloom-ui flex h-[100dvh] w-full min-h-0 flex-col overflow-hidden shadow-2xl sm:h-auto sm:max-h-[90vh] sm:max-w-lg sm:rounded-[32px]">
-      <div className="flex shrink-0 items-center gap-3 bg-[#777b5b] px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] text-[#f5e8ca]">
+    <div className="fixed inset-0 z-[210] flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-6">
+      <section className="bloom-ui flex h-[100dvh] w-full min-h-0 flex-col overflow-hidden shadow-2xl sm:h-auto sm:max-h-[90vh] sm:max-w-lg sm:rounded-card">
+      <div className="flex shrink-0 items-center gap-3 bg-brand px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] text-cream">
         <RobotHead state={state} shape="circle" size={68} color="#c4b896" trimColor="#f5e8ca" screenColor="#4b4e38" antenna />
         <div className="min-w-0 flex-1">
           <p className="text-lg font-extrabold">Bloom por voz</p>
-          <p className="text-sm text-[#f5e8ca]">{listening ? "Escuchando tu pedido" : hasOrder ? "Revisá tu pedido" : "Decime tu pedido"}</p>
+          <p className="text-sm text-cream">{listening ? "Escuchando tu pedido" : hasOrder ? "Revisá tu pedido" : "Decime tu pedido"}</p>
         </div>
         <button type="button" onClick={closeAssistant} className="rounded-full p-2 hover:bg-white/10" aria-label="Cerrar asistente"><X size={22} /></button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col space-y-4 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-7">
-        <p className="glass-card p-5 text-base leading-relaxed text-[#1a3028]">{reply}</p>
+        <p className="glass-card p-5 text-base leading-relaxed text-brand">{reply}</p>
         {hasOrder && (
-          <div className="glass-card px-4 py-3 text-sm font-semibold text-[#4b4e38]">
+          <div className="glass-card px-4 py-3 text-sm font-semibold text-ink">
             <ul className="space-y-1">
               {lines.map((l) => (
                 <li key={`${l.id}-${l.notes ?? ""}`} className="flex justify-between gap-3">
@@ -284,38 +284,38 @@ export function VoiceOrderAssistant({ isOverlayOpen }: { isOverlayOpen: boolean 
                 </li>
               ))}
             </ul>
-            <p className="mt-2 flex justify-between border-t border-[#c4b896]/40 pt-2 text-base font-extrabold"><span>Total</span><span>{money(total)}</span></p>
+            <p className="mt-2 flex justify-between border-t border-line/40 pt-2 text-base font-extrabold"><span>Total</span><span>{money(total)}</span></p>
           </div>
         )}
         {confirmation && (
           <div className="glass-card overflow-hidden" role="status" aria-live="polite">
-            <div className="flex items-center gap-3 bg-gradient-to-br from-[#777b5b] to-[#5f5c46] px-4 py-3 text-[#f5e8ca]">
+            <div className="flex items-center gap-3 bg-gradient-to-br from-brand to-brand-hover px-4 py-3 text-cream">
               <span className="grid h-9 w-9 place-items-center rounded-full bg-white/20"><Check size={20} /></span>
               <p className="text-sm font-semibold leading-tight">Pedido confirmado</p>
             </div>
-            <dl className="space-y-2 px-4 py-3 text-sm text-[#4b4e38]">
-              <div className="flex justify-between gap-3"><dt className="text-[#6b6756]">Total</dt><dd className="text-lg font-bold text-[#1a3028]">{money(confirmation.total)}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-[#6b6756]">Modalidad</dt><dd className="font-semibold">{confirmation.orderType === "delivery" ? "Delivery" : "Retiro en el local"}</dd></div>
-              {confirmation.address && <div className="flex justify-between gap-3"><dt className="text-[#6b6756]">Dirección</dt><dd className="text-right font-semibold">{confirmation.address}</dd></div>}
-              <p className="border-t border-[#c4b896]/40 pt-2 text-xs text-[#6b6756]">Ya está en cocina.</p>
+            <dl className="space-y-2 px-4 py-3 text-sm text-ink">
+              <div className="flex justify-between gap-3"><dt className="text-ink-soft">Total</dt><dd className="text-lg font-bold text-brand">{money(confirmation.total)}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-ink-soft">Modalidad</dt><dd className="font-semibold">{confirmation.orderType === "delivery" ? "Delivery" : "Retiro en el local"}</dd></div>
+              {confirmation.address && <div className="flex justify-between gap-3"><dt className="text-ink-soft">Dirección</dt><dd className="text-right font-semibold">{confirmation.address}</dd></div>}
+              <p className="border-t border-line/40 pt-2 text-xs text-ink-soft">Ya está en cocina.</p>
             </dl>
           </div>
         )}
         {confirmation && (
           <div className="space-y-2">
             {payMessage ? (
-              <p className="glass-card px-4 py-3 text-center text-sm font-semibold text-[#1a3028]" role="status">{payMessage}</p>
+              <p className="glass-card px-4 py-3 text-center text-sm font-semibold text-brand" role="status">{payMessage}</p>
             ) : (
               <>
-                <p className="text-center text-sm font-semibold text-[#1a3028]">¿Cómo querés pagar?</p>
+                <p className="text-center text-sm font-semibold text-brand">¿Cómo querés pagar?</p>
                 <div className="grid grid-cols-2 gap-3">
                   <button type="button" disabled className="btn btn-glass h-14 flex-col !gap-0 text-sm" aria-describedby="pay-online-hint">
                     Pagar online
-                    <span id="pay-online-hint" className="text-[11px] font-medium text-[#6b6756]">Próximamente</span>
+                    <span id="pay-online-hint" className="text-xs font-medium text-ink-soft">Próximamente</span>
                   </button>
                   <button type="button" onClick={payCash} disabled={paying} className="btn btn-primary h-14 flex-col !gap-0 text-sm">
                     Pagar en efectivo
-                    <span className="text-[11px] font-medium opacity-90">{confirmation.orderType === "delivery" ? "al recibir" : "al retirar"}</span>
+                    <span className="text-xs font-medium opacity-90">{confirmation.orderType === "delivery" ? "al recibir" : "al retirar"}</span>
                   </button>
                 </div>
               </>

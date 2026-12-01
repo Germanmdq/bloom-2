@@ -2,27 +2,17 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { formatPhone, normalizePhone, PHONE_ERROR } from "@/lib/phone";
+import { detalleCuenta } from "@/lib/cuenta-corriente";
+import { esCancelado } from "@/lib/orders/estados";
 import { getnetConfig, simulationEnabled } from "@/lib/getnet";
 
 export const dynamic = "force-dynamic";
-
-type OrderRow = {
-  id: string;
-  created_at: string;
-  total: number | string | null;
-  items: unknown;
-  status: string | null;
-  paid: boolean | null;
-  cuenta_corriente: boolean | null;
-  payment_method: string | null;
-  delivery_type: string | null;
-  order_type: string | null;
-};
 
 const METHOD_LABEL: Record<string, string> = {
   GETNET: "Getnet",
   MERCADO_PAGO: "Mercado Pago",
   CASH: "efectivo",
+  SANTANDER_RIO: "Santander",
   CARD: "tarjeta",
   TRANSFER: "transferencia",
   BANK_TRANSFER: "transferencia",
@@ -30,12 +20,6 @@ const METHOD_LABEL: Record<string, string> = {
 };
 
 type PaymentStatus = "pagado" | "pendiente" | "parcial" | "cancelado";
-
-const isPaymentItem = (item: any) =>
-  String(item?.id ?? "") === "cc-payment" || /abono cuenta corriente|pago cuenta corriente/i.test(String(item?.name ?? ""));
-const isPaymentOrder = (o: OrderRow) => Array.isArray(o.items) && (o.items as any[]).some(isPaymentItem);
-const isCurrentAccount = (o: OrderRow) => o.cuenta_corriente === true || o.payment_method === "CUENTA_CORRIENTE";
-const isCancelled = (o: OrderRow) => ["cancelled", "cancelado"].includes(String(o.status ?? "").toLowerCase());
 
 /** Devuelve el usuario logueado si es un cliente; si no, la respuesta de error. */
 async function requireCustomer() {
@@ -45,11 +29,7 @@ async function requireCustomer() {
   return { supabase, user };
 }
 
-/**
- * Lectura con la sesión del propio cliente: las políticas RLS garantizan que solo ve sus datos.
- * "Pago parcial": el saldo (profiles.balance) es la verdad; lo ya cobrado de la deuda abierta se
- * asigna a los pedidos de cuenta corriente impagos del más viejo al más nuevo.
- */
+/** Datos del cliente con sesión. El saldo y el estado de cada pedido salen del mismo cálculo que el panel. */
 export async function GET() {
   const auth = await requireCustomer();
   if ("error" in auth) return auth.error;
@@ -63,20 +43,20 @@ export async function GET() {
   }
   const db = createServiceRoleClient();
 
-  const [profileRes, ordersRes, paymentsRes] = await Promise.all([
-    db.from("profiles").select("full_name, phone, default_address, balance, is_customer").eq("id", user.id).maybeSingle(),
+  const [profileRes, ordersRes, cuenta] = await Promise.all([
+    db.from("profiles").select("full_name, phone, default_address, is_customer").eq("id", user.id).maybeSingle(),
     db
       .from("orders")
-      .select("id, created_at, total, items, status, paid, cuenta_corriente, payment_method, delivery_type, order_type")
+      .select("id, created_at, total, items, status, paid, es_cc, delivery_type, order_type")
       .eq("customer_id", user.id)
+      .eq("es_abono", false)
+      .neq("status", "pending_payment")
       .order("created_at", { ascending: false })
-      .limit(500),
-    db
-      .from("payments_history")
-      .select("id, amount, method, remaining_balance, created_at, notes")
-      .eq("profile_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(500),
+      .limit(100),
+    detalleCuenta(db, user.id).catch((e: Error) => {
+      console.error("[cuenta] cuenta corriente", e.message);
+      return null;
+    }),
   ]);
 
   if (profileRes.error) {
@@ -85,76 +65,38 @@ export async function GET() {
   }
   if (!profileRes.data) return NextResponse.json({ error: "No se encontró tu perfil." }, { status: 404 });
   if (!profileRes.data.is_customer) return NextResponse.json({ error: "Esta sección es solo para clientes." }, { status: 403 });
-  if (ordersRes.error || paymentsRes.error) {
-    console.error("[cuenta] consultas", ordersRes.error?.message, paymentsRes.error?.message);
+  if (ordersRes.error || !cuenta) {
+    console.error("[cuenta] consultas", ordersRes.error?.message);
     return NextResponse.json({ error: "No pudimos leer tus pedidos y movimientos." }, { status: 500 });
   }
 
-  const all = (ordersRes.data ?? []) as OrderRow[];
-  const saleOrders = all.filter((o) => !isPaymentOrder(o));
-  // Los pagos registrados por el sistema ("cc-payment") ya figuran en payments_history; solo se suman
-  // como movimiento los "ABONO CUENTA CORRIENTE" del panel, que no dejan registro en esa tabla.
-  const abonoOrders = all.filter(
-    (o) => isPaymentOrder(o) && !(o.items as any[]).some((i) => String(i?.id ?? "") === "cc-payment"),
-  );
-
-  // Deuda abierta y reparto de lo ya pagado (FIFO).
-  const openDebt = saleOrders
-    .filter((o) => isCurrentAccount(o) && o.paid !== true && !isCancelled(o))
-    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-  const sumOpen = openDebt.reduce((s, o) => s + (Number(o.total) || 0), 0);
-  const storedBalance = Math.max(0, Number(profileRes.data.balance) || 0);
-  const balance = storedBalance > 0 ? storedBalance : sumOpen; // misma regla que el panel de clientes
-  let covered = Math.max(0, sumOpen - balance);
-  const allocation = new Map<string, number>();
-  for (const o of openDebt) {
+  const enCuenta = new Map(cuenta.pedidos.map((p) => [p.id, p]));
+  const orders = (ordersRes.data ?? []).map((o) => {
     const total = Number(o.total) || 0;
-    const part = Math.min(total, covered);
-    allocation.set(o.id, part);
-    covered -= part;
-  }
-
-  const orders = saleOrders.map((o) => {
-    const total = Number(o.total) || 0;
-    let paymentStatus: PaymentStatus;
-    let paidAmount = 0;
-    if (isCancelled(o)) paymentStatus = "cancelado";
-    else if (isCurrentAccount(o) && o.paid !== true) {
-      paidAmount = allocation.get(o.id) ?? 0;
-      paymentStatus = paidAmount <= 0 ? "pendiente" : paidAmount >= total ? "pagado" : "parcial";
-    } else if (o.paid === true || ["paid", "completed"].includes(String(o.status ?? "").toLowerCase())) {
-      paymentStatus = "pagado";
-      paidAmount = total;
-    } else paymentStatus = "pendiente";
-
-    const items = Array.isArray(o.items) ? (o.items as any[]) : [];
+    const cc = enCuenta.get(o.id);
+    const paidAmount = cc ? cc.pagado : o.paid ? total : 0;
+    const paymentStatus: PaymentStatus = esCancelado(o.status)
+      ? "cancelado"
+      : cc
+        ? cc.estado_pago === "impago" ? "pendiente" : cc.estado_pago
+        : o.paid ? "pagado" : "pendiente";
     return {
-      id: o.id,
-      createdAt: o.created_at,
+      id: o.id as string,
+      createdAt: o.created_at as string,
       total,
       paymentStatus,
       paidAmount,
-      onAccount: isCurrentAccount(o),
+      onAccount: Boolean(o.es_cc),
       channel: String(o.delivery_type ?? o.order_type ?? "").toLowerCase(),
-      items: items
-        .filter((i) => i?.id !== "meta-customer")
+      items: (Array.isArray(o.items) ? (o.items as any[]) : [])
+        .filter((i) => i?.id !== "meta-customer" && !i?.is_meta)
         .map((i) => ({ name: String(i?.name ?? ""), quantity: Number(i?.quantity) || 1 })),
     };
   });
 
   const movements = [
-    ...saleOrders
-      .filter((o) => isCurrentAccount(o) && !isCancelled(o))
-      .map((o) => ({ id: `o-${o.id}`, date: o.created_at, type: "cargo" as const, amount: Number(o.total) || 0, detail: `Pedido #${o.id.slice(0, 6).toUpperCase()}` })),
-    ...(paymentsRes.data ?? []).map((p) => ({
-      id: `p-${p.id}`,
-      date: p.created_at as string,
-      type: "pago" as const,
-      amount: Number(p.amount) || 0,
-      // notes guarda la referencia técnica del pago (GN:/MP:/SIM:); al cliente se le muestra el medio.
-      detail: `Pago (${METHOD_LABEL[String(p.method)] ?? p.method})`,
-    })),
-    ...abonoOrders.map((o) => ({ id: `a-${o.id}`, date: o.created_at, type: "pago" as const, amount: Number(o.total) || 0, detail: `Pago (${o.payment_method ?? "efectivo"})` })),
+    ...cuenta.pedidos.map((p) => ({ id: `o-${p.id}`, date: p.created_at, type: "cargo" as const, amount: p.total, detail: `Pedido #${p.id.slice(0, 6).toUpperCase()}` })),
+    ...cuenta.abonos.map((a) => ({ id: `a-${a.id}`, date: a.created_at, type: "pago" as const, amount: a.total, detail: `Pago (${METHOD_LABEL[String(a.payment_method)] ?? a.payment_method ?? "efectivo"})` })),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   return NextResponse.json({
@@ -164,7 +106,7 @@ export async function GET() {
       phoneFormatted: formatPhone(profileRes.data.phone),
       address: profileRes.data.default_address ?? "",
     },
-    balance,
+    balance: cuenta.saldo,
     // El botón Pagar solo se habilita cuando Getnet tiene sus credenciales cargadas (o en modo demo fuera de producción).
     paymentsEnabled: getnetConfig().enabled || simulationEnabled(),
     orders,
@@ -203,8 +145,7 @@ export async function PATCH(request: Request) {
     const { data: taken } = await service
       .from("profiles")
       .select("id")
-      .eq("phone", patch.phone)
-      .eq("is_customer", true)
+      .eq("tel_norm", patch.phone)
       .neq("id", user.id)
       .limit(1)
       .maybeSingle();

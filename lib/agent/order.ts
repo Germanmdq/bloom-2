@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Draft, PricedLine } from "./core";
 
 /**
- * Crea el pedido del agente igual que el pedido web normal (/api/orders): fila en `orders` (estado pending,
+ * Crea el pedido del agente igual que el pedido web normal (/api/orders): fila en `orders` (estado recibido,
  * impago, pago al retirar/recibir) + comanda en `kitchen_tickets` para que aparezca en cocina.
  * Los precios son los de la base (ya calculados por el servidor en `lines`), nunca los del modelo.
  */
@@ -53,7 +53,8 @@ export async function createAgentOrder(
         table_id: null,
         items,
         total,
-        status: "pending",
+        status: "recibido",
+        origen: "web",
         paid: false,
         stock_applied: true,
         stock_deducted: true,
@@ -76,6 +77,7 @@ export async function createAgentOrder(
     .join(" | ");
   const { error: kitchenError } = await db.from("kitchen_tickets").insert([
     {
+      order_id: order.id,
       table_id: 0,
       items: lines.map((l) => ({ name: l.name, quantity: l.quantity, price: l.unitPrice, ...(l.notes ? { notes: l.notes } : {}) })),
       status: "PENDING",

@@ -46,14 +46,14 @@ async function markOrderPaid(orderId: string, payment: { id: string; amount: num
 
   const { data: orderData } = await supabase
     .from("orders")
-    .select("customer_id, debt_payment_amount, items, total, status")
+    .select("customer_id, debt_payment_amount, total, status, paid, origen")
     .eq("id", orderId)
     .maybeSingle();
   if (!orderData) {
     console.error("[payments/webhook] pedido inexistente", orderId);
     return false;
   }
-  if (String(orderData.status).toLowerCase() === "paid") return true; // reintento de MP: ya procesado
+  if (orderData.paid === true) return true; // reintento de MP: ya procesado
 
   const expected = Number(orderData.total) || 0;
   if (payment.amount + 0.01 < expected) {
@@ -61,64 +61,43 @@ async function markOrderPaid(orderId: string, payment: { id: string; amount: num
     return false;
   }
 
+  // Si el pago incluye deuda de cuenta corriente, esa parte va como abono (idempotente) y no como venta.
+  const debtAmount = Math.min(Number(orderData.debt_payment_amount ?? 0), expected);
+  const customerId = orderData.customer_id as string | null;
+  let total = expected;
+  if (debtAmount > 0 && customerId) {
+    const result = await applyDebtPayment(supabase, customerId, debtAmount, {
+      method: "MERCADO_PAGO",
+      reference: `MP:pedido:${orderId}`,
+    });
+    if (result.status === "error") {
+      console.error("[payments/webhook] deuda del pedido", result.message);
+      return false;
+    }
+    if (result.status === "applied") total = Math.round((expected - result.applied) * 100) / 100;
+    else if (result.status === "duplicate") {
+      const { data: abono } = await supabase.from("orders").select("total").eq("ref_pago", `MP:pedido:${orderId}`).maybeSingle();
+      total = Math.round((expected - (Number(abono?.total) || 0)) * 100) / 100;
+    }
+  }
+
+  // Pedido web: recién ahora le llega al local. Cobro del POS: ya se entregó.
+  const pendiente = orderData.status === "pending_payment";
   const { error } = await supabase
     .from("orders")
     .update({
-      status: "paid",
+      paid: true,
+      total,
+      ...(pendiente ? { status: orderData.origen === "web" ? "recibido" : "entregado" } : {}),
       payment_method: "MERCADO_PAGO",
       payment_notes: `Pagado vía Mercado Pago (pago ${payment.id})`,
     })
-    .eq("id", orderId);
+    .eq("id", orderId)
+    .eq("paid", false);
 
   if (error) {
     console.error("[payments/webhook] update", error);
     return false;
-  }
-
-  // --- LÓGICA DE DESCUENTO DE STOCK ---
-  try {
-    const items = Array.isArray(orderData?.items) ? orderData.items : [];
-    for (const item of items as any[]) {
-      const productName = item.name;
-      const quantity = Number(item.quantity || 1);
-
-      const { data: prod } = await supabase
-        .from("products")
-        .select("raw_product_id")
-        .eq("name", productName)
-        .maybeSingle();
-
-      if (prod?.raw_product_id) {
-        const { data: rawProd } = await supabase
-          .from("raw_products")
-          .select("current_stock")
-          .eq("id", prod.raw_product_id)
-          .single();
-
-        if (rawProd) {
-          const newStock = Number(rawProd.current_stock ?? 0) - quantity;
-          await supabase
-            .from("raw_products")
-            .update({ current_stock: newStock })
-            .eq("id", prod.raw_product_id);
-        }
-      }
-    }
-  } catch (err) {
-    console.error("[Webhook] Error al descontar stock:", err);
-  }
-
-  // La parte del pedido que paga deuda de cuenta corriente queda como movimiento del cliente.
-  // (La caja ya cuenta el total completo en este mismo pedido, por eso sin asiento adicional.)
-  const debtAmount = Number(orderData?.debt_payment_amount ?? 0);
-  const customerId = orderData?.customer_id as string | null;
-  if (debtAmount > 0 && customerId) {
-    const result = await applyDebtPayment(supabase, customerId, debtAmount, {
-      method: "MERCADO_PAGO",
-      reference: `MP:${payment.id}:pedido`,
-      cashEntry: false,
-    });
-    if (result.status === "error") console.error("[payments/webhook] deuda del pedido", result.message);
   }
 
   await supabase.rpc("release_table_for_paid_order", { p_order_id: orderId }).then(({ data, error: rpcErr }) => {

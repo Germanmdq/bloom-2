@@ -36,11 +36,66 @@
   --color-bloom-50-legacy: var(--color-bloom-50);
   --color-bloom-600-primary: var(--color-bloom-600);
 
-  /* Estados */
-  --color-success: #10b981;
-  --color-warning: #a89868;
-  --color-danger: #ef4444;
-  --color-info: #3b82f6;
+  /* ── Sistema de diseño Bloom ─────────────────────────────────────────────
+     Estos son los nombres que usan las pantallas. Componentes: components/ui. */
+  --color-page: #f7f3e9;            /* fondo */
+  --color-surface: #fffdf8;         /* tarjetas, barras, hojas */
+  --color-sunken: #efe9da;          /* zonas hundidas, botones suaves */
+  --color-line: #ddd4bd;            /* bordes */
+  --color-line-strong: #8b8264;     /* borde de campos (3:1) */
+  --color-ink: #1c2b24;             /* texto */
+  --color-ink-soft: #555543;        /* texto secundario (AA) */
+  --color-brand: #1a3028;           /* verde inglés: acción principal */
+  --color-brand-hover: #2d4a3e;
+  --color-brand-soft: #e3ece5;
+  --color-cream: #f5e8ca;           /* texto sobre verde */
+  --color-gold: #c9a84c;            /* acento de marca */
+  --color-gold-ink: #745713;        /* dorado legible como texto */
+  --color-gold-soft: #f6ecd0;
+
+  /* Estados, con un solo significado en todo el sitio:
+     bad = impago o problema · warn = parcial o en curso · ok = pagado o listo */
+  --color-ok: #1b6b43;
+  --color-ok-soft: #dff0e4;
+  --color-warn: #7a4e00;
+  --color-warn-soft: #fdeebf;
+  --color-bad: #ab2318;
+  --color-bad-soft: #fbe3df;
+
+  /* Grises de Tailwind → neutros cálidos de la marca */
+  --color-gray-50: #f9f6ee;   --color-neutral-50: #f9f6ee;   --color-slate-50: #f9f6ee;
+  --color-gray-100: #efe9da;  --color-neutral-100: #efe9da;  --color-slate-100: #efe9da;
+  --color-gray-200: #ddd4bd;  --color-neutral-200: #ddd4bd;  --color-slate-200: #ddd4bd;
+  --color-gray-300: #a89f83;  --color-neutral-300: #a89f83;  --color-slate-300: #a89f83;
+  --color-gray-400: #6f6b53;  --color-neutral-400: #6f6b53;  --color-slate-400: #6f6b53;
+  --color-gray-500: #5f5d4a;  --color-neutral-500: #5f5d4a;  --color-slate-500: #5f5d4a;
+  --color-gray-600: #555543;  --color-neutral-600: #555543;  --color-slate-600: #555543;
+  --color-gray-700: #3f4638;  --color-neutral-700: #3f4638;  --color-slate-700: #3f4638;
+  --color-gray-800: #2a3a31;  --color-neutral-800: #2a3a31;  --color-slate-800: #2a3a31;
+  --color-gray-900: #1c2b24;  --color-neutral-900: #1c2b24;  --color-slate-900: #1c2b24;
+  --color-gray-950: #1c2b24;  --color-neutral-950: #1c2b24;  --color-slate-950: #1c2b24;
+
+  /* Letra: nada por debajo de 14px */
+  --text-xs: 0.875rem;   --text-xs--line-height: 1.25rem;
+  --text-sm: 1rem;       --text-sm--line-height: 1.4rem;
+  --text-base: 1.0625rem; --text-base--line-height: 1.5rem;
+  --font-weight-extrabold: 700;
+  --font-weight-black: 700;
+
+  /* Bordes y sombras */
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
+  --radius-control: 0.875rem;
+  --radius-card: 1.25rem;
+  --radius-sheet: 1.75rem;
+  --shadow-sm: 0 1px 2px rgb(26 48 40 / 0.06);
+  --shadow-md: 0 2px 8px rgb(26 48 40 / 0.08);
+  --shadow-lg: 0 6px 18px rgb(26 48 40 / 0.1);
+  --shadow-xl: 0 10px 28px rgb(26 48 40 / 0.14);
+  --shadow-2xl: 0 16px 44px rgb(26 48 40 / 0.2);
 
   /* Apple-inspired neutrals (ink scale) */
   --color-ink-0:   #ffffff;
@@ -71,8 +126,9 @@
   --color-crema: #f2f0e6;
   --color-gris: #7a736e;
 
-  /* Loaded once in app/layout.tsx (next/font Inter → --font-inter on <html>) */
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  /* Figtree (texto) y Bricolage Grotesque (títulos): se cargan en app/layout.tsx */
+  --font-display: var(--font-bricolage), var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
 
   @keyframes fadeIn {
     from {
@@ -85,144 +141,31 @@
       transform: translateY(0);
     }
   }
-
-  /* Registro / Club Bloom landing */
-  @keyframes registro-field-up {
-    from {
-      opacity: 0;
-      transform: translateY(18px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes registro-cta-pulse {
-    0%,
-    100% {
-      box-shadow:
-        0 0 0 0 rgba(45, 74, 62, 0.45),
-        0 10px 40px -10px rgba(0, 0, 0, 0.35);
-    }
-
-    50% {
-      box-shadow:
-        0 0 0 14px rgba(45, 74, 62, 0),
-        0 14px 48px -10px rgba(0, 0, 0, 0.4);
-    }
-  }
-
-  @keyframes registro-cup-pop {
-    from {
-      opacity: 0;
-      transform: scale(0.5);
-    }
-
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  @keyframes registro-cup-glow {
-    0%,
-    100% {
-      filter: drop-shadow(0 0 4px rgba(201, 168, 76, 0.85));
-    }
-
-    50% {
-      filter: drop-shadow(0 0 14px rgba(255, 230, 180, 0.95));
-    }
-  }
-
-  @keyframes registro-bar-fill {
-    from {
-      transform: scaleX(0);
-    }
-
-    to {
-      transform: scaleX(1);
-    }
-  }
-
-  @keyframes registro-step-out-left {
-    from {
-      opacity: 1;
-      transform: translateX(0);
-    }
-
-    to {
-      opacity: 0;
-      transform: translateX(-24px);
-    }
-  }
-
-  @keyframes registro-step-in-right {
-    from {
-      opacity: 0;
-      transform: translateX(28px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
-
-  @keyframes registro-coffee-bounce {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-
-    50% {
-      transform: translateY(-14px);
-    }
-  }
-}
-
-.registro-field-anim {
-  animation: registro-field-up 0.58s cubic-bezier(0.21, 0.47, 0.32, 0.98) both;
-}
-
-.registro-cta-pulse {
-  animation: registro-cta-pulse 2.5s ease-in-out infinite;
-}
-
-.registro-cup {
-  animation: registro-cup-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-.registro-cup--final {
-  animation:
-    registro-cup-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both,
-    registro-cup-glow 2.2s ease-in-out infinite 0.45s;
-}
-
-.registro-bar-fill {
-  transform-origin: left;
-  animation: registro-bar-fill 1.05s cubic-bezier(0.21, 0.47, 0.32, 0.98) 0.35s both;
-}
-
-.registro-step-panel-out {
-  animation: registro-step-out-left 0.3s ease-in forwards;
-}
-
-.registro-step-panel-in {
-  animation: registro-step-in-right 0.3s cubic-bezier(0.21, 0.47, 0.32, 0.98) both;
-}
-
-.registro-celebrate-coffee {
-  animation: registro-coffee-bounce 0.85s ease-in-out infinite;
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: var(--color-bloom-page);
-  color: var(--color-piedra);
+  background-color: var(--color-page);
+  color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+  h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
+  button, input, select, textarea { font: inherit; }
+  button:not(:disabled), [role="button"] { cursor: pointer; }
+  /* iPhone agranda la pantalla si el campo tiene letra menor a 16px */
+  input, select, textarea { font-size: max(16px, 1em); }
+  :focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Custom Scrollbar for clean look */
@@ -246,14 +189,6 @@ body {
   ::-webkit-scrollbar-thumb:hover {
     background: var(--color-chocolate);
   }
-}
-
-/* Utility Class for Glass Effect */
-.glass {
-  background-color: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
 }
 
 /* PWA Standalone & Mobile Touch Optimizations */

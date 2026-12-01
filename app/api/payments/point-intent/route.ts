@@ -241,7 +241,8 @@ export async function GET(request: NextRequest) {
         await svc
           .from("orders")
           .update({
-            status: "paid",
+            status: "entregado",
+            paid: true,
             payment_method: "MERCADO_PAGO",
             payment_notes: "Mercado Pago Point Smart (N950)",
           })

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bloom-pwa-v3';
+const CACHE_NAME = 'bloom-pwa-v5';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
@@ -47,6 +47,9 @@ self.addEventListener('fetch', (event) => {
   if (
     request.method !== 'GET' ||
     url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/dashboard') ||
+    url.pathname.startsWith('/cuenta') ||
+    url.pathname.startsWith('/mi-pedido') ||
     url.hostname.includes('supabase.co') ||
     url.hostname.includes('mercadopago.com') ||
     url.protocol === 'ws:' ||
@@ -125,5 +128,35 @@ self.addEventListener('fetch', (event) => {
       .catch(() => {
         return caches.match(request);
       })
+  );
+});
+
+
+// Avisos del pedido
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch {}
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Bloom', {
+      body: data.body || 'Hay novedades de tu pedido',
+      icon: '/icons/icon-192x192.png',
+      badge: '/icons/icon-192x192.png',
+      tag: data.tag || 'bloom-pedido',
+      renotify: true,
+      vibrate: [200, 100, 200],
+      data: { url: data.url || '/mi-pedido' }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || '/mi-pedido', self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      const abierta = clients.find((c) => new URL(c.url).pathname === target.pathname);
+      return abierta ? abierta.focus() : self.clients.openWindow(target.href);
+    })
   );
 });

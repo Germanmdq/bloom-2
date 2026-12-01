@@ -11,7 +11,9 @@ function normTableId(v: unknown): number | null {
 function isWebChannelOrder(o: {
   table_id?: unknown;
   order_type?: string | null;
+  origen?: string | null;
 }): boolean {
+  if (o.origen === "web") return true;
   const ot = String(o.order_type ?? "").trim().toLowerCase();
   if (ot === "web") return true;
   const tid = normTableId(o.table_id);
@@ -35,7 +37,7 @@ function isRetiroChannel(o: {
   delivery_info?: string | null;
 }): boolean {
   const dt = String(o.delivery_type ?? "").trim().toLowerCase();
-  if (dt === "local" || dt === "retiro") return true;
+  if (["local", "retiro", "takeaway"].includes(dt)) return true;
   const info = String(o.delivery_info ?? "").toLowerCase();
   if (info.includes("retiro en local")) return true;
   return false;
@@ -51,6 +53,7 @@ export function orderMatchesWebVirtualTable(
     delivery_type?: string | null;
     order_type?: string | null;
     delivery_info?: string | null;
+    origen?: string | null;
   },
   virtualTableId: number
 ): boolean {

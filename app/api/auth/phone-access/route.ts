@@ -4,7 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 import { supabaseSessionCookieOptions } from "@/lib/supabase/cookie-options";
-import { normalizePhone, phoneVariants, PHONE_ERROR } from "@/lib/phone";
+import { normalizePhone, PHONE_ERROR } from "@/lib/phone";
 
 export const dynamic = "force-dynamic";
 
@@ -96,30 +96,30 @@ export async function POST(request: NextRequest) {
   const service = createServiceRoleClient();
 
   // El personal se detecta acá pero se le pide contraseña; solo los clientes abren sesión sin ella.
-  // Reconoce también teléfonos guardados en formatos viejos (0, 54, 549, 15, con espacios).
+  // tel_norm es el teléfono normalizado por la base: reconoce los formatos viejos (0, 54, 549, 15, espacios).
   const { data: matches, error: lookupError } = await service
     .from("profiles")
     .select("id, full_name, role, is_customer")
-    .in("phone", phoneVariants(phone))
+    .eq("tel_norm", phone)
     .limit(5);
   if (lookupError) {
     console.error("[phone-access] lookup", lookupError.message);
     return NextResponse.json({ error: "No pudimos verificar el número. Intentá de nuevo." }, { status: 500 });
   }
+  // Personal (administrador, encargado, mozo, cocina): nunca entra sin contraseña. Se mira is_customer porque
+  // los clientes también tienen un rol guardado (WAITER es el valor por defecto de la base).
+  if (matches?.some((m) => m.is_customer !== true && STAFF_ROLES.includes(m.role ?? ""))) {
+    return NextResponse.json({ status: "needs_password" });
+  }
   // Un mismo teléfono en dos cuentas: nunca se elige una "al azar" (podría ser la cuenta de otra persona).
   if ((matches?.length ?? 0) > 1) {
-    console.error("[phone-access] teléfono duplicado en profiles", phone, matches?.map((m) => m.id));
+    console.error("[phone-access] teléfono repetido en fichas", matches?.map((m) => m.id));
     return NextResponse.json(
-      { error: "Este teléfono figura en más de una cuenta. Pedí ayuda en el local para unificarlas." },
+      { error: "Este teléfono figura en más de una cuenta. Comunicate con el local para que te ayuden a entrar." },
       { status: 409 },
     );
   }
   const profile = matches?.[0] ?? null;
-
-  // Personal (administrador, encargado, mozo, cocina): nunca entra sin contraseña.
-  if (profile && STAFF_ROLES.includes(profile.role ?? "")) {
-    return NextResponse.json({ status: "needs_password" });
-  }
 
   if (profile) {
     const response = NextResponse.json({ status: "ok", name: profile.full_name?.trim() || "", created: false });

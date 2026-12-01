@@ -1,5 +1,6 @@
 'use client';
 
+import { buttonVariants } from "@/components/ui/button";
 import React, { useState } from 'react';
 import { useWhatsAppPedidos } from '@/lib/hooks/useWhatsAppPedidos';
 import { WhatsAppOrder, WhatsAppOrderStatus } from '@/lib/store/whatsappStore';
@@ -36,12 +37,12 @@ export default function WhatsAppPOSPage() {
 
     const getStatusColor = (status: WhatsAppOrderStatus) => {
         switch (status) {
-            case 'pendiente': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-            case 'confirmado': return 'bg-blue-100 text-blue-800 border-blue-200';
-            case 'preparando': return 'bg-purple-100 text-purple-800 border-purple-200';
-            case 'listo': return 'bg-green-100 text-green-800 border-green-200';
-            case 'entregado': return 'bg-gray-100 text-gray-800 border-gray-200';
-            case 'cancelado': return 'bg-red-100 text-red-800 border-red-200';
+            case 'pendiente': return 'bg-warn-soft text-warn border-warn/40';
+            case 'confirmado': return 'bg-warn-soft text-warn border-warn/40';
+            case 'preparando': return 'bg-warn-soft text-warn border-warn/40';
+            case 'listo': return 'bg-ok-soft text-ok border-ok/40';
+            case 'entregado': return 'bg-ok-soft text-ok border-ok/40';
+            case 'cancelado': return 'bg-bad-soft text-bad border-bad/40';
             default: return 'bg-gray-50';
         }
     };
@@ -51,8 +52,8 @@ export default function WhatsAppPOSPage() {
             {/* Header */}
             <header className="flex justify-between items-center mb-8">
                 <div>
-                    <h1 className="text-3xl font-bold flex items-center gap-3 text-gray-900">
-                        <IconMessageCircle className="w-8 h-8 text-green-500" />
+                    <h1 className="text-2xl font-bold md:text-3xl">
+                        <IconMessageCircle className="w-8 h-8 text-ok" />
                         Pedidos WhatsApp
                     </h1>
                     <p className="text-gray-500 mt-1">Gestiona los pedidos entrantes en tiempo real</p>
@@ -88,7 +89,7 @@ export default function WhatsAppPOSPage() {
 
             {isLoading && (
                 <div className="flex justify-center items-center h-64">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500"></div>
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-ok/40"></div>
                 </div>
             )}
 
@@ -129,7 +130,7 @@ function OrderCard({
                 <div>
                     <div className="flex items-center gap-2">
                         <span className="font-bold text-lg">#{pedido.id}</span>
-                        <span className="text-sm opacity-80 uppercase font-medium tracking-wide border border-current px-2 py-0.5 rounded-full text-[10px]">
+                        <span className="text-sm opacity-80 font-medium border border-current px-2 py-0.5 rounded-full text-xs">
                             {pedido.estado}
                         </span>
                     </div>
@@ -163,7 +164,7 @@ function OrderCard({
                                     <span className="font-bold bg-gray-100 px-2 rounded-md h-fit text-gray-700">{item.cantidad}x</span>
                                     <div>
                                         <p className="text-gray-900 font-medium leading-tight">{item.nombre}</p>
-                                        {item.notas && <p className="text-gray-500 text-xs mt-0.5 italic">{item.notas}</p>}
+                                        {item.notas && <p className="text-gray-500 text-xs mt-0.5">{item.notas}</p>}
                                     </div>
                                 </div>
                             </div>
@@ -172,7 +173,7 @@ function OrderCard({
                         {pedido.items_parseados.tipo_entrega && (
                             <div className="mt-4 pt-3 border-t border-dashed flex gap-2 items-center text-sm text-gray-600">
                                 {pedido.items_parseados.tipo_entrega === 'delivery' ? (
-                                    <IconTruck className="w-4 h-4 text-blue-500" />
+                                    <IconTruck className="w-4 h-4 text-brand" />
                                 ) : (
                                     <IconShoppingBag className="w-4 h-4 text-bloom-600" />
                                 )}
@@ -187,13 +188,13 @@ function OrderCard({
                         )}
                     </div>
                 ) : (
-                    <div className="bg-gray-50 p-3 rounded-lg text-sm text-gray-600 italic">
+                    <div className="bg-gray-50 p-3 rounded-lg text-sm text-gray-600">
                         {`\u201C${pedido.mensaje}\u201D`}
                     </div>
                 )}
 
                 {pedido.notas && (
-                    <div className="mt-3 bg-yellow-50 text-yellow-800 text-xs p-2 rounded border border-yellow-100 flex gap-2 items-start">
+                    <div className="mt-3 bg-warn-soft text-warn text-xs p-2 rounded border border-warn/40 flex gap-2 items-start">
                         <IconAlertCircle className="w-3 h-3 mt-0.5 shrink-0" />
                         {pedido.notas}
                     </div>
@@ -205,7 +206,7 @@ function OrderCard({
                 {pedido.estado !== 'cancelado' && pedido.estado !== 'entregado' && (
                     <button
                         onClick={onNext}
-                        className="flex-1 bg-black hover:bg-gray-800 text-white py-2 px-3 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
+                        className={buttonVariants({ size: "sm", className: "flex-1" })}
                     >
                         {nextStatus === 'confirmado' && 'Confirmar'}
                         {nextStatus === 'preparando' && 'A Cocina'}
@@ -218,7 +219,7 @@ function OrderCard({
                     <button
                         onClick={onCancel}
                         title="Cancelar"
-                        className="bg-white border border-gray-200 hover:bg-red-50 hover:border-red-200 hover:text-red-500 text-gray-500 p-2 rounded-lg transition-colors"
+                        className={buttonVariants({ variant: "soft", size: "sm" })}
                     >
                         <IconCircleX className="w-5 h-5" />
                     </button>
@@ -236,7 +237,7 @@ function FilterButton({ current, target, label, setFilter }: any) {
             className={clsx(
                 "px-4 py-2 rounded-full text-sm font-medium transition-all",
                 isActive
-                    ? "bg-black text-white shadow-md"
+                    ? "bg-brand text-white shadow-md"
                     : "bg-white text-gray-600 hover:bg-gray-100"
             )}
         >
