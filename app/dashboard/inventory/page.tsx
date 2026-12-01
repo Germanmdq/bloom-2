@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui/feedback";
 import { buttonVariants } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
@@ -257,18 +258,16 @@ export default function InventoryPage() {
 
     if (stockLoading || expensesLoading || suppliersLoading) {
         return (
-            <div className="h-full flex items-center justify-center">
-                <IconLoader2 className="animate-spin text-gray-200" size={64} />
-            </div>
+            <Loading />
         );
     }
 
     return (
-        <div className="p-4 md:p-8 max-w-7xl mx-auto pb-40">
+        <div className="pb-6">
             {/* HEADER & QUICK ACTIONS */}
-            <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 mb-12">
+            <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 mb-5">
                 <div>
-                    <h1 className="text-4xl font-black text-gray-900 mb-1">OPERACIONES</h1>
+                    <h1 className="text-2xl font-bold md:text-3xl">Operaciones</h1>
                     <p className="text-gray-400 font-bold text-xs">Gestión Integral Bloom</p>
                 </div>
                 
@@ -280,7 +279,7 @@ export default function InventoryPage() {
             </header>
 
             {/* MAIN NAVIGATION TABS */}
-            <div className="flex bg-gray-50/80 p-1.5 rounded-card border border-gray-100 shadow-inner mb-12 overflow-x-auto no-scrollbar">
+            <div className="flex bg-gray-50/80 p-1.5 rounded-card border border-gray-100 mb-5 overflow-x-auto no-scrollbar">
                 {(['stock', 'expenses', 'suppliers'] as Tab[]).map((tab) => (
                     <button key={tab} onClick={() => setActiveTab(tab)} className={`flex-1 min-w-[100px] py-4 rounded-card font-black text-xs transition-all ${activeTab === tab ? 'bg-white text-ink shadow-md border border-gray-100' : 'text-gray-400 hover:text-gray-600' }`}> {tab === 'stock' ? 'Insumos' : tab === 'expenses' ? 'Gastos' : 'Proveedores'} </button>
                 ))}
@@ -300,7 +299,7 @@ export default function InventoryPage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {filteredStock.map((item: any) => {
                                 const isLow = item.current_stock <= item.min_stock;
-                                return ( <div key={item.id} className={`p-8 rounded-card border-2 ${isLow ? 'border-bad/40 bg-bad-soft' : 'border-transparent bg-white'} shadow-sm hover:shadow-xl transition-all group`}> <div className="flex justify-between items-start mb-6"> <div className="w-14 h-14 rounded-2xl bg-gray-50 flex items-center justify-center text-gray-400 group-hover:scale-110 transition-transform"> <IconPackage size={28} /> </div> {isLow && ( <div className="px-3 py-1 rounded-full bg-bad-soft text-bad text-xs font-black flex items-center gap-1 animate-pulse"> <IconAlertTriangle size={12} /> Bajo Stock </div> )} </div> <h3 className="text-xl font-black text-gray-900 mb-2">{item.name}</h3> <div className="flex items-baseline gap-1"> <span className={`text-5xl font-black ${isLow ? 'text-bad' : 'text-gray-900'}`}> {Number(item.current_stock || 0).toLocaleString('es-AR')} </span> <span className="text-sm font-bold text-gray-400"> {item.unit} </span> </div> {item.total_vendidos > 0 && ( <div className="mt-4 flex items-center gap-2 text-warn"> <IconFlame size={14} /> <span className="text-xs font-black">{item.total_vendidos} Vendidos Históricos</span> </div> )} <div className="mt-6 pt-6 border-t border-gray-100 flex justify-between text-xs font-bold text-gray-400 font-mono"> <span>MIN: {item.min_stock}</span> <span className="opacity-50">{item.id.slice(0, 8)}</span> </div> </div> );
+                                return ( <div key={item.id} className={`p-5 rounded-card border-2 ${isLow ? 'border-bad/40 bg-bad-soft' : 'border-transparent bg-white'} shadow-sm hover:shadow-xl transition-all group`}> <div className="flex justify-between items-start mb-6"> <div className="w-14 h-14 rounded-2xl bg-gray-50 flex items-center justify-center text-gray-400 group-hover:scale-110 transition-transform"> <IconPackage size={28} /> </div> {isLow && ( <div className="px-3 py-1 rounded-full bg-bad-soft text-bad text-xs font-black flex items-center gap-1"> <IconAlertTriangle size={12} /> Bajo Stock </div> )} </div> <h3 className="text-xl font-black text-gray-900 mb-2">{item.name}</h3> <div className="flex items-baseline gap-1"> <span className={`text-5xl font-black ${isLow ? 'text-bad' : 'text-gray-900'}`}> {Number(item.current_stock || 0).toLocaleString('es-AR')} </span> <span className="text-sm font-bold text-gray-400"> {item.unit} </span> </div> {item.total_vendidos > 0 && ( <div className="mt-4 flex items-center gap-2 text-warn"> <IconFlame size={14} /> <span className="text-xs font-black">{item.total_vendidos} Vendidos Históricos</span> </div> )} <div className="mt-6 pt-6 border-t border-gray-100 flex justify-between text-xs font-bold text-gray-400 font-mono"> <span>MIN: {item.min_stock}</span> <span className="opacity-50">{item.id.slice(0, 8)}</span> </div> </div> );
                             })}
                         </div>
                     </motion.div>
@@ -308,7 +307,7 @@ export default function InventoryPage() {
 
                 {activeTab === 'expenses' && (
                     <motion.div key="expenses" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-                        <div className="flex items-center justify-between mb-10 gap-6">
+                        <div className="flex items-center justify-between mb-5 gap-6">
                             <div className="flex flex-wrap items-center gap-6">
                                 <div className="bg-white px-8 py-5 rounded-card shadow-sm border border-gray-100 flex items-center gap-4"> <IconTrendingDown className="text-bad" size={24} /> <div> <p className="text-xs font-black text-gray-400 leading-none mb-1">Total Gastos</p> <p className="text-2xl font-black text-gray-900">${totalExpenses.toLocaleString('es-AR')}</p> </div> </div>
                                 <div className="relative w-64"> <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={18} /> <input id="expense-search" type="text" value={expenseSearch} onChange={(e) => setExpenseSearch(e.target.value)} placeholder="Filtrar gastos (F1)..." className={cn(controlClass, "min-h-12 text-base pl-11")} /> </div>
@@ -324,7 +323,7 @@ export default function InventoryPage() {
                     <motion.div key="suppliers" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
                          <div className="flex items-center justify-between mb-8"> <div className="relative flex-1 max-w-md"> <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={20} /> <input id="supplier-search" type="text" value={supplierSearch} onChange={(e) => setSupplierSearch(e.target.value)} placeholder="Buscar proveedores (F1)..." className={cn(controlClass, "min-h-12 text-base pr-11 pl-12")} /> </div> </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                            {filteredSuppliers.map((supplier: any) => ( <div key={supplier.id} className="bg-white p-8 rounded-card border border-transparent hover:border-gray-100 shadow-sm hover:shadow-xl transition-all group"> <div className="flex justify-between items-start mb-6"> <div className="w-14 h-14 rounded-2xl bg-ok-soft text-ok flex items-center justify-center group-hover:scale-110 transition-transform"> <IconUsers size={28} /> </div> <button onClick={() => { setEditingSupplier(supplier); setSupplierForm({ name: supplier.name, phone: supplier.phone || "", provided_items: supplier.category ? supplier.category.split(", ") : [] }); setShowSupplierModal(true); }} className="w-9 h-9 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-gray-100 hover:text-ink transition-all"> <IconEdit size={16} /> </button> </div> <h3 className="text-xl font-black text-gray-900 mb-1">{supplier.name}</h3> <div className="space-y-3 mt-4 text-xs font-bold text-gray-500"> {supplier.phone && ( <div className="flex items-center gap-3"> <IconPhone size={14} className="text-ok" /> {supplier.phone} </div> )} {supplier.category && ( <div className="flex flex-wrap gap-1 items-center"> <IconTag size={14} className="text-gray-300" /> {supplier.category.split(", ").map((t: string) => <span key={t} className="bg-gray-50 px-2 py-0.5 rounded text-xs">{t}</span>)} </div> )} </div> </div> ))}
+                            {filteredSuppliers.map((supplier: any) => ( <div key={supplier.id} className="bg-white p-5 rounded-card border border-transparent hover:border-gray-100 shadow-sm hover:shadow-xl transition-all group"> <div className="flex justify-between items-start mb-6"> <div className="w-14 h-14 rounded-2xl bg-ok-soft text-ok flex items-center justify-center group-hover:scale-110 transition-transform"> <IconUsers size={28} /> </div> <button onClick={() => { setEditingSupplier(supplier); setSupplierForm({ name: supplier.name, phone: supplier.phone || "", provided_items: supplier.category ? supplier.category.split(", ") : [] }); setShowSupplierModal(true); }} className="w-9 h-9 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-gray-100 hover:text-ink transition-all"> <IconEdit size={16} /> </button> </div> <h3 className="text-xl font-black text-gray-900 mb-1">{supplier.name}</h3> <div className="space-y-3 mt-4 text-xs font-bold text-gray-500"> {supplier.phone && ( <div className="flex items-center gap-3"> <IconPhone size={14} className="text-ok" /> {supplier.phone} </div> )} {supplier.category && ( <div className="flex flex-wrap gap-1 items-center"> <IconTag size={14} className="text-gray-300" /> {supplier.category.split(", ").map((t: string) => <span key={t} className="bg-gray-50 px-2 py-0.5 rounded text-xs">{t}</span>)} </div> )} </div> </div> ))}
                         </div>
                     </motion.div>
                 )}
@@ -334,7 +333,7 @@ export default function InventoryPage() {
             {showStockModal && ( 
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-6"> 
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/40" onClick={() => setShowStockModal(false)} /> 
-                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white/95 p-10 rounded-card shadow-2xl w-full max-w-4xl border border-white/50 overflow-visible max-h-[90vh] overflow-y-auto"> 
+                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white/95 p-5 rounded-card shadow-2xl w-full max-w-4xl border border-white/50 overflow-visible max-h-[90vh] overflow-y-auto"> 
                         <h2 className="text-3xl font-black mb-1 capitalize">Registro de {stockForm.type === 'purchase' ? 'Compra' : 'Movimiento'}</h2> 
                         <p className="text-sm font-bold text-gray-400 mb-8 font-mono">Carga Masiva de Insumos</p> 
                         
@@ -413,7 +412,7 @@ export default function InventoryPage() {
 
                             <div className="flex gap-4 pt-6"> 
                                 <button type="button" onClick={() => setShowStockModal(false)} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cerrar</button> 
-                                <button type="submit" className={`flex-[2] h-16 rounded-2xl font-black text-white transition-all shadow-xl shadow-black/10 hover:scale-105 active:scale-95 ${stockForm.type === 'waste' ? 'bg-bad' : 'bg-brand'}`}> 
+                                <button type="submit" className={`flex-[2] h-16 rounded-2xl font-black text-white transition-all shadow-xl shadow-black/10 ${stockForm.type === 'waste' ? 'bg-bad' : 'bg-brand'}`}> 
                                     Confirmar Carga ({stockForm.items.filter(i => i.productId).length} ítems)
                                 </button> 
                             </div> 
@@ -425,7 +424,7 @@ export default function InventoryPage() {
             {showExpenseModal && ( 
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-6"> 
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/40" onClick={() => setShowExpenseModal(false)} /> 
-                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white/95 p-10 rounded-card shadow-2xl w-full max-w-xl border border-white/50"> 
+                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white/95 p-5 rounded-card shadow-2xl w-full max-w-xl border border-white/50"> 
                         <h2 className="text-3xl font-black mb-1 capitalize">Registrar Gasto</h2> 
                         <p className="text-sm font-bold text-gray-400 mb-8 font-mono">Salida de Caja</p> 
                         <form onSubmit={handleExpenseSubmit} className="space-y-6"> 
@@ -472,7 +471,7 @@ export default function InventoryPage() {
             {showSupplierModal && ( 
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-6"> 
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/40" onClick={() => {setShowSupplierModal(false); setEditingSupplier(null);}} /> 
-                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white/95 p-10 rounded-card shadow-2xl w-full max-w-md border border-white/50"> 
+                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white/95 p-5 rounded-card shadow-2xl w-full max-w-md border border-white/50"> 
                         <h2 className="text-3xl font-black mb-1">{editingSupplier ? 'Editar' : 'Nuevo'} Proveedor</h2> 
                         <form onSubmit={handleSupplierSubmit} className="space-y-6 mt-8"> 
                             <div> 

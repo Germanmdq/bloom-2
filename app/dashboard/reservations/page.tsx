@@ -54,7 +54,7 @@ export default function ReservationsPage() {
         <div className="min-h-full pb-24">
             <div className="flex items-center justify-between mb-6">
                 <div>
-                    <h2 className="text-3xl font-bold text-gray-900">Reservas</h2>
+                    <h2 className="text-2xl font-bold md:text-3xl">Reservas</h2>
                     {pending > 0 && (
                         <p className="text-sm text-warn font-bold mt-0.5">{pending} pendiente{pending > 1 ? "s" : ""} de confirmar</p>
                     )}
@@ -112,7 +112,7 @@ export default function ReservationsPage() {
                                 </div>
 
                                 {r.notes && (
-                                    <p className="text-xs text-gray-400 bg-gray-50 px-3 py-2 rounded-xl italic">
+                                    <p className="text-xs text-gray-400 bg-gray-50 px-3 py-2 rounded-xl">
                                         {`\u201C${r.notes}\u201D`}
                                     </p>
                                 )}

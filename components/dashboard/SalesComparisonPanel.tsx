@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui/feedback";
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
@@ -135,7 +136,7 @@ export function SalesComparisonPanel({ comparisonType, onClose }: SalesCompariso
                     animate={{ scale: 1, opacity: 1, y: 0 }}
                     exit={{ scale: 0.92, opacity: 0, y: 24 }}
                     transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-                    className="bg-white rounded-card p-10 w-full max-w-md shadow-2xl relative"
+                    className="bg-white rounded-card p-5 w-full max-w-md shadow-2xl relative"
                     onClick={(e) => e.stopPropagation()}
                 >
                     {/* Close */}
@@ -160,9 +161,7 @@ export function SalesComparisonPanel({ comparisonType, onClose }: SalesCompariso
                     </div>
 
                     {loading ? (
-                        <div className="flex items-center justify-center py-16">
-                            <IconLoader2 className="animate-spin text-gray-300" size={48} />
-                        </div>
+                        <Loading />
                     ) : (
                         <>
                             {/* Today vs Comparison */}

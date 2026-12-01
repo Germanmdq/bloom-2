@@ -1,5 +1,7 @@
 "use client";
 
+import { Loading } from "@/components/ui/feedback";
+import { PageHeader } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
@@ -338,21 +340,18 @@ export default function ReportsPage() {
     }, []);
 
     return (
-        <div className="p-0 sm:p-6 md:p-10 max-w-[1600px] mx-auto pb-40">
-            <h1 className="mb-4 text-2xl font-black text-neutral-950">Informes</h1>
+        <div className="pb-6">
+            <PageHeader title="Informes" />
             <div className="mb-6"><ResumenNegocio periodo={timeframe} onPeriodo={setTimeframe} /></div>
 
             {loading ? (
-                <div className="flex flex-col items-center justify-center py-40 gap-4">
-                    <IconLoader2 className="animate-spin text-gray-200" size={64} />
-                    <p className="text-gray-400 font-bold text-xs">Sincronizando datos...</p>
-                </div>
+                <Loading />
             ) : (
-                <div className="space-y-6 md:space-y-12">
+                <div className="space-y-6 md:space-y-5">
                     {/* La caja es del día: con otro período la diferencia no tiene sentido */}
                     {timeframe === 'hoy' && <>
                     {/* APERTURA DE CAJA */}
-                    <div className="bg-white rounded-card md:rounded-card p-5 md:p-8 shadow-sm border border-gray-100">
+                    <div className="bg-white rounded-card p-5 md:p-6 shadow-sm border border-gray-100">
                         <div className="flex items-center justify-between mb-6">
                             <div>
                                 <h3 className="text-lg font-black text-gray-900">Apertura de Caja</h3>
@@ -364,9 +363,9 @@ export default function ReportsPage() {
                         </div>
                         {apertura ? (
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                                <div className="bg-ok-soft rounded-2xl p-5 border border-ok/40"><p className="text-xs font-black text-ok mb-1">Efectivo</p><p className="text-2xl font-black text-ok">${apertura.efectivo.toLocaleString('es-AR')}</p></div>
-                                <div className="bg-brand-soft rounded-2xl p-5 border border-line-strong"><p className="text-xs font-black text-brand mb-1">Mercado Pago</p><p className="text-2xl font-black text-brand">${apertura.mercadoPago.toLocaleString('es-AR')}</p></div>
-                                <div className="bg-bad-soft rounded-2xl p-5 border border-bad/40"><p className="text-xs font-black text-bad mb-1">Santander Río</p><p className="text-2xl font-black text-bad">${apertura.santander.toLocaleString('es-AR')}</p></div>
+                                <div className="rounded-control bg-sunken p-4"><p className="text-base font-semibold text-ink-soft">Efectivo</p><p className="text-2xl font-bold tabular-nums">${apertura.efectivo.toLocaleString('es-AR')}</p></div>
+                                <div className="rounded-control bg-sunken p-4"><p className="text-base font-semibold text-ink-soft">Mercado Pago</p><p className="text-2xl font-bold tabular-nums">${apertura.mercadoPago.toLocaleString('es-AR')}</p></div>
+                                <div className="rounded-control bg-sunken p-4"><p className="text-base font-semibold text-ink-soft">Santander Río</p><p className="text-2xl font-bold tabular-nums">${apertura.santander.toLocaleString('es-AR')}</p></div>
                             </div>
                         ) : (
                             <p className="text-gray-400 font-bold text-sm">No registrada para hoy. Hacé clic en Registrar para ingresar el dinero en caja.</p>
@@ -374,7 +373,7 @@ export default function ReportsPage() {
                     </div>
 
                     {/* RENDICION DE CAJA (ARQUEO) */}
-                    <div className="bg-white rounded-card md:rounded-card p-5 md:p-8 shadow-sm border border-gray-100">
+                    <div className="bg-white rounded-card p-5 md:p-6 shadow-sm border border-gray-100">
                         <div className="flex items-center justify-between mb-6">
                             <div>
                                 <h3 className="text-lg font-black text-gray-900">Rendición de Caja</h3>
@@ -448,7 +447,7 @@ export default function ReportsPage() {
 
                     {/* Plata que entró y resultado */}
                     <div className="grid gap-3 lg:grid-cols-2">
-                        <div className="rounded-2xl bg-white p-4">
+                        <div className="rounded-card border border-line bg-surface p-5">
                             <h3 className="mb-1 text-lg font-black text-neutral-950">Plata que entró</h3>
                             <p className="mb-2 text-base font-semibold text-neutral-600">Ventas cobradas y abonos</p>
                             {([['CASH', 'Efectivo', stats.cash], ['MERCADO_PAGO', 'Mercado Pago', stats.mercadoPago], ['SANTANDER_RIO', 'Santander y transferencias', stats.santanderRio], ['CARD', 'Tarjeta', stats.card]] as const)
@@ -460,7 +459,7 @@ export default function ReportsPage() {
                                     </button>
                                 ))}
                         </div>
-                        <div className="rounded-2xl bg-white p-4 text-lg">
+                        <div className="rounded-card border border-line bg-surface p-5 text-lg">
                             <h3 className="mb-2 text-lg font-black text-neutral-950">Resultado</h3>
                             {([['Entró', stats.totalSales], ['Compras', -stats.totalPurchases], ['Gastos fijos pagados', -stats.totalExpenses]] as const).map(([label, total]) => (
                                 <p key={label} className="flex justify-between gap-3 py-1">
@@ -485,12 +484,12 @@ export default function ReportsPage() {
                         </div>
 
                         {Object.keys(stats.productsByCategory).length === 0 ? (
-                            <div className="bg-white p-10 md:p-20 rounded-card md:rounded-card border border-gray-100 text-center">
+                            <div className="bg-white p-5 md:p-20 rounded-card border border-gray-100 text-center">
                                 <IconPackage size={40} className="mx-auto text-gray-100 mb-4" />
                                 <p className="text-gray-400 font-bold text-xs">No hay ventas registradas</p>
                             </div>
                         ) : (
-                            <div className="space-y-4 pb-20">
+                            <div className="space-y-4 pb-6">
                                 {Object.entries(stats.productsByCategory)
                                     .map(([category, items]) => ({
                                         category,
@@ -685,7 +684,7 @@ export default function ReportsPage() {
                                                         <button
                                                             onClick={() => handleReprintFactura(order)}
                                                             disabled={isEmittingFactura}
-                                                            className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all active:scale-90 ${
+                                                            className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
                                                                 hasFactura
                                                                     ? 'bg-ok-soft text-ok hover:bg-ok-soft'
                                                                     : 'bg-warn-soft text-warn hover:bg-warn-soft'
@@ -754,7 +753,7 @@ export default function ReportsPage() {
                 {editingApertura && (
                     <div className="fixed inset-0 z-[200] flex items-center justify-center p-6">
                         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/40" onClick={() => setEditingApertura(false)} />
-                        <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="relative bg-white rounded-card p-8 w-full max-w-sm shadow-2xl">
+                        <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="relative bg-white rounded-card p-5 w-full max-w-sm shadow-2xl">
                             <h3 className="text-xl font-black mb-6">Apertura de Caja</h3>
                             <div className="space-y-4 mb-6">
                                 <div><label className="block text-xs font-black text-gray-400 mb-1">Efectivo ($)</label><input type="number" value={aperturaForm.efectivo} onChange={e => setAperturaForm(f => ({ ...f, efectivo: e.target.value }))} className={cn(controlClass, "min-h-12 text-base")} placeholder="0" /></div>
@@ -775,15 +774,15 @@ export default function ReportsPage() {
                 {editingRendicion && (
                     <div className="fixed inset-0 z-[200] flex items-center justify-center p-6">
                         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/40" onClick={() => setEditingRendicion(false)} />
-                        <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="relative bg-white rounded-card p-8 w-full max-w-2xl shadow-2xl border border-white/20 max-h-[90vh] overflow-y-auto">
+                        <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="relative bg-white rounded-card p-5 w-full max-w-2xl shadow-2xl border border-white/20 max-h-[90vh] overflow-y-auto">
                             <h3 className="text-2xl font-black mb-2 text-gray-900">Rendición de Caja</h3>
                             <p className="text-xs font-bold text-gray-400 mb-8">Arqueo de efectivo y billeteras al cierre</p>
                             
-                            <div className="space-y-8 mb-10">
+                            <div className="space-y-8 mb-5">
                                 {/* EFECTIVO SECTION */}
                                 <div className="bg-gray-50 p-6 rounded-3xl border border-gray-100">
                                     <div className="flex justify-between items-center mb-4">
-                                        <h4 className="text-sm font-black text-gray-900">💵 Efectivo</h4>
+                                        <h4 className="text-lg font-bold">Efectivo</h4>
                                         <div className="text-right">
                                             <p className="text-xs font-black text-gray-400">Esperado</p>
                                             <p className="text-xl font-black text-gray-900">${((apertura?.efectivo || 0) + stats.cash - (stats.totalExpenses + stats.totalPurchases)).toLocaleString('es-AR')}</p>
@@ -815,7 +814,7 @@ export default function ReportsPage() {
                                 {/* MERCADO PAGO SECTION */}
                                 <div className="bg-brand-soft p-6 rounded-3xl border border-line-strong">
                                     <div className="flex justify-between items-center mb-4">
-                                        <h4 className="text-sm font-black text-brand">📱 Mercado Pago</h4>
+                                        <h4 className="text-lg font-bold">Mercado Pago</h4>
                                         <div className="text-right">
                                             <p className="text-xs font-black text-brand">Esperado</p>
                                             <p className="text-xl font-black text-brand">${((apertura?.mercadoPago || 0) + stats.mercadoPago).toLocaleString('es-AR')}</p>
@@ -847,7 +846,7 @@ export default function ReportsPage() {
                                 {/* SANTANDER SECTION */}
                                 <div className="bg-bad-soft p-6 rounded-3xl border border-bad/40">
                                     <div className="flex justify-between items-center mb-4">
-                                        <h4 className="text-sm font-black text-bad">🏦 Santander</h4>
+                                        <h4 className="text-lg font-bold">Santander</h4>
                                         <div className="text-right">
                                             <p className="text-xs font-black text-bad">Esperado</p>
                                             <p className="text-xl font-black text-bad">${((apertura?.santander || 0) + stats.santanderRio).toLocaleString('es-AR')}</p>

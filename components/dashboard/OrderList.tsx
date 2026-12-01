@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui/feedback";
 import { buttonVariants } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
@@ -305,10 +306,7 @@ export function OrderList() {
 
     if (loading) {
         return (
-            <div className="flex flex-col items-center justify-center py-40 gap-4">
-                <IconLoader2 className="animate-spin text-gold" size={64} />
-                <p className="text-gray-400 font-bold text-xs">Cargando historial...</p>
-            </div>
+            <Loading />
         );
     }
 
@@ -383,7 +381,7 @@ export function OrderList() {
                 <button
                     type="button"
                     onClick={() => setShowFilters(!showFilters)}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold shadow-sm transition-all active:scale-95 border ${showFilters ? "bg-brand text-gold border-brand" : "bg-white border-gray-200 text-gray-700 hover:border-brand"}`}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold shadow-sm transition-all border ${showFilters ? "bg-brand text-gold border-brand" : "bg-white border-gray-200 text-gray-700 hover:border-brand"}`}
                 >
                     <IconFilter size={16} /> {showFilters ? "Ocultar Filtros" : "Búsqueda Avanzada"}
                 </button>
@@ -519,23 +517,23 @@ export function OrderList() {
                             className="bg-white w-full sm:max-w-2xl max-h-[92vh] sm:max-h-[88vh] rounded-t-sheet sm:rounded-card overflow-hidden shadow-2xl relative flex flex-col"
                         >
                             {/* Header */}
-                            <div className="bg-gold px-5 py-5 sm:px-8 sm:py-7 flex justify-between items-start shrink-0">
+                            <div className="bg-brand text-cream px-5 py-5 sm:px-6 flex justify-between items-start shrink-0">
                                 <div>
-                                    <p className="text-xs font-black text-black/50 mb-0.5">{selectedGroup.subLabel}</p>
-                                    <h2 className="text-xl sm:text-3xl font-black text-ink capitalize leading-tight">{selectedGroup.label}</h2>
+                                    <p className="text-base">{selectedGroup.subLabel}</p>
+                                    <h2 className="text-xl sm:text-3xl font-bold capitalize leading-tight">{selectedGroup.label}</h2>
                                     <div className="flex items-center gap-3 mt-3">
-                                        <div className="bg-brand text-white px-3 py-1.5 rounded-xl">
-                                            <p className="text-xs font-black opacity-60">Total</p>
+                                        <div className="bg-white/10 px-4 py-2 rounded-control">
+                                            <p className="text-base">Total</p>
                                             <p className="text-lg font-black">${Number(selectedGroup.total || 0).toLocaleString('es-AR')}</p>
                                         </div>
-                                        <div className="bg-white/60 px-3 py-1.5 rounded-xl">
-                                            <p className="text-xs font-black opacity-60">Órdenes</p>
+                                        <div className="bg-white/10 px-4 py-2 rounded-control">
+                                            <p className="text-base">Órdenes</p>
                                             <p className="text-lg font-black">{selectedGroup.count}</p>
                                         </div>
                                     </div>
                                 </div>
                                 <button onClick={() => setSelectedGroup(null)}
-                                    className="w-9 h-9 rounded-full bg-black/10 hover:bg-brand hover:text-white transition-colors flex items-center justify-center shrink-0"
+                                    className="size-12 rounded-full bg-white/10 hover:bg-white/20 transition-colors flex items-center justify-center shrink-0"
                                 >
                                     <IconX size={18} />
                                 </button>
@@ -701,7 +699,7 @@ export function OrderList() {
                                                     <p className="text-xs text-gray-400 mt-0.5">{item.variants.join(", ")}</p>
                                                 )}
                                                 {item.observations && (
-                                                    <p className="text-xs text-gray-400 italic">
+                                                    <p className="text-xs text-gray-400">
                                                         {`\u201C${item.observations}\u201D`}
                                                     </p>
                                                 )}
@@ -829,7 +827,7 @@ export function OrderList() {
                                                     setIsEmittingFactura(false);
                                                 }
                                             }}
-                                            className={`flex-1 flex items-center justify-center gap-2 h-11 rounded-xl font-black text-xs transition-all active:scale-95 disabled:opacity-40 ${
+                                            className={`flex-1 flex items-center justify-center gap-2 h-11 rounded-xl font-black text-xs transition-all disabled:opacity-40 ${
                                                 (selectedOrder as any).cae
                                                     ? 'bg-ok-soft text-ok hover:bg-ok-soft'
                                                     : 'bg-warn-soft text-warn hover:bg-warn-soft'

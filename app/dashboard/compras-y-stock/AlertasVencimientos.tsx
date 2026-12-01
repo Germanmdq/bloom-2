@@ -126,7 +126,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
     };
 
     return (
-        <section className="mb-10 relative">
+        <section className="mb-5 relative">
             <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-2xl bg-gray-100 flex items-center justify-center">
@@ -147,7 +147,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                 {/* REFERENCIA DE COLORES */}
                 <div className="hidden sm:flex items-center gap-4 bg-white px-4 py-2 rounded-xl shadow-sm border border-gray-100">
                     <div className="flex items-center gap-2">
-                        <div className="w-2.5 h-2.5 rounded-full bg-bad animate-pulse"></div>
+                        <div className="w-2.5 h-2.5 rounded-full bg-bad"></div>
                         <span className="text-xs font-bold text-gray-600">Vencido</span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -195,7 +195,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
             )}
 
             {proximos.length === 0 && otros.length === 0 ? (
-                <div className="p-8 rounded-card bg-gray-50 border border-gray-100 text-center">
+                <div className="p-5 rounded-card bg-gray-50 border border-gray-100 text-center">
                     <IconPlus size={32} className="mx-auto text-gray-300 mb-2" />
                     <p className="font-black text-gray-400 text-sm">No hay gastos cargados</p>
                     <button
@@ -218,12 +218,12 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: i * 0.05 }}
                             onClick={() => setHistoryModal(g)}
-                            className={`p-6 rounded-card border-2 cursor-pointer transition-all hover:scale-[1.02] ${
+                            className={`p-6 rounded-card border-2 cursor-pointer transition-all ${
                                 vencido ? 'border-bad/40 bg-bad-soft hover:bg-bad-soft' : 'border-warn/40 bg-warn-soft hover:bg-warn-soft'
                             } relative group`}
                         >
                             {vencido && (
-                                <div className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-bad text-white text-xs font-black animate-pulse">
+                                <div className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-bad text-white text-xs font-black">
                                     Vencido
                                 </div>
                             )}
@@ -297,7 +297,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: (proximos.length + i) * 0.05 }}
                             onClick={() => setHistoryModal(g)}
-                            className="p-6 rounded-card border-2 border-ok/40 bg-ok-soft hover:bg-ok-soft cursor-pointer transition-all hover:scale-[1.02] group"
+                            className="p-6 rounded-card border-2 border-ok/40 bg-ok-soft hover:bg-ok-soft cursor-pointer transition-all group"
                         >
                             <div className="flex items-start justify-between mb-3">
                                 <div className="w-8 h-8 rounded-xl bg-ok-soft text-ok flex items-center justify-center">
@@ -363,7 +363,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                 {historyModal && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
                         <div className="absolute inset-0 bg-black/40" onClick={() => setHistoryModal(null)} />
-                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white p-8 rounded-card shadow-2xl w-full max-w-sm max-h-[80vh] flex flex-col">
+                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white p-5 rounded-card shadow-2xl w-full max-w-sm max-h-[80vh] flex flex-col">
                             <div className="flex justify-between items-start mb-6">
                                 <div>
                                     <h3 className="text-xl font-black text-gray-900 leading-tight">{historyModal.nombre}</h3>
@@ -409,7 +409,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                 {gastoModal && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
                         <div className="absolute inset-0 bg-black/40" onClick={() => setGastoModal(null)} />
-                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white p-8 rounded-card shadow-2xl w-full max-w-sm">
+                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white p-5 rounded-card shadow-2xl w-full max-w-sm">
                             <h3 className="text-xl font-black mb-6">{gastoModal.id ? 'Editar Gasto' : 'Nuevo Gasto'}</h3>
                             <div className="space-y-4 mb-6">
                                 <div>
@@ -461,7 +461,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                 {pagoModal && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
                         <div className="absolute inset-0 bg-black/40" onClick={() => setPagoModal(null)} />
-                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white p-8 rounded-card shadow-2xl w-full max-w-sm flex flex-col">
+                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white p-5 rounded-card shadow-2xl w-full max-w-sm flex flex-col">
                             <h3 className="text-xl font-black mb-1">Abonar a {pagoModal.nombre}</h3>
                             <p className="text-sm text-gray-400 font-bold mb-6">Monto pendiente: ${(pagoModal.monto || 0).toLocaleString('es-AR')}</p>
                             

@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui/feedback";
 import { buttonVariants } from "@/components/ui/button";
 import { useState, useMemo } from "react";
 import {
@@ -30,18 +31,16 @@ export default function ComprasYStockPage() {
 
     if (loadProv || loadIns || loadGastosTodos) {
         return (
-            <div className="h-full flex items-center justify-center">
-                <IconLoader2 className="animate-spin text-gray-300" size={64} />
-            </div>
+            <Loading />
         );
     }
 
     return (
-        <div className="pb-40">
+        <div className="pb-6">
             {/* HEADER */}
-            <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <header className="mb-5 flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div>
-                    <h1 className="text-4xl font-black text-gray-900 mb-1">
+                    <h1 className="text-2xl font-bold md:text-3xl">
                         Compras & Stock
                     </h1>
                     <p className="text-gray-400 font-bold text-xs">
