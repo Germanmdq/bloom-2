@@ -21,6 +21,26 @@ export const SQL_COLUMNAS = `select json_agg(json_build_object('t', n.nspname||'
   where a.attnum>0 and not a.attisdropped and a.attgenerated='' and c.relkind='r'
     and (n.nspname='public' or (n.nspname='auth' and c.relname in ('users','identities')))`;
 
+/** Dependencias entre tablas de "bloom nuevo": primero se cargan las que otras necesitan. */
+export const SQL_DEPENDENCIAS = `select coalesce(json_agg(distinct jsonb_build_object('hija', h.relname, 'madre', m.relname)), '[]') as r
+  from pg_constraint c join pg_class h on h.oid=c.conrelid join pg_class m on m.oid=c.confrelid
+  where c.contype='f' and h.relnamespace='public'::regnamespace and m.relnamespace='public'::regnamespace and h.oid<>m.oid`;
+
+export function ordenar(tablas, dependencias) {
+  const orden = [];
+  const visitando = new Set();
+  const visitar = (t) => {
+    if (orden.includes(t)) return;
+    if (visitando.has(t)) throw new Error(`Dependencia circular en ${t}. No se borró nada.`);
+    visitando.add(t);
+    for (const d of dependencias) if (d.hija === t && tablas.includes(d.madre)) visitar(d.madre);
+    visitando.delete(t);
+    orden.push(t);
+  };
+  tablas.forEach(visitar);
+  return orden;
+}
+
 export const SQL_RESUMEN = `select json_build_object(
   'pedidos',(select count(*) from public.orders),
   'clientes',(select count(*) from public.profiles where is_customer),
@@ -55,7 +75,8 @@ export async function preparar({ leer, leerDestino }) {
   const faltan = tablasO.filter((t) => !tablasD.includes(t));
   if (faltan.length) throw new Error(`"bloom nuevo" no tiene estas tablas: ${faltan.join(", ")}. No se borró nada.`);
 
-  const tablas = ["auth.users", "auth.identities", ...tablasO.map((t) => `public.${t}`)];
+  const orden = ordenar(tablasO, uno(await leerDestino(SQL_DEPENDENCIAS)));
+  const tablas = ["auth.users", "auth.identities", ...orden.map((t) => `public.${t}`)];
   const de = (cols, t) => cols.filter((c) => c.t === t).map((c) => c.c);
   const plan = tablas.map((t) => {
     const origen = de(colsO, t);
@@ -73,9 +94,11 @@ export async function preparar({ leer, leerDestino }) {
 export async function leerTodo({ leer }, plan) {
   const partes = plan.map(({ tabla }) => {
     const [s, t] = tabla.split(".");
-    return `${lit(tabla)}, (select coalesce(json_agg(to_jsonb(x)), '[]') from ${ident(s)}.${ident(t)} x)`;
+    return `${lit(tabla)}, (select coalesce(json_agg(x), '[]') from ${ident(s)}.${ident(t)} x)`;
   });
-  return uno(await leer(`select (${partes.map((p) => `jsonb_build_object(${p})`).join(" || ")})::json as r`));
+  // json (texto) en un solo objeto: unir bloques jsonb con || recopia todo en cada paso y agota el tiempo.
+  if (partes.length > 50) throw new Error("Demasiadas tablas para leerlas en una sola consulta. No se borró nada.");
+  return uno(await leer(`select json_build_object(${partes.join(", ")}) as r`));
 }
 
 export function armarCarga(datos, limite = 400_000) {
@@ -114,8 +137,9 @@ export function armarReemplazo({ plan, tablasDestino, datos, conservar }) {
   }
   L.push(`truncate table ${tablasDestino.map((t) => `public.${ident(t)}`).join(", ")} restart identity;`);
   L.push(`delete from auth.identities where true; delete from auth.users where true;`);
-  // Sin triggers durante la carga: el saldo, el stock y los perfiles ya vienen hechos.
-  L.push(`perform set_config('session_replication_role','replica',true);`);
+  // El saldo y los estados ya vienen hechos: se pausan los triggers propios SOLO dentro de esta operación
+  // (si algo falla, vuelven solos). Las claves foráneas siguen activas durante toda la carga.
+  for (const t of tablasDestino) L.push(`alter table public.${ident(t)} disable trigger user;`);
 
   const insertar = (tabla, columnas, marca, extra = {}) => {
     const [s, t] = tabla.split(".");
@@ -138,13 +162,18 @@ export function armarReemplazo({ plan, tablasDestino, datos, conservar }) {
     }
     if (tabla === "public.customers") extra.full_name = "f.fila->>'name'";
     insertar(tabla, columnas, tabla, extra);
-  }
-  if (conservar) {
-    for (const tabla of ["auth.users", "auth.identities", "public.profiles"]) {
+    if (conservar && ["auth.users", "auth.identities", "public.profiles"].includes(tabla)) {
       insertar(tabla, plan.find((p) => p.tabla === tabla).destino, `keep:${tabla}`);
     }
+    if (tabla === "auth.identities") {
+      // Los triggers de auth.users (no se pueden pausar) crean perfiles vacíos: van los copiados en su lugar.
+      L.push("delete from public.loyalty_members where true; delete from public.profiles where true;");
+    }
   }
-  L.push(`perform set_config('session_replication_role','origin',true);`);
+  for (const t of tablasDestino) L.push(`alter table public.${ident(t)} enable trigger user;`);
+  L.push(`if exists (select 1 from pg_trigger g join pg_class c on c.oid=g.tgrelid
+      where c.relnamespace='public'::regnamespace and not g.tgisinternal and g.tgenabled<>'O') then
+      raise exception 'Quedó un trigger sin activar'; end if;`);
 
   // Secuencias.
   L.push(`for s in select n.nspname||'.'||quote_ident(c.relname) tabla, a.attname col,
@@ -166,7 +195,7 @@ export function armarReemplazo({ plan, tablasDestino, datos, conservar }) {
   L.push(`if (select coalesce(sum(balance),0) from public.profiles)
       <> (select coalesce(sum((fila->>'balance')::numeric),0) from sync_staging.filas where tabla in ('public.profiles','keep:public.profiles')) then
       raise exception 'No coincide la suma de saldos'; end if;`);
-  // La carga no valida claves foráneas: se revisan todas las de una columna.
+  // Doble control de todas las claves foráneas de una columna.
   L.push(`for s in select con.conname, con.conrelid::regclass::text hija, con.confrelid::regclass::text madre,
         a.attname ch, b.attname cm
       from pg_constraint con

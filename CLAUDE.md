@@ -17,7 +17,7 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - `npm run sync:desde-final`: **borra todo** "bloom nuevo" (usuarios incluidos, sin backup) y carga la copia completa. Pide escribir `SI`. No correrlo sin un "SI" explícito del dueño en ese momento, y **nunca después de empezar a usar bloom-2** (borraría los pedidos reales).
 - `-- --revisar`: compara las dos bases y lista los saldos que no cuadran; no escribe nada.
 - `-- --conservar-admin=TELÉFONO`: conserva además esa cuenta ADMIN de "bloom nuevo".
-- Lee "bloom final" en una sola consulta y reemplaza en una sola operación verificada: si algo no coincide, se deshace todo. Usa la sesión de la CLI de Supabase.
+- Lee "bloom final" en una sola consulta y reemplaza en una sola operación verificada: si algo no coincide, se deshace todo. Usa la sesión de la CLI de Supabase. Durante la carga pausa los triggers de las tablas de `public` y comprueba que vuelvan a quedar activos.
 - Convierte los estados viejos (`estado_original` guarda el anterior). Los pedidos copiados quedan con `origen = 'local'`.
 
 ## Estados del pedido
@@ -30,6 +30,13 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - `profiles.balance` lo mueve **solo** el trigger `orders_saldo`: ningún código lo escribe. Los abonos se registran con `registrar_abono`.
 - Estado de cada pedido: vista `v_cc_pedidos` (los abonos cubren primero lo más viejo). `orders.paid` no dice nada de un pedido a cuenta. Descuadres: `v_cc_saldos.diferencia` (se informan, no se corrigen).
 - Informes: función `resumen_ventas`. Los abonos no son ventas.
+
+## Diseño
+- Base: shadcn/ui (MIT) + Radix + `cva`, adaptada a Bloom. Colores, letra, bordes y sombras en `app/globals.css` (`@theme`); componentes en `components/ui` (`button`, `field`, `card`, `choice`, `status`, `feedback`, `sheet`, `quantity`, `product-image`).
+- Las pantallas usan esos componentes y los nombres de color (`brand`, `gold`, `cream`, `page`, `surface`, `sunken`, `line`, `ink`…): nada de `[#hex]` ni estilos repetidos. Títulos en Bricolage Grotesque, texto en Figtree.
+- Celular primero: letra de 14px o más, botones de 44px o más y con texto en las acciones importantes.
+- Estados, con un solo significado y siempre con texto: `bad` = impago o problema, `warn` = parcial o en curso, `ok` = pagado o listo. Usar `EstadoPedidoChip` y `EstadoCobroChip`. Única excepción: las tarjetas de mesas (ver "No tocar").
+- El ticket impreso (`ReceiptModal`) tiene su propio diseño en negro: no usar ahí los colores de la web.
 
 ## Forma de trabajo
 - Cada cambio terminado se despliega a producción: mergear a `main` y verificar que el deploy de Vercel quede en Ready.
@@ -58,8 +65,12 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - En paralelo se evalúa Cloudflare OS en `~/Proyectos/bloom-os` como capa de consultas y operación sobre Bloom. Bloom sigue siendo el sistema principal.
 
 ## Pendientes
-- `supabase/migrations/20261201000000_base_unificada.sql` y la primera sincronización: **sin ejecutar**, esperan aprobación del dueño. No desplegar este código antes de aplicar la migración.
+- Falta la sincronización final (con el local cerrado, justo antes de empezar a usar bloom-2).
+- Avisos push: faltan las claves VAPID en Vercel.
+- `/reservations`: la tabla `reservations` no existe; el formulario avisa que no pudo guardar.
+- Teléfonos de clientes repetidos o incompletos: revisarlos a mano antes de abrir (no se corrigen solos).
 - Login sin contraseña: quien conozca el teléfono de un cliente puede entrar a su cuenta (no hay código por SMS).
 - Migración `supabase/migrations/20261031000000_proveedores_gastos_os.sql` (proveedores, compras, gastos, pagos y registro de la API de Bloom OS): sin ejecutar, espera aprobación.
+- Ya aplicada en "bloom nuevo": `20261201000000_base_unificada.sql` (2026-11-30), con la primera copia verificada.
 - Ya aplicada: `20261027000000_acceso_clientes.sql` (RLS por cliente, 2026-10-30). Reversión en `~/Proyectos/bloom-2-backups/revertir-acceso-clientes.sql`.
 - Interfaz de proveedores y gastos en el dashboard de Bloom y POS conversacional.
