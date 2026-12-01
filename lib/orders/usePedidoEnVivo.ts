@@ -11,18 +11,35 @@ import { enVivo } from "@/lib/supabase/en-vivo";
 
 const clave = (id: string) => `bloom_estado_${id}`;
 
-/** Avisa una sola vez por cambio, también si pasó con la app cerrada (recuerda el último estado visto). */
+// Último estado anunciado EN ESTA pantalla. No alcanza con localStorage: lo comparten todas las pestañas,
+// y una que está de fondo se "comía" el aviso de la que el cliente está mirando.
+const sonado = new Map<string, string | null>();
+const mostrado = new Map<string, string | null>();
+
+/**
+ * Avisa cada cambio. El sonido va siempre; el cartel, recién con la pantalla a la vista, y ahí queda como visto
+ * (localStorage): si cambió con la app cerrada o de fondo, se muestra al volver.
+ */
 function avisarCambio(p: PedidoCliente) {
-  let visto: string | null = null;
-  try {
-    visto = localStorage.getItem(clave(p.id));
-    localStorage.setItem(clave(p.id), p.estado);
-  } catch {}
-  if (visto === p.estado) return;
-  if (visto === null && pedidoRecordado() !== p.id) return; // no se hizo en este teléfono: no hay cambio que avisar
-  toast(mensajeCliente(p.estado, p.delivery), { id: `pedido-${p.id}`, duration: 8000 });
-  try { soundAlerts.playOrderAlert(); } catch {}
-  try { navigator.vibrate?.([200, 100, 200]); } catch {}
+  if (!mostrado.has(p.id)) {
+    let visto: string | null = null;
+    try { visto = localStorage.getItem(clave(p.id)); } catch {}
+    // Si no se hizo en este teléfono y nunca se vio acá, no hay cambio que avisar.
+    if (visto === null && pedidoRecordado() !== p.id) visto = p.estado;
+    sonado.set(p.id, visto);
+    mostrado.set(p.id, visto);
+  }
+  if (sonado.get(p.id) !== p.estado) {
+    sonado.set(p.id, p.estado);
+    try { soundAlerts.playOrderAlert(); } catch {}
+    try { navigator.vibrate?.([200, 100, 200]); } catch {}
+  }
+  if (document.visibilityState !== "visible") return;
+  if (mostrado.get(p.id) !== p.estado) {
+    mostrado.set(p.id, p.estado);
+    toast(mensajeCliente(p.estado, p.delivery), { id: `pedido-${p.id}`, duration: 8000 });
+  }
+  try { localStorage.setItem(clave(p.id), p.estado); } catch {}
 }
 
 /**
@@ -53,8 +70,10 @@ export function usePedidoEnVivo({ fijo, alCambiar }: { fijo?: string | null; alC
       let p = id ? await pedir(id) : null;
       if (viejo()) return;
       if (p) avisarCambio(p);
-      if (p && !esActivo(p.estado) && pedidoRecordado() === p.id) olvidarPedido();
-      if (!fijo && (!p || !esActivo(p.estado))) {
+      // Terminó: se suelta recién cuando el final se mostró. De fondo se conserva, para mostrarlo al volver.
+      const aLaVista = document.visibilityState === "visible";
+      if (aLaVista && p && !esActivo(p.estado) && pedidoRecordado() === p.id) olvidarPedido();
+      if (!fijo && (!p || (!esActivo(p.estado) && aLaVista))) {
         p = await pedir(); // otro pedido activo de la cuenta
         if (viejo()) return;
         if (p) {
