@@ -84,6 +84,20 @@ export default function StaffPage() {
         setLoading(false);
     }
 
+    async function cambiarTelefono(profile: { id: string; full_name?: string | null; phone?: string | null }) {
+        const phone = window.prompt(`Teléfono de ${profile.full_name || "esta persona"} (sin 0 ni 15). Con él entra en /acceso:`, profile.phone ?? "");
+        if (!phone?.trim()) return;
+        setError("");
+        const res = await fetch('/api/staff', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: profile.id, phone }),
+        }).catch(() => null);
+        const out = await res?.json().catch(() => null);
+        if (!res?.ok) setError(out?.message || "No se pudo guardar el teléfono.");
+        else fetchEverything();
+    }
+
     async function confirmDelete() {
         if (!deleteId) return;
         setDeleteId(null);
@@ -157,6 +171,9 @@ export default function StaffPage() {
                                 <div className="flex items-center gap-2 text-gray-400 mb-8 lowercase">
                                     <IconMail size={12} />
                                     <span className="text-xs font-bold tracking-tight">{profile.phone || "Sin teléfono"}</span>
+                                    <button onClick={() => void cambiarTelefono(profile)} className="min-h-[44px] px-2 text-sm font-bold text-[#2d4a3e] underline">
+                                        {profile.phone ? "Cambiar" : "Agregar"}
+                                    </button>
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-4 pt-6 border-t border-gray-50/50">

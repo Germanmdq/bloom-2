@@ -1,5 +1,7 @@
 "use client";
 
+import { VistaCuenta } from "@/components/cuenta/VistaCuenta";
+import type { CuentaCliente } from "@/lib/cuenta-cliente";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconArrowLeft, IconLoader2, IconSearch, IconUserPlus } from "@tabler/icons-react";
 import { toast } from "sonner";
@@ -25,14 +27,14 @@ const METODOS = [
   { id: "MERCADO_PAGO", label: "Mercado Pago" },
   { id: "SANTANDER_RIO", label: "Santander" },
 ];
-const NOMBRE_METODO: Record<string, string> = {
-  CASH: "Efectivo", MERCADO_PAGO: "Mercado Pago", SANTANDER_RIO: "Santander", BANK_TRANSFER: "Transferencia", CARD: "Tarjeta", GETNET: "Getnet",
-};
-const ESTILO = {
-  impago: { caja: "border-red-300 bg-red-50", texto: "text-red-800", label: "Impago" },
-  parcial: { caja: "border-amber-300 bg-amber-50", texto: "text-amber-900", label: "Pago parcial" },
-  pagado: { caja: "border-emerald-300 bg-emerald-50", texto: "text-emerald-800", label: "Pagado" },
-} as const;
+const COLOR = { impago: "border-red-300 text-red-800", parcial: "border-amber-400 text-amber-900", pagado: "border-emerald-300 text-emerald-800" } as const;
+
+/** Estado del pedido en palabras. */
+function enPalabras(p: PedidoCuenta) {
+  if (p.estado_pago === "pagado") return "Pagado";
+  if (p.estado_pago === "impago") return `Sin pagar — ${formatARS(p.total)}`;
+  return `Pagó ${formatARS(p.pagado)} de ${formatARS(p.total)} — falta ${formatARS(p.falta)}`;
+}
 
 const fecha = (iso: string) =>
   new Date(iso).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
@@ -86,8 +88,7 @@ export default function ClientesPage() {
       <section className="rounded-3xl bg-[#1a3028] p-5 text-white">
         <p className="text-lg font-bold">Total adeudado</p>
         <p className="text-4xl font-black">{clientes ? formatARS(deudores.reduce((s, c) => s + c.saldo, 0)) : "…"}</p>
-        <p className="text-base font-semibold">{deudores.length} clientes deben</p>
-      </section>
+              </section>
 
       <div className="flex gap-2">
         <label className="relative min-w-0 flex-1">
@@ -141,20 +142,11 @@ export default function ClientesPage() {
 }
 
 function Pedido({ p }: { p: PedidoCuenta }) {
-  const e = ESTILO[p.estado_pago];
   return (
-    <li className={`rounded-2xl border-2 p-4 ${e.caja}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className={`text-lg font-black ${e.texto}`}>{e.label}</p>
-          <p className="text-base font-semibold text-neutral-700">{fecha(p.created_at)}</p>
-        </div>
-        <div className="text-right">
-          <p className="text-lg font-black text-neutral-950">{formatARS(p.total)}</p>
-          {p.estado_pago === "parcial" && <p className={`text-base font-black ${e.texto}`}>Faltan {formatARS(p.falta)}</p>}
-        </div>
-      </div>
-      {p.items.length > 0 && <p className="mt-1 text-base text-neutral-800">{p.items.map((i) => `${i.quantity} × ${i.name}`).join(" · ")}</p>}
+    <li className={`rounded-2xl border-l-4 bg-white p-4 ${COLOR[p.estado_pago]}`}>
+      <p className="text-sm font-semibold text-gray-600">{fecha(p.created_at)}</p>
+      {p.items.length > 0 && <p className="text-base text-gray-900">{p.items.map((i) => `${i.quantity} × ${i.name}`).join(" · ")}</p>}
+      <p className="mt-1 text-lg font-bold">{enPalabras(p)}</p>
     </li>
   );
 }
@@ -163,6 +155,8 @@ function FichaCliente({ id, volver }: { id: string; volver: () => void }) {
   const [f, setF] = useState<Ficha | null>(null);
   const [error, setError] = useState("");
   const [pagando, setPagando] = useState(false);
+  const [editandoTel, setEditandoTel] = useState(false);
+  const [comoCliente, setComoCliente] = useState(false);
 
   const cargar = useCallback(async () => {
     try {
@@ -173,13 +167,15 @@ function FichaCliente({ id, volver }: { id: string; volver: () => void }) {
     }
   }, [id]);
   useEffect(() => { void cargar(); }, [cargar]);
-  useEscape(() => (pagando ? setPagando(false) : volver()));
+  useEscape(() => {
+    if (pagando) setPagando(false);
+    else if (editandoTel) setEditandoTel(false);
+    else if (comoCliente) setComoCliente(false);
+    else volver();
+  });
 
   const de = (estado: PedidoCuenta["estado_pago"]) => (f?.pedidos ?? []).filter((p) => p.estado_pago === estado);
-  const grupos = [
-    { titulo: "Impagos", lista: de("impago") },
-    { titulo: "Pago parcial", lista: de("parcial") },
-  ];
+  const pendientes = [...de("impago"), ...de("parcial")]; // cada grupo, del más viejo al más nuevo
   const pagados = de("pagado").reverse();
 
   return (
@@ -197,15 +193,26 @@ function FichaCliente({ id, volver }: { id: string; volver: () => void }) {
       {f && (
         <>
           <section className="rounded-3xl bg-white p-5">
-            <h1 className="break-words text-xl font-black text-neutral-950">{f.nombre}</h1>
-            {f.telefono && <a href={`tel:${f.telefono}`} className="text-base font-bold text-[#2d4a3e] underline">{formatPhone(f.telefono)}</a>}
-            <p className={`mt-2 text-5xl font-black ${f.saldo > 0 ? "text-red-700" : "text-emerald-700"}`}>{formatARS(Math.abs(f.saldo))}</p>
-            <p className="text-lg font-bold text-neutral-700">{f.saldo > 0 ? "Debe" : f.saldo < 0 ? "A favor del cliente" : "Está al día"}</p>
+            <h1 className="break-words text-xl font-bold text-gray-950">{f.nombre}</h1>
+            <p className={`mt-1 text-4xl font-bold ${f.saldo > 0 ? "text-red-700" : "text-emerald-700"}`}>
+              {f.saldo > 0 ? `Debe ${formatARS(f.saldo)}` : f.saldo < 0 ? `A favor ${formatARS(-f.saldo)}` : "Al día"}
+            </p>
             {f.saldo > 0 && (
-              <button onClick={() => setPagando(true)} className="mt-4 min-h-[64px] w-full rounded-2xl bg-emerald-700 text-xl font-black text-white">
+              <button onClick={() => setPagando(true)} className="mt-3 min-h-[60px] w-full rounded-2xl bg-[#2d4a3e] text-xl font-bold text-white">
                 Registrar pago
               </button>
             )}
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-base">
+              {f.telefono
+                ? <a href={`tel:${f.telefono}`} className="inline-flex min-h-[44px] items-center font-semibold text-[#2d4a3e] underline">{formatPhone(f.telefono)}</a>
+                : <span className="text-gray-600">Sin teléfono</span>}
+              <button onClick={() => setEditandoTel(true)} className="min-h-[44px] rounded-xl bg-gray-100 px-4 font-semibold text-gray-800">
+                {f.telefono ? "Corregir teléfono" : "Agregar teléfono"}
+              </button>
+              <button onClick={() => setComoCliente(true)} className="min-h-[44px] rounded-xl bg-gray-100 px-4 font-semibold text-gray-800">
+                Ver como lo ve el cliente
+              </button>
+            </div>
           </section>
 
           {f.diferencia !== 0 && (
@@ -215,42 +222,122 @@ function FichaCliente({ id, volver }: { id: string; volver: () => void }) {
             </p>
           )}
 
-          {grupos.map(({ titulo, lista }) => lista.length > 0 && (
-            <section key={titulo}>
-              <h2 className="mb-2 text-xl font-black text-neutral-950">{titulo} ({lista.length})</h2>
-              <ul className="space-y-2">{lista.map((p) => <Pedido key={p.id} p={p} />)}</ul>
-            </section>
-          ))}
+          {pendientes.length > 0 && <ul className="space-y-2">{pendientes.map((p) => <Pedido key={p.id} p={p} />)}</ul>}
 
-          {pagados.length > 0 && (
-            <details className="rounded-2xl bg-white p-4">
-              <summary className="min-h-[44px] cursor-pointer text-xl font-black leading-[44px] text-emerald-800">Pagados ({pagados.length})</summary>
-              <ul className="mt-2 space-y-2">{pagados.map((p) => <Pedido key={p.id} p={p} />)}</ul>
-            </details>
-          )}
+          {pagados.length > 0 && <PedidosPagados lista={pagados} />}
 
           <section className="rounded-2xl bg-white p-4">
-            <h2 className="text-xl font-black text-neutral-950">Pagos recibidos</h2>
+            <h2 className="text-lg font-bold text-gray-950">Abonos</h2>
             {f.abonos.length === 0 ? (
-              <p className="mt-2 text-base font-semibold text-neutral-600">Todavía no hay pagos.</p>
+              <p className="mt-2 text-base text-gray-600">Todavía no hay abonos.</p>
             ) : (
-              <ul className="divide-y divide-neutral-200">
+              <ul className="divide-y divide-gray-100">
                 {f.abonos.map((a) => (
-                  <li key={a.id} className="flex justify-between gap-3 py-3 text-lg">
-                    <span className="font-semibold text-neutral-700">
-                      {fecha(a.created_at)} · {NOMBRE_METODO[a.payment_method ?? ""] ?? "Otro"}
-                    </span>
-                    <span className="font-black text-emerald-700">{formatARS(a.total)}</span>
+                  <li key={a.id} className="flex justify-between gap-3 py-2.5 text-lg">
+                    <span className="text-gray-700">{fecha(a.created_at)}</span>
+                    <span className="font-bold text-gray-950">{formatARS(a.total)}</span>
                   </li>
                 ))}
               </ul>
             )}
           </section>
 
+          {editandoTel && <CorregirTelefono ficha={f} cerrar={() => setEditandoTel(false)} listo={() => { setEditandoTel(false); void cargar(); }} />}
+          {comoCliente && <ComoCliente ficha={f} cerrar={() => setComoCliente(false)} />}
           {pagando && <RegistrarPago ficha={f} cerrar={() => setPagando(false)} listo={() => { setPagando(false); void cargar(); }} />}
         </>
       )}
     </div>
+  );
+}
+
+/** Se dibujan recién al abrir, y de a 50: hay clientes con muchos pedidos. */
+function PedidosPagados({ lista }: { lista: PedidoCuenta[] }) {
+  const [abierto, setAbierto] = useState(false);
+  const [cuantos, setCuantos] = useState(50);
+  return (
+    <section>
+      <button onClick={() => setAbierto((v) => !v)} aria-expanded={abierto} className="min-h-[52px] w-full rounded-2xl bg-white px-4 text-left text-lg font-semibold text-gray-800">
+        {abierto ? "Ocultar pedidos pagados" : `Ver pedidos pagados (${lista.length})`}
+      </button>
+      {abierto && (
+        <>
+          <ul className="mt-2 space-y-2">{lista.slice(0, cuantos).map((p) => <Pedido key={p.id} p={p} />)}</ul>
+          {lista.length > cuantos && (
+            <button onClick={() => setCuantos((n) => n + 50)} className="mt-2 min-h-[52px] w-full rounded-2xl bg-gray-100 text-lg font-semibold text-gray-800">Ver más</button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function ComoCliente({ ficha, cerrar }: { ficha: Ficha; cerrar: () => void }) {
+  const [cuenta, setCuenta] = useState<CuentaCliente | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let vivo = true;
+    pedir<CuentaCliente>(`/api/clientes/vista?clientId=${encodeURIComponent(ficha.id)}`)
+      .then((c) => vivo && setCuenta(c))
+      .catch((e: Error) => vivo && setError(e.message));
+    return () => { vivo = false; };
+  }, [ficha.id]);
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Vista del cliente" className="bloom-ui fixed inset-0 z-[100] overflow-y-auto">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-[#1a3028] px-4 py-3 text-[#f5e8ca]">
+        <p className="min-w-0 text-base font-semibold">Así lo ve {ficha.nombre} (solo lectura)</p>
+        <button onClick={cerrar} className="min-h-[44px] shrink-0 rounded-xl border border-[#f5e8ca] px-4 text-base font-bold">Cerrar</button>
+      </div>
+      <div className="mx-auto max-w-2xl space-y-6 px-4 py-6">
+        <div>
+          <h1 className="text-2xl font-black tracking-tight text-[#1a3028]">Mi cuenta</h1>
+          <p className="text-sm font-medium text-neutral-500">Hola, {ficha.nombre}</p>
+        </div>
+        {error ? <p className="text-base font-semibold text-red-800">{error}</p>
+          : cuenta ? <VistaCuenta cuenta={cuenta} pago={<p className="mt-1 text-base font-medium text-[#5f5c46]">Se puede pagar en el local. Pago online: próximamente.</p>} />
+          : <IconLoader2 className="mx-auto my-12 animate-spin text-[#1a3028]" size={36} />}
+      </div>
+    </div>
+  );
+}
+
+function CorregirTelefono({ ficha, cerrar, listo }: { ficha: Ficha; cerrar: () => void; listo: () => void }) {
+  const [telefono, setTelefono] = useState(ficha.telefono ?? "");
+  const [error, setError] = useState("");
+  const [guardando, setGuardando] = useState(false);
+
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault();
+    setGuardando(true);
+    setError("");
+    try {
+      await pedir("/api/clientes", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId: ficha.id, telefono }),
+      });
+      toast.success("Teléfono guardado");
+      listo();
+    } catch (err) {
+      setError((err as Error).message);
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <Hoja titulo="Corregir teléfono" cerrar={cerrar}>
+      <form onSubmit={guardar} className="space-y-4">
+        <label className="block">
+          <span className="mb-1 block text-lg font-bold">Teléfono (sin 0 ni 15)</span>
+          <input autoFocus required type="tel" inputMode="tel" placeholder="223 615 1152" value={telefono} onChange={(e) => { setTelefono(e.target.value); setError(""); }} className={CAMPO} />
+        </label>
+        {error && <p className="rounded-2xl bg-red-100 p-3 text-base font-bold text-red-800">{error}</p>}
+        <button disabled={guardando} className="flex min-h-[60px] w-full items-center justify-center rounded-2xl bg-[#2d4a3e] text-xl font-bold text-white disabled:opacity-60">
+          {guardando ? <IconLoader2 className="animate-spin" /> : "Guardar teléfono"}
+        </button>
+      </form>
+    </Hoja>
   );
 }
 

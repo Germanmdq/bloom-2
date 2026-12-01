@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconLayoutDashboard, IconLayoutGrid, IconCoffee, IconListCheck, IconSettings, IconUsers, IconChartPie, IconToolsKitchen, IconPackage, IconMessageCircle, IconBriefcase, IconX, IconLogout, IconHome, IconQrcode, IconKey, IconShoppingBag} from "@tabler/icons-react";
+import { useStockBajo } from "@/lib/hooks/useStockBajo";
 import { useUserRole } from "@/lib/hooks/use-pos-data";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -35,6 +36,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
     const pathname = usePathname();
     const router = useRouter();
     const { data: role = 'WAITER' } = useUserRole();
+    const { data: stockBajo = [] } = useStockBajo(role === 'ADMIN' || role === 'MANAGER');
     const supabase = createClient();
 
     async function handleSignOut() {
@@ -106,6 +108,9 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                                 }`}>
                                     <Icon size={18} className={isActive ? "text-[#f5e8ca]" : "opacity-75"} />
                                     <span>{link.label}</span>
+                                    {link.href === "/dashboard/compras-y-stock" && stockBajo.length > 0 && (
+                                        <span className="ml-auto text-xs font-semibold opacity-75" aria-label={`${stockBajo.length} con poco stock`}>{stockBajo.length}</span>
+                                    )}
                                 </div>
                             </Link>
                         );

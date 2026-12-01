@@ -8,7 +8,6 @@ import { IconMenu2 } from "@tabler/icons-react";
 import { usePathname } from "next/navigation";
 import { SalesComparisonPanel, ComparisonType } from "@/components/dashboard/SalesComparisonPanel";
 import { PedidosSinTomar, PedidosWebProvider } from "./PedidosWeb";
-import { LowStockBanner } from "./LowStockBanner";
 import "@/app/dashboard/dashboard.css";
 
 export function DashboardClientLayout({
@@ -62,7 +61,6 @@ export function DashboardClientLayout({
           </header>
           <div className="mx-auto min-h-[calc(100%-4rem)] max-w-7xl p-4 pb-20 md:p-8 md:pb-8">
             <PedidosSinTomar oculto={pathname === "/dashboard/pedidos"} />
-            <LowStockBanner />
             {children}
           </div>
         </main>

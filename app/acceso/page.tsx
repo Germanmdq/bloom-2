@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IconArrowLeft, IconLoader2, IconPhone } from "@tabler/icons-react";
 import { formatPhone, normalizePhone, PHONE_ERROR } from "@/lib/phone";
 
@@ -23,8 +23,21 @@ export default function AccesoPage() {
   const [needsRegistration, setNeedsRegistration] = useState(false);
   const [needsPassword, setNeedsPassword] = useState(false);
   const [password, setPassword] = useState("");
-  const [personal, setPersonal] = useState(false);
-  const [usuario, setUsuario] = useState("");
+
+  // Si este dispositivo ya tiene la sesión abierta, no se vuelve a preguntar nada.
+  useEffect(() => {
+    let vivo = true;
+    fetch("/api/auth/yo", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((yo) => {
+        if (!vivo || !yo?.tipo) return;
+        const destino = safeRedirect(new URLSearchParams(window.location.search).get("redirect"));
+        if (yo.tipo === "personal") window.location.replace(destino.startsWith("/dashboard") ? destino : "/dashboard");
+        else window.location.replace(destino.startsWith("/dashboard") ? "/cuenta" : destino);
+      })
+      .catch(() => {});
+    return () => { vivo = false; };
+  }, []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -33,7 +46,7 @@ export default function AccesoPage() {
     setError("");
 
     const cleanPhone = normalizePhone(phone);
-    if (!personal && !cleanPhone) {
+    if (!cleanPhone) {
       setError(PHONE_ERROR);
       return;
     }
@@ -44,11 +57,11 @@ export default function AccesoPage() {
 
     setLoading(true);
     try {
-      if (needsPassword || personal) {
+      if (needsPassword) {
         const res = await fetch("/api/auth/staff-login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ usuario: personal ? usuario : cleanPhone, password }),
+          body: JSON.stringify({ usuario: cleanPhone, password }),
         });
         const out = (await res.json().catch(() => ({}))) as { error?: string };
         if (!res.ok) {
@@ -82,7 +95,8 @@ export default function AccesoPage() {
         return;
       }
 
-      window.location.assign(safeRedirect(new URLSearchParams(window.location.search).get("redirect")));
+      const destino = safeRedirect(new URLSearchParams(window.location.search).get("redirect"));
+      window.location.assign(destino.startsWith("/dashboard") ? "/cuenta" : destino);
     } catch {
       setError("No pudimos conectarnos. Revisá tu conexión e intentá de nuevo.");
     } finally {
@@ -107,26 +121,11 @@ export default function AccesoPage() {
             ☕
           </div>
           <h1 className="text-2xl font-black tracking-tight text-neutral-900">Ingresar</h1>
-          <p className="mt-1 text-lg font-semibold text-neutral-700">{personal ? "Personal de Bloom" : "Escribí tu teléfono, sin 0 ni 15"}</p>
+          <p className="mt-1 text-lg font-semibold text-neutral-700">Escribí tu teléfono, sin 0 ni 15</p>
         </div>
 
         <div className="glass-card p-8">
           <form onSubmit={handleSubmit} className="space-y-4">
-            {personal ? (
-            <div>
-              <label htmlFor="usuario" className="block text-lg font-bold text-neutral-700 mb-1.5">Teléfono o email</label>
-              <input
-                id="usuario"
-                type="text"
-                autoComplete="username"
-                autoCapitalize="none"
-                value={usuario}
-                onChange={(event) => { setUsuario(event.target.value); setError(""); }}
-                className="w-full min-h-[56px] rounded-2xl border-2 border-neutral-200 bg-white px-4 text-lg font-semibold outline-none focus:border-[#2d4a3e]"
-                autoFocus
-              />
-            </div>
-            ) : (
             <div>
               <label className="block text-[14px] font-bold text-neutral-700 mb-1.5">Número de teléfono</label>
               <div className="relative">
@@ -143,9 +142,8 @@ export default function AccesoPage() {
                 />
               </div>
             </div>
-            )}
 
-            {(needsPassword || personal) && (
+            {needsPassword && (
               <div>
                 <label className="block text-[14px] font-bold text-neutral-700 mb-1.5">Contraseña</label>
                 <input
@@ -188,18 +186,10 @@ export default function AccesoPage() {
               className="flex min-h-[54px] w-full items-center justify-center rounded-2xl text-[16px] font-black text-white shadow-md transition hover:opacity-90 disabled:opacity-60"
               style={{ backgroundColor: GREEN }}
             >
-              {loading ? <IconLoader2 className="h-5 w-5 animate-spin" /> : needsRegistration ? "CREAR CUENTA Y ENTRAR →" : needsPassword || personal ? "ENTRAR →" : "CONTINUAR →"}
+              {loading ? <IconLoader2 className="h-5 w-5 animate-spin" /> : needsRegistration ? "CREAR CUENTA Y ENTRAR →" : needsPassword ? "ENTRAR →" : "CONTINUAR →"}
             </button>
           </form>
         </div>
-
-        <button
-          type="button"
-          onClick={() => { setPersonal((v) => !v); setError(""); setPassword(""); setNeedsPassword(false); setNeedsRegistration(false); }}
-          className="mt-4 min-h-[48px] w-full text-base font-bold text-[#2d4a3e] underline"
-        >
-          {personal ? "Soy cliente" : "Soy del personal"}
-        </button>
       </div>
     </div>
   );

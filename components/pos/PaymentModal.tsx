@@ -202,9 +202,6 @@ export function PaymentModal({
                                                     {Number(cust.coffee_stamps || 0) >= 10 && (
                                                         <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200">☕ CAFÉ GRATIS</span>
                                                     )}
-                                                    {Number(cust.balance || 0) > 0 && (
-                                                        <span className="text-[10px] font-black text-red-500 bg-red-50 px-2 py-1 rounded-lg border border-red-100">DEUDOR: ${Number(cust.balance).toLocaleString('es-AR')}</span>
-                                                    )}
                                                 </div>
                                             </button>
                                         ))}

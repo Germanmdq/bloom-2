@@ -115,16 +115,16 @@ export default function MiPedidoPage() {
 
   if (!pedido) {
     return (
-      <main className="flex min-h-[100dvh] flex-col items-center justify-center gap-5 bg-[#f7f5ef] px-6 text-center">
-        <h1 className="text-2xl font-black text-[#1a3028]">
+      <main className="bloom-ui flex min-h-[100dvh] flex-col items-center justify-center gap-5 px-6 text-center">
+        <h1 className="text-2xl font-extrabold text-[#1a3028]">
           {sinConexion ? "No pudimos conectarnos" : "No tenés un pedido en curso"}
         </h1>
         {sinConexion && (
-          <button onClick={() => void cargar()} className="min-h-[56px] w-full max-w-sm rounded-2xl border-2 border-[#1a3028] text-lg font-black text-[#1a3028]">
+          <button onClick={() => void cargar()} className="min-h-[56px] w-full max-w-sm rounded-2xl border-2 border-[#1a3028] text-lg font-extrabold text-[#1a3028]">
             Probar de nuevo
           </button>
         )}
-        <Link href="/menu" className="flex min-h-[56px] w-full max-w-sm items-center justify-center rounded-2xl bg-[#1a3028] text-lg font-black text-white">
+        <Link href="/menu" className="flex min-h-[56px] w-full max-w-sm items-center justify-center rounded-2xl bg-[#1a3028] text-lg font-extrabold text-white">
           Hacer un pedido
         </Link>
       </main>
@@ -136,7 +136,7 @@ export default function MiPedidoPage() {
   const actual = pasos.indexOf(pedido.estado);
 
   return (
-    <div className="min-h-[100dvh] bg-[#f7f5ef] pb-8">
+    <div className="bloom-ui min-h-[100dvh] pb-8">
       <header className="px-4 py-3">
         <Link href="/" className="inline-flex min-h-[44px] items-center gap-2 text-base font-bold text-[#1a3028]">
           <IconArrowLeft size={22} /> Inicio
@@ -150,7 +150,7 @@ export default function MiPedidoPage() {
           className={`rounded-3xl px-5 py-6 text-center text-white ${cancelado ? "bg-red-700" : "bg-[#1a3028]"}`}
         >
           <p className="text-base font-bold opacity-80">Mi pedido</p>
-          <h1 className="mt-1 text-3xl font-black leading-tight">{mensajeCliente(pedido.estado, pedido.delivery)}</h1>
+          <h1 className="mt-1 text-3xl font-extrabold leading-tight">{mensajeCliente(pedido.estado, pedido.delivery)}</h1>
           {cancelado && <p className="mt-2 text-lg font-semibold">Si tenés dudas, comunicate con el local.</p>}
         </section>
 
@@ -159,7 +159,7 @@ export default function MiPedidoPage() {
         )}
 
         {!cancelado && (
-          <ol className="rounded-3xl bg-white p-5">
+          <ol className="glass-card p-5">
             {pasos.map((p, i) => {
               const hecho = i <= actual;
               return (
@@ -167,10 +167,10 @@ export default function MiPedidoPage() {
                   <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${hecho ? "bg-emerald-600 text-white" : "bg-neutral-200 text-neutral-400"}`}>
                     {hecho && <IconCheck size={20} stroke={3} />}
                   </span>
-                  <span className={`flex-1 text-lg ${i === actual ? "font-black text-[#1a3028]" : hecho ? "font-bold text-neutral-700" : "font-semibold text-neutral-500"}`}>
+                  <span className={`flex-1 text-lg ${i === actual ? "font-extrabold text-[#1a3028]" : hecho ? "font-bold text-neutral-700" : "font-semibold text-[#5f5c46]"}`}>
                     {ESTADO_LABEL[p]}
                   </span>
-                  {hecho && <span className="text-base font-semibold text-neutral-500">{hora(pedido.horas[p])}</span>}
+                  {hecho && <span className="text-base font-semibold text-[#5f5c46]">{hora(pedido.horas[p])}</span>}
                 </li>
               );
             })}
@@ -181,7 +181,7 @@ export default function MiPedidoPage() {
           <button
             onClick={avisarme}
             disabled={activando}
-            className="flex min-h-[60px] w-full items-center justify-center gap-3 rounded-2xl bg-[#c4b896] px-4 text-lg font-black text-[#1a3028] disabled:opacity-60"
+            className="flex min-h-[60px] w-full items-center justify-center gap-3 rounded-2xl bg-[#c4b896] px-4 text-lg font-extrabold text-[#1a3028] disabled:opacity-60"
           >
             {activando ? <IconLoader2 className="animate-spin" /> : <IconBell size={24} />} Avisarme en el teléfono
           </button>
@@ -193,11 +193,11 @@ export default function MiPedidoPage() {
           </p>
         )}
 
-        <section className="rounded-3xl bg-white p-5">
+        <section className="glass-card p-5">
           <ul className="space-y-1 text-lg font-semibold text-neutral-800">
             {pedido.items.map((i, n) => <li key={n}>{i.quantity} × {i.name}</li>)}
           </ul>
-          <p className="mt-3 flex justify-between border-t border-neutral-200 pt-3 text-xl font-black text-[#1a3028]">
+          <p className="mt-3 flex justify-between border-t border-neutral-200 pt-3 text-xl font-extrabold text-[#1a3028]">
             <span>Total</span><span>{arsFormatter.format(pedido.total)}</span>
           </p>
         </section>

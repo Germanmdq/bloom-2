@@ -1777,7 +1777,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                 >
                                     <span className="font-bold leading-tight">{c.full_name}</span>
                                     <span className="text-[11px] font-bold text-[#6b6756]">
-                                        {c.phone || "Sin tel"}{Number(c.balance || 0) > 0 ? ` · Deuda ${formatARS(c.balance)}` : ""}
+                                        {c.phone || "Sin tel"}
                                     </span>
                                 </button>
                             ))}
@@ -2003,9 +2003,6 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                                 <div className="font-bold text-gray-900 leading-tight">{c.full_name}</div>
                                                 <div className="flex justify-between w-full items-center mt-1">
                                                     <span className="text-[10px] text-gray-400 font-bold tracking-widest">{c.phone || "Sin tel"}</span>
-                                                    {Number(c.balance || 0) > 0 && (
-                                                        <span className="text-[10px] font-black text-red-500">Deuda: ${Number(c.balance).toLocaleString('es-AR')}</span>
-                                                    )}
                                                 </div>
                                             </button>
                                         ))}
@@ -2027,11 +2024,6 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                     {orderType === 'LOCAL' ? 'Salón' : orderType === 'DELIVERY' ? 'Delivery' : 'Retiro'}
                                 </button>
                                 <span className="text-[10px] text-slate-400 font-bold">• {cart.reduce((s, i) => s + i.quantity, 0)} ÍTEMS</span>
-                                {Number(selectedCustomerBalance) > 0 && !customerSearchQuery && (
-                                    <span className="text-[10px] font-black text-red-500 bg-red-50 px-2 py-0.5 rounded border border-red-100 ml-1">
-                                        DEUDA: ${Number(selectedCustomerBalance).toLocaleString('es-AR')}
-                                    </span>
-                                )}
                             </div>
                         </div>
                     </div>

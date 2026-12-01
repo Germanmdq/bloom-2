@@ -1,5 +1,7 @@
 "use client";
 
+import { VistaCuenta } from "@/components/cuenta/VistaCuenta";
+import type { CuentaCliente } from "@/lib/cuenta-cliente";
 import { arsFormatter } from "@/lib/format";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -9,34 +11,12 @@ import { createClient } from "@/lib/supabase/client";
 
 const GREEN = "#1a3028";
 
-type PaymentStatus = "pagado" | "pendiente" | "parcial" | "cancelado";
-type CuentaData = {
+type CuentaData = CuentaCliente & {
   profile: { fullName: string; phone: string; phoneFormatted: string; address: string };
-  balance: number;
   paymentsEnabled: boolean;
-  orders: Array<{
-    id: string;
-    createdAt: string;
-    total: number;
-    paymentStatus: PaymentStatus;
-    paidAmount: number;
-    onAccount: boolean;
-    channel: string;
-    items: Array<{ name: string; quantity: number }>;
-  }>;
-  movements: Array<{ id: string; date: string; type: "cargo" | "pago"; amount: number; detail: string }>;
 };
 
 const money = (n: number) => arsFormatter.format(n);
-const when = (iso: string) => new Date(iso).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
-
-const STATUS_STYLE: Record<PaymentStatus, { label: string; className: string }> = {
-  pagado: { label: "Pagado", className: "bg-emerald-100 text-emerald-800" },
-  pendiente: { label: "Impago", className: "bg-red-100 text-red-800" },
-  parcial: { label: "Pago parcial", className: "bg-amber-100 text-amber-900" },
-  cancelado: { label: "Cancelado", className: "bg-neutral-200 text-neutral-600" },
-};
-
 export default function CuentaPage() {
   const [data, setData] = useState<CuentaData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,6 +37,10 @@ export default function CuentaPage() {
         return;
       }
       const json = await res.json();
+      if (res.status === 403) {
+        window.location.replace("/dashboard"); // es personal: su lugar es el panel
+        return;
+      }
       if (!res.ok) {
         setError(json.error ?? "No pudimos cargar tu cuenta.");
         return;
@@ -181,58 +165,32 @@ export default function CuentaPage() {
 
         <div className="-mx-4"><PedidoActivoBanner /></div>
 
-        {data.balance <= 0 && (
-          <section className="rounded-3xl border border-emerald-200 bg-emerald-50 p-5">
-            <p className="text-base font-bold text-emerald-800">Cuenta corriente</p>
-            <p className="mt-1 text-3xl font-black text-emerald-900">
-              {data.balance < 0 ? `${money(-data.balance)} a favor` : "Estás al día"}
-            </p>
-          </section>
-        )}
-
-        {data.balance > 0 && (
-          <section className="rounded-3xl border border-amber-200 bg-amber-50 p-5">
-            <p className="text-xs font-bold uppercase tracking-widest text-amber-700">Saldo de cuenta corriente</p>
-            <p className="mt-1 text-3xl font-black text-amber-900">{money(data.balance)}</p>
-            <p className="mt-1 text-sm font-medium text-amber-800">Es lo que tenés pendiente de pago. Podés pagarlo online con tarjeta o QR (Getnet) o abonarlo en el local.</p>
-            <div className="mt-4 flex gap-2">
-              {(["total", "parcial"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setPayMode(m)}
-                  className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ${payMode === m ? "bg-amber-900 text-white" : "bg-white text-amber-900"}`}
-                >
-                  {m === "total" ? `Pagar todo (${money(data.balance)})` : "Pagar otro monto"}
-                </button>
-              ))}
-            </div>
-            {payMode === "parcial" && (
-              <input
-                className={`${inputClass} mt-3`}
-                inputMode="decimal"
-                placeholder="Monto a pagar"
-                value={payAmount}
-                onChange={(e) => setPayAmount(e.target.value)}
-              />
-            )}
-            <button
-              type="button"
-              onClick={pay}
-              disabled={paying || !data.paymentsEnabled}
-              className="mt-3 flex min-h-[50px] w-full items-center justify-center rounded-2xl bg-[#1a3028] text-sm font-black text-white disabled:opacity-60"
-            >
-              {paying ? <IconLoader2 className="h-5 w-5 animate-spin" /> : data.paymentsEnabled ? "PAGAR" : "PAGO ONLINE PRÓXIMAMENTE"}
-            </button>
-            {!data.paymentsEnabled && (
-              <p className="mt-2 text-center text-xs font-semibold text-amber-800">Por ahora podés abonar tu saldo en el local.</p>
-            )}
-          </section>
-        )}
-
         {payMessage && (
           <p className={`rounded-2xl px-4 py-3 text-sm font-semibold ${payMessage.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{payMessage.text}</p>
         )}
+
+        <VistaCuenta
+          cuenta={data}
+          pago={data.paymentsEnabled ? (
+            <div className="mt-3 space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                {(["total", "parcial"] as const).map((m) => (
+                  <button key={m} type="button" aria-pressed={payMode === m} onClick={() => setPayMode(m)} className={`btn ${payMode === m ? "btn-primary" : "btn-glass"}`}>
+                    {m === "total" ? "Pagar todo" : "Otro importe"}
+                  </button>
+                ))}
+              </div>
+              {payMode === "parcial" && (
+                <input className={inputClass} inputMode="decimal" placeholder="Importe" aria-label="Importe" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} />
+              )}
+              <button type="button" onClick={pay} disabled={paying} className="btn btn-primary w-full">
+                {paying ? <IconLoader2 className="h-5 w-5 animate-spin" /> : "Pagar"}
+              </button>
+            </div>
+          ) : (
+            <p className="mt-1 text-base font-medium text-[#5f5c46]">Se puede pagar en el local. Pago online: próximamente.</p>
+          )}
+        />
 
         <section className="glass-card p-5">
           <h2 className="mb-4 text-base font-black text-neutral-900">Mis datos</h2>
@@ -258,59 +216,6 @@ export default function CuentaPage() {
           </form>
         </section>
 
-        <section className="glass-card p-5">
-          <h2 className="mb-3 text-base font-black text-neutral-900">Movimientos de cuenta corriente</h2>
-          {data.movements.length === 0 ? (
-            <p className="text-sm font-medium text-neutral-500">Todavía no tenés movimientos.</p>
-          ) : (
-            <ul className="divide-y divide-neutral-100">
-              {data.movements.map((m) => (
-                <li key={m.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-neutral-800">{m.detail}</p>
-                    <p className="text-xs font-medium text-neutral-400">{when(m.date)}</p>
-                  </div>
-                  <p className={`shrink-0 text-sm font-black ${m.type === "pago" ? "text-emerald-600" : "text-neutral-800"}`}>
-                    {m.type === "pago" ? "−" : "+"} {money(m.amount)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="glass-card p-5">
-          <h2 className="mb-3 text-base font-black text-neutral-900">Mis pedidos</h2>
-          {data.orders.length === 0 ? (
-            <p className="text-sm font-medium text-neutral-500">Todavía no hiciste pedidos.</p>
-          ) : (
-            <ul className="space-y-3">
-              {data.orders.map((o) => {
-                const st = STATUS_STYLE[o.paymentStatus];
-                return (
-                  <li key={o.id} className="rounded-2xl border border-neutral-100 p-3.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-bold text-neutral-800">Pedido #{o.id.slice(0, 6).toUpperCase()}</p>
-                        <p className="text-xs font-medium text-neutral-400">{when(o.createdAt)}{o.onAccount ? " · Cuenta corriente" : ""}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-sm font-black text-neutral-900">{money(o.total)}</p>
-                        <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.className}`}>{st.label}</span>
-                      </div>
-                    </div>
-                    {o.paymentStatus === "parcial" && (
-                      <p className="mt-2 text-base font-semibold text-amber-900">Pagaste {money(o.paidAmount)}, resta {money(o.total - o.paidAmount)}.</p>
-                    )}
-                    {o.items.length > 0 && (
-                      <p className="mt-2 text-xs font-medium text-neutral-500">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(" · ")}</p>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
       </main>
     </div>
   );

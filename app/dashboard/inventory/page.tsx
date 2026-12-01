@@ -1,5 +1,6 @@
 "use client";
 
+import { LowStockBanner } from "@/components/dashboard/LowStockBanner";
 import { useState, useEffect, useMemo } from "react";
 import { 
     useStock, 
@@ -263,6 +264,7 @@ export default function InventoryPage() {
     return (
         <div className="p-4 md:p-8 max-w-7xl mx-auto pb-40">
             {/* HEADER & QUICK ACTIONS */}
+            <LowStockBanner />
             <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 mb-12">
                 <div>
                     <h1 className="text-4xl font-black text-gray-900 tracking-tight mb-1 uppercase">OPERACIONES</h1>

@@ -1,79 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useState } from "react";
+import { useStockBajo } from "@/lib/hooks/useStockBajo";
 import Link from "next/link";
 import { IconAlertTriangle, IconChevronRight, IconX } from "@tabler/icons-react";
 
-interface LowStockItem {
-    id: string;
-    name: string;
-    stock: number;
-    min_stock: number;
-    type: "product" | "insumo";
-}
-
+/** Solo en las pantallas de stock. En el resto del panel queda el número en el menú. */
 export function LowStockBanner() {
-    const [lowStockItems, setLowStockItems] = useState<LowStockItem[]>([]);
+    const { data: lowStockItems = [] } = useStockBajo();
     const [dismissed, setDismissed] = useState(false);
-    const supabase = createClient();
-
-    const fetchLowStock = async () => {
-        try {
-            // 1. Productos con track_stock
-            const [{ data: prods }, { data: insumos }] = await Promise.all([
-                supabase.from("products").select("id, name, stock, min_stock, track_stock").eq("track_stock", true),
-                supabase.from("insumos").select("id, nombre, stock_actual, stock_minimo, activo").eq("activo", true),
-            ]);
-
-            const lowProds: LowStockItem[] = (prods || [])
-                .filter((p: any) => Number(p.stock) <= Number(p.min_stock || 0))
-                .map((p: any) => ({
-                    id: p.id,
-                    name: p.name,
-                    stock: Number(p.stock) || 0,
-                    min_stock: Number(p.min_stock) || 0,
-                    type: "product" as const,
-                }));
-
-            const lowInsumos: LowStockItem[] = (insumos || [])
-                .filter((i: any) => Number(i.stock_actual) <= Number(i.stock_minimo || 0))
-                .map((i: any) => ({
-                    id: i.id,
-                    name: i.nombre,
-                    stock: Number(i.stock_actual) || 0,
-                    min_stock: Number(i.stock_minimo) || 0,
-                    type: "insumo" as const,
-                }));
-
-            setLowStockItems([...lowProds, ...lowInsumos]);
-        } catch (err) {
-            console.warn("Error fetching low stock:", err);
-        }
-    };
-
-    useEffect(() => {
-        fetchLowStock();
-
-        // Realtime subscription for product stock changes
-        const channel = supabase
-            .channel("low_stock_watch")
-            .on("postgres_changes", { event: "*", schema: "public", table: "products" }, () => {
-                fetchLowStock();
-            })
-            .on("postgres_changes", { event: "*", schema: "public", table: "insumos" }, () => {
-                fetchLowStock();
-            })
-            .subscribe();
-
-        return () => {
-            supabase.removeChannel(channel);
-        };
-    }, []);
 
     if (dismissed || lowStockItems.length === 0) return null;
 
-    const previewNames = lowStockItems.slice(0, 3).map(i => i.name).join(", ");
+    const previewNames = lowStockItems.slice(0, 3).join(", ");
     const remainingCount = lowStockItems.length - 3;
 
     return (

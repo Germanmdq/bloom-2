@@ -1,5 +1,6 @@
 "use client";
 
+import { LowStockBanner } from "@/components/dashboard/LowStockBanner";
 import { useState, useMemo } from "react";
 import {
     useProveedores, useInsumos, useInsumosByProveedor,
@@ -38,6 +39,7 @@ export default function ComprasYStockPage() {
     return (
         <div className="pb-40">
             {/* HEADER */}
+            <LowStockBanner />
             <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div>
                     <h1 className="text-4xl font-black text-gray-900 tracking-tight mb-1 uppercase">

@@ -805,11 +805,6 @@ export default function TablesPage() {
                                 <div className="flex items-center justify-between p-3 bg-gray-900 rounded-xl">
                                     <div className="flex items-center gap-3 flex-1 min-w-0">
                                         <span className="text-sm font-black text-white truncate">✓ {newTableName}</span>
-                                        {Number(newTableCustomerBalance) > 0 && (
-                                            <span className="shrink-0 text-[10px] font-black text-red-400 bg-red-400/10 px-2 py-0.5 rounded border border-red-400/20">
-                                                DEUDA: ${Number(newTableCustomerBalance).toLocaleString('es-AR')}
-                                            </span>
-                                        )}
                                     </div>
                                     <button
                                         onClick={() => { setNewTableCustomerId(null); setNewTableCustomerBalance(null); setNewTableName(""); setNewTableIdInput(""); setCustomerSearch(""); setShowRegisterNew(false); }}
@@ -877,13 +872,6 @@ export default function TablesPage() {
                                                             {c.phone && <p className="text-xs text-gray-400">{c.phone}</p>}
                                                         </div>
                                                     </div>
-                                                    {Number(c.balance || 0) > 0 && (
-                                                        <div className="shrink-0 ml-2">
-                                                            <span className="text-[10px] font-black text-red-500 bg-red-50 px-2 py-1 rounded-lg border border-red-100">
-                                                                DEUDA: ${Number(c.balance).toLocaleString('es-AR')}
-                                                            </span>
-                                                        </div>
-                                                    )}
                                                 </button>
                                             ))}
                                         </div>
@@ -998,11 +986,6 @@ export default function TablesPage() {
                                                         <p className="text-sm font-bold text-gray-800 truncate">{c.full_name}</p>
                                                         {c.phone && <p className="text-xs text-gray-400 truncate">{c.phone}</p>}
                                                     </div>
-                                                    {Number(c.balance || 0) > 0 && (
-                                                        <span className="shrink-0 text-[10px] font-black text-red-500 bg-red-50 px-2 py-1 rounded-lg border border-red-100">
-                                                            DEUDA: ${Number(c.balance).toLocaleString('es-AR')}
-                                                        </span>
-                                                    )}
                                                 </button>
                                             ))}
                                         </div>
