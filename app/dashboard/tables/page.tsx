@@ -1,16 +1,12 @@
 "use client";
 
-import { Alert, EmptyState, Loading } from "@/components/ui/feedback";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { controlClass } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
 import { normalizePhone, PHONE_ERROR } from "@/lib/phone";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
 import { Table, TableStatus } from "@/lib/types";
 import { OrderSheet } from "@/components/dashboard/OrderSheet";
 import { createClient } from "@/lib/supabase/client";
-import { IconBell, IconLoader2, IconX, IconTruck, IconShoppingBag, IconClock } from "@tabler/icons-react";
+import { IconLoader2, IconX, IconTruck, IconShoppingBag, IconClock } from "@tabler/icons-react";
 import { useEscape } from "@/lib/hooks/useEscape";
 
 type WebOrder = {
@@ -617,7 +613,10 @@ export default function TablesPage() {
 
     if (!mounted) {
         return (
-            <Loading label="Cargando las mesas…" />
+            <div className="flex flex-col items-center justify-center py-40 gap-4">
+                <IconLoader2 className="animate-spin text-gray-200" size={64} />
+                <p className="text-gray-400 font-bold text-xs">Cargando salón...</p>
+            </div>
         );
     }
 
@@ -654,7 +653,8 @@ export default function TablesPage() {
                 {newOrderToasts.map((toast) => {
                     const isDelivery = toast.delivery_type === 'delivery' || toast.order_type === 'DELIVERY';
                     const isTakeaway = toast.delivery_type === 'takeaway' || toast.order_type === 'TAKEAWAY';
-                    const label = isDelivery ? 'Delivery' : isTakeaway ? 'Retiro' : `Mesa ${toast.table_id ?? ''}`;
+                    const label = isDelivery ? '🛵 Delivery' : isTakeaway ? '🏃 Retiro' : `🍽️ Mesa ${toast.table_id ?? ''}`;
+                    const bg = isDelivery ? 'from-red-500 to-rose-600' : isTakeaway ? 'from-amber-500 to-orange-500' : 'from-emerald-500 to-green-600';
                     return (
                         <motion.div
                             key={toast.id}
@@ -662,17 +662,17 @@ export default function TablesPage() {
                             animate={{ opacity: 1, y: 0, x: 0 }}
                             exit={{ opacity: 0, y: -60, x: 20 }}
                             transition={{ type: 'spring', damping: 20, stiffness: 200 }}
-                            className={`fixed top-4 right-4 z-[999] bg-brand text-cream rounded-card shadow-2xl px-5 py-4 min-w-[260px] max-w-[320px] cursor-pointer select-none`}
+                            className={`fixed top-4 right-4 z-[999] bg-gradient-to-br ${bg} text-white rounded-2xl shadow-2xl px-5 py-4 min-w-[260px] max-w-[320px] cursor-pointer select-none`}
                             onClick={() => setNewOrderToasts(prev => prev.filter(t => t.id !== toast.id))}
                         >
                             <div className="flex items-center gap-3">
-                                <IconBell size={28} className="shrink-0 text-gold" />
+                                <div className="text-2xl">🔔</div>
                                 <div className="flex-1">
                                     <p className="text-xs font-bold opacity-80 mb-0.5">{label} — Nuevo pedido</p>
                                     <p className="font-black text-base leading-tight">{toast.customer_name}</p>
                                     <p className="text-sm font-semibold opacity-90 mt-0.5">${toast.total.toLocaleString('es-AR')}</p>
                                 </div>
-                                <button className="min-h-11 px-2 text-base font-bold underline">Cerrar</button>
+                                <button className="opacity-60 hover:opacity-100 text-white">✕</button>
                             </div>
                             {/* Barra de progreso */}
                             <motion.div
@@ -714,7 +714,7 @@ export default function TablesPage() {
                             value={quickPayInput}
                             onChange={(e) => setQuickPayInput(e.target.value)}
                             onKeyDown={(e) => { if (e.key === 'Enter') handleQuickPayConfirm(); }}
-                            className={cn(controlClass, "min-h-12 text-base mb-6")}
+                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-6 py-4 font-black text-lg outline-none focus:ring-2 ring-black/5 mb-6"
                         />
 
                         <div className="flex gap-4">
@@ -726,7 +726,7 @@ export default function TablesPage() {
                             </button>
                             <button
                                 onClick={handleQuickPayConfirm}
-                                className={buttonVariants({ size: "sm", className: "flex-1" })}
+                                className="flex-1 py-4 font-bold text-white bg-brand hover:scale-105 active:scale-95 rounded-2xl transition-all shadow-xl"
                             >
                                 Seleccionar Mesa
                             </button>
@@ -845,7 +845,7 @@ export default function TablesPage() {
                                             }
                                         }}
                                         onKeyDown={(e) => { if (e.key === 'Enter' && !showRegisterNew) handleOpenTable(); }}
-                                        className={cn(controlClass, "min-h-12 text-base")}
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-5 py-4 font-bold text-base outline-none focus:border-brand focus:ring-2 ring-black/5 transition-all"
                                     />
                                     {isSearching && (
                                         <IconLoader2 className="absolute right-4 top-1/2 -translate-y-1/2 animate-spin text-gray-300" size={16} />
@@ -906,7 +906,7 @@ export default function TablesPage() {
                                     placeholder="Teléfono (opcional)"
                                     value={newCustomerPhone}
                                     onChange={(e) => setNewCustomerPhone(e.target.value)}
-                                    className={cn(controlClass, "min-h-12 text-base mb-3")}
+                                    className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 font-bold text-sm outline-none focus:border-brand mb-3 transition-all"
                                 />
                                 <div className="flex gap-2">
                                     <button
@@ -921,7 +921,7 @@ export default function TablesPage() {
                                     <button
                                         onClick={handleRegisterNewCustomer}
                                         disabled={isRegisteringCustomer}
-                                        className={buttonVariants({ size: "sm", className: "flex-1" })}
+                                        className="flex-1 py-2.5 text-xs font-bold text-white bg-brand hover:bg-brand rounded-xl transition-all disabled:opacity-50"
                                     >
                                         {isRegisteringCustomer ? 'Guardando...' : newCustomerPhone.trim() ? 'Guardar cliente' : 'Usar como alias'}
                                     </button>
@@ -948,7 +948,7 @@ export default function TablesPage() {
                             </button>
                             <button
                                 onClick={() => handleOpenTable()}
-                                className={buttonVariants({ size: "sm", className: "flex-1" })}
+                                className="flex-1 py-4 font-bold text-white bg-brand hover:scale-105 active:scale-95 rounded-2xl transition-all shadow-xl"
                             >
                                 Abrir Mesa
                             </button>
@@ -957,9 +957,13 @@ export default function TablesPage() {
                 </div>
             )}
 
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto">
-                    <h1 className="text-2xl font-bold md:text-3xl">Mesas</h1>
+            <div className="flex flex-wrap justify-between items-center gap-4 mb-6 sm:mb-8">
+                <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+                    <div>
+                        <h1 className="text-4xl font-black text-gray-900">
+                            Bloom <span className="text-gray-300 font-light italic">OS</span>
+                        </h1>
+                    </div>
                     <div className="flex w-full sm:w-auto items-center gap-2">
                         <div className="relative flex-1 sm:flex-none">
                             <input
@@ -968,7 +972,7 @@ export default function TablesPage() {
                                 placeholder="Buscar mesa, cliente o proveedor (F1)..."
                                 value={tableSearch}
                                 onChange={(e) => setTableSearch(e.target.value)}
-                                className={cn(controlClass, "min-h-12 text-base sm:w-64")}
+                                className="w-full sm:w-64 bg-white border border-gray-200 rounded-xl px-4 py-2 font-bold outline-none focus:border-brand focus:ring-2 focus:ring-black/5 transition-all shadow-sm"
                             />
                             {isGlobalSearching && (
                                 <IconLoader2 className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-gray-300" size={16} />
@@ -1058,9 +1062,9 @@ export default function TablesPage() {
                         </div>
                         <button
                             onClick={() => setIsNewTableModalOpen(true)}
-                            className={buttonVariants({ size: "sm" })}
+                            className="bg-brand text-white px-6 py-2 rounded-xl font-bold text-xs hover:scale-105 active:scale-95 transition-all shadow-xl"
                         >
-                            Abrir mesa
+                            + Abrir Mesa
                         </button>
                     </div>
                 </div>
@@ -1075,33 +1079,52 @@ export default function TablesPage() {
                     )}
 
                     <div className="flex gap-3">
-                        <div className="flex items-center gap-1.5 text-base font-semibold text-ink-soft">
-                            <div className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Salón
+                        <div className="flex items-center gap-1.5 text-xs text-gray-500 font-bold">
+                            <div className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.4)]" /> Salón
                         </div>
-                        <div className="flex items-center gap-1.5 text-base font-semibold text-ink-soft">
-                            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Retiro
+                        <div className="flex items-center gap-1.5 text-xs text-gray-500 font-bold">
+                            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.4)]" /> Retiro
                         </div>
-                        <div className="flex items-center gap-1.5 text-base font-semibold text-ink-soft">
-                            <div className="w-2.5 h-2.5 rounded-full bg-red-500" /> Delivery
+                        <div className="flex items-center gap-1.5 text-xs text-gray-500 font-bold">
+                            <div className="w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.4)]" /> Delivery
                         </div>
                     </div>
                 </div>
             </div>
 
             {loading && tables.length === 0 ? (
-                <Loading label="Cargando las mesas…" />
+                <div className="flex flex-col items-center justify-center py-40 gap-4">
+                    <IconLoader2 className="animate-spin text-gray-200" size={64} />
+                    <p className="text-gray-400 font-bold text-xs">Sincronizando salón...</p>
+                </div>
             ) : error ? (
-                <Alert tone="bad" action={<Button size="sm" variant="outline" onClick={() => fetchTables()}>Reintentar</Button>}>
-                    No se pudieron cargar las mesas. {error}
-                </Alert>
+                <div className="flex flex-col items-center justify-center py-40 gap-4 text-center">
+                    <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mb-2">
+                        <span className="text-2xl">⚠️</span>
+                    </div>
+                    <p className="text-red-500 font-bold text-xs">Error de Conexión</p>
+                    <p className="text-gray-500 text-sm max-w-md">{error}</p>
+                    <button
+                        onClick={() => fetchTables()}
+                        className="mt-4 px-6 py-2 bg-brand text-white rounded-full text-xs font-bold hover:bg-brand transition-colors"
+                    >
+                        Reintentar
+                    </button>
+                </div>
             ) : filteredSortedTables.length === 0 && filteredWebOrders.length === 0 ? (
-                <EmptyState
-                    icon={<IconShoppingBag size={30} />}
-                    title={tableSearch ? "No encontramos esa mesa" : "No hay mesas abiertas"}
-                    description={tableSearch ? "Probá con otro número o nombre." : undefined}
-                >
-                    <Button block onClick={() => setIsNewTableModalOpen(true)}>Abrir mesa</Button>
-                </EmptyState>
+                <div className="flex flex-col items-center justify-center py-40 gap-4 text-center">
+                    <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-2">
+                        <span className="text-2xl opacity-50">🍽️</span>
+                    </div>
+                    <p className="text-gray-400 font-bold text-xs">Salón Vacío</p>
+                    <p className="text-gray-400 text-sm max-w-md">{tableSearch ? 'No se encontraron resultados para la búsqueda.' : 'No hay mesas abiertas en este momento.'}</p>
+                    <button
+                        onClick={() => setIsNewTableModalOpen(true)}
+                        className="mt-2 px-6 py-3 bg-brand text-white text-xs font-bold rounded-2xl hover:scale-105 active:scale-95 transition-all shadow-lg"
+                    >
+                        + Abrir Mesa
+                    </button>
+                </div>
             ) : (
                 <>
                 {(() => {
@@ -1116,19 +1139,19 @@ export default function TablesPage() {
                     const s = cols === 3 ? {
                         minH: 'min-h-[150px] lg:min-h-[170px]', pad: 'p-3.5 lg:p-5', gap: 'gap-3 lg:gap-5',
                         name: 'text-lg lg:text-2xl', badge: 'text-xs lg:text-xs', meta: 'text-xs',
-                        total: 'text-lg lg:text-xl', time: 'text-xs lg:text-sm', iconSize: 18,
+                        total: 'text-lg lg:text-xl', time: 'text-xs lg:text-sm', iconSize: 14,
                     } : cols === 4 ? {
                         minH: 'min-h-[150px] lg:min-h-[155px]', pad: 'p-3.5 lg:p-4', gap: 'gap-3 lg:gap-4',
                         name: 'text-lg lg:text-xl', badge: 'text-xs lg:text-xs', meta: 'text-xs lg:text-xs',
-                        total: 'text-lg', time: 'text-xs', iconSize: 18,
+                        total: 'text-lg', time: 'text-xs', iconSize: 12,
                     } : cols === 5 ? {
                         minH: 'min-h-[150px] lg:min-h-[140px]', pad: 'p-3.5 lg:p-4', gap: 'gap-3',
                         name: 'text-lg', badge: 'text-xs lg:text-xs', meta: 'text-xs lg:text-xs',
-                        total: 'text-lg lg:text-base', time: 'text-xs lg:text-xs', iconSize: 18,
+                        total: 'text-lg lg:text-base', time: 'text-xs lg:text-xs', iconSize: 11,
                     } : {
                         minH: 'min-h-[150px] lg:min-h-[125px]', pad: 'p-3.5 lg:p-3', gap: 'gap-3 lg:gap-2',
-                        name: 'text-lg lg:text-base', badge: 'text-xs ', meta: 'text-xs lg:text-xs',
-                        total: 'text-lg lg:text-sm', time: 'text-xs lg:text-xs', iconSize: 18,
+                        name: 'text-lg lg:text-base', badge: 'text-xs lg:text-[6px]', meta: 'text-xs lg:text-xs',
+                        total: 'text-lg lg:text-sm', time: 'text-xs lg:text-xs', iconSize: 10,
                     };
 
                     return (
@@ -1149,7 +1172,7 @@ export default function TablesPage() {
                                      <motion.div
                                          key={order.id}
                                          layoutId={`weborder-${order.id}`}
-                                         whileHover={{ scale: 1.01 }}
+                                         whileHover={{ scale: 1.03 }}
                                          whileTap={{ scale: 0.97 }}
                                          onClick={() => setSelectedWebOrder(order)}
                                          className={`rounded-card ${s.pad} flex flex-col justify-between cursor-pointer transition-all duration-300 relative overflow-hidden ${s.minH} ${
@@ -1195,8 +1218,8 @@ export default function TablesPage() {
 
                                          {/* Fila inferior: items izquierda + total derecha */}
                                          <div className="flex items-center justify-between w-full">
-                                             <span className={`${s.meta} font-bold opacity-95 text-white`}>
-                                                 {itemCount > 0 ? `${itemCount} productos` : '—'}
+                                             <span className={`${s.meta} font-bold opacity-60 text-white`}>
+                                                 {itemCount > 0 ? `${itemCount} items` : '—'}
                                              </span>
                                              <span className={`${s.total} font-black text-white whitespace-nowrap`}>
                                                  ${Number(order.total || 0).toLocaleString('es-AR')}
@@ -1234,7 +1257,7 @@ export default function TablesPage() {
                                     <motion.div
                                         key={table.id}
                                         layoutId={`table-${table.id}`}
-                                        whileHover={{ scale: 1.01 }}
+                                        whileHover={{ scale: 1.03 }}
                                         whileTap={{ scale: 0.97 }}
                                         onClick={() => {
                                             if (isFree) {
@@ -1291,8 +1314,8 @@ export default function TablesPage() {
 
                                         {/* Fila inferior: items izquierda + total derecha */}
                                         <div className="flex items-center justify-between w-full">
-                                            <span className={`${s.meta} font-bold ${isFree ? 'text-gray-400' : 'opacity-95'} ${styles.textColor}`}>
-                                                {isFree ? 'Disponible' : (itemCount > 0 ? `${itemCount} productos` : '—')}
+                                            <span className={`${s.meta} font-bold ${isFree ? 'text-gray-400' : 'opacity-60'} ${styles.textColor}`}>
+                                                {isFree ? 'Disponible' : (itemCount > 0 ? `${itemCount} items` : '—')}
                                             </span>
                                             <span className={`${s.total} font-black whitespace-nowrap ${isFree ? 'text-gray-300' : styles.textColor}`}>
                                                 {isFree ? '$0' : `$${Number(table.total || 0).toLocaleString('es-AR')}`}

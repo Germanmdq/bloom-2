@@ -1,6 +1,5 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
 import { IconLayoutGrid, IconX } from "@tabler/icons-react";
 import { WEB_ORDER_TABLE_DELIVERY, WEB_ORDER_TABLE_RETIRO } from "@/lib/orders/web-virtual-tables";
 
@@ -52,7 +51,7 @@ export function WebOrderList({ tableId, webOrders, onSelectOrder, onClose }: Web
                 <h2 className="text-2xl font-black text-gray-400 mb-4">
                     No hay pedidos pendientes
                 </h2>
-                <button onClick={onClose} className={buttonVariants({ size: "sm" })}>
+                <button onClick={onClose} className="px-8 py-3 bg-brand text-white rounded-xl font-bold">
                     Volver al Salón
                 </button>
             </div>

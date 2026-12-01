@@ -1,6 +1,5 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { IconCalendar, IconClock, IconUsers, IconPhone, IconCircleCheck, IconCircleX, IconRefresh } from "@tabler/icons-react";
@@ -59,7 +58,7 @@ export default function ReservationsPage() {
                         <p className="text-sm text-warn font-bold mt-0.5">{pending} pendiente{pending > 1 ? "s" : ""} de confirmar</p>
                     )}
                 </div>
-                <button onClick={load} className={buttonVariants({ variant: "soft", size: "sm" })}>
+                <button onClick={load} className="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 transition-colors">
                     <IconRefresh size={18} className="text-gray-500" />
                 </button>
             </div>
@@ -121,13 +120,13 @@ export default function ReservationsPage() {
                                     <div className="flex gap-2 pt-1">
                                         <button
                                             onClick={() => updateStatus(r.id, "CONFIRMED")}
-                                            className={buttonVariants({ variant: "ok", size: "sm", className: "flex-1" })}
+                                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-ok hover:bg-ok text-white text-sm font-black transition-colors"
                                         >
                                             <IconCircleCheck size={16} /> Confirmar
                                         </button>
                                         <button
                                             onClick={() => updateStatus(r.id, "CANCELLED")}
-                                            className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}
+                                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-gray-100 hover:bg-bad-soft text-gray-500 hover:text-bad text-sm font-black transition-colors"
                                         >
                                             <IconCircleX size={16} /> Cancelar
                                         </button>

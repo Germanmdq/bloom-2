@@ -1,8 +1,5 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
-import { controlClass } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
 import { useState, useMemo, useEffect } from "react";
 import { usePagarSaldoProveedor, useUpdateGastoFijo, useCreateGastoFijo, useDeleteGastoFijo, useCompras, useCreateProveedor, useUpdateProveedor } from "@/lib/hooks/use-compras-stock";
 import { IconPackage, IconUsers, IconSearch, IconAlertTriangle, IconCoin, IconReceipt, IconPlus, IconX, IconEdit, IconTrash, IconDownload, IconShoppingCart, IconChevronDown } from "@tabler/icons-react";
@@ -266,7 +263,7 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
             <div className="flex gap-3 mb-6">
                 <div className="relative flex-1">
                     <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={18} />
-                    <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder={`Buscar ${tab}...`} className={cn(controlClass, "min-h-12 text-base pl-12")} />
+                    <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder={`Buscar ${tab}...`} className="w-full h-12 pl-12 pr-4 rounded-xl bg-white border border-gray-100 font-bold outline-none text-sm" />
                 </div>
                 <button
                     onClick={handleExport}
@@ -470,7 +467,7 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                                                             </div>
                                                             <div className="flex items-center justify-between gap-3 md:flex-col md:items-end">
                                                                 <div className="flex gap-2">
-                                                                    <button onClick={() => setProveedorModal(prov)} className={buttonVariants({ variant: "soft", size: "icon" })}>
+                                                                    <button onClick={() => setProveedorModal(prov)} className="w-9 h-9 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-brand hover:text-white transition-all">
                                                                         <IconEdit size={16} />
                                                                     </button>
                                                                     {(prov.saldo_cc || 0) > 0 && (
@@ -503,7 +500,7 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                     <div className="flex justify-end mb-4">
                         <button
                             onClick={() => setGastoModal({ nombre: '', monto: 0, fecha_vencimiento: new Date().toISOString().split('T')[0], categoria: 'normal' })}
-                            className={buttonVariants({ size: "sm" })}
+                            className="bg-brand text-white px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2 hover:bg-brand transition-all"
                         >
                             <IconPlus size={16} /> Agregar Gasto
                         </button>
@@ -518,10 +515,10 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                                 <div className="flex items-center gap-4">
                                     <p className="font-black text-lg">${g.monto.toLocaleString('es-AR')}</p>
                                     <div className="flex gap-2">
-                                        <button onClick={() => setGastoModal(g)} className={buttonVariants({ variant: "soft", size: "icon" })}>
+                                        <button onClick={() => setGastoModal(g)} className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-brand hover:text-white transition-all">
                                             <IconEdit size={16} />
                                         </button>
-                                        <button onClick={() => handleDeleteGasto(g.id)} className={buttonVariants({ variant: "danger-soft", size: "icon" })}>
+                                        <button onClick={() => handleDeleteGasto(g.id)} className="w-8 h-8 rounded-lg bg-bad-soft flex items-center justify-center text-bad hover:bg-bad hover:text-white transition-all">
                                             <IconTrash size={16} />
                                         </button>
                                     </div>
@@ -540,13 +537,13 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                         <h3 className="text-xl font-black mb-1">Abonar a {pagoModal.nombre}</h3>
                         <p className="text-sm text-gray-400 font-bold mb-6">Deuda total: ${(pagoModal.saldo_cc || 0).toLocaleString('es-AR')}</p>
                         
-                        <input type="number" value={montoPago} onChange={e => setMontoPago(e.target.value)} placeholder="Monto a abonar (ej. adelanto)" className={cn(controlClass, "min-h-12 text-base mb-3")} />
+                        <input type="number" value={montoPago} onChange={e => setMontoPago(e.target.value)} placeholder="Monto a abonar (ej. adelanto)" className="w-full h-14 px-6 rounded-xl bg-gray-50 font-bold outline-none text-lg mb-3" />
                         
-                        <input type="text" value={motivoPago} onChange={e => setMotivoPago(e.target.value)} placeholder="Motivo (opcional)" className={cn(controlClass, "min-h-12 text-base mb-6")} />
+                        <input type="text" value={motivoPago} onChange={e => setMotivoPago(e.target.value)} placeholder="Motivo (opcional)" className="w-full h-14 px-6 rounded-xl bg-gray-50 font-bold outline-none text-sm mb-6" />
 
                         <div className="flex gap-3">
-                            <button onClick={() => { setPagoModal(null); setMotivoPago(''); }} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cancelar</button>
-                            <button onClick={handlePago} className={buttonVariants({ variant: "ok", size: "sm", className: "flex-[2]" })}>Confirmar</button>
+                            <button onClick={() => { setPagoModal(null); setMotivoPago(''); }} className="flex-1 h-12 rounded-xl bg-gray-100 font-black text-gray-400 text-xs">Cancelar</button>
+                            <button onClick={handlePago} className="flex-[2] h-12 rounded-xl bg-ok text-white font-black text-xs hover:scale-105 active:scale-95 transition-all">Confirmar</button>
                         </div>
                     </motion.div>
                 </div>
@@ -562,19 +559,19 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                         <div className="space-y-4 mb-6">
                             <div>
                                 <label className="block text-xs font-black text-gray-400 mb-1">Nombre</label>
-                                <input type="text" value={gastoModal.nombre} onChange={e => setGastoModal({...gastoModal, nombre: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} />
+                                <input type="text" value={gastoModal.nombre} onChange={e => setGastoModal({...gastoModal, nombre: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                             </div>
                             <div>
                                 <label className="block text-xs font-black text-gray-400 mb-1">Monto ($)</label>
-                                <input type="number" value={gastoModal.monto} onChange={e => setGastoModal({...gastoModal, monto: parseFloat(e.target.value) || 0})} className={cn(controlClass, "min-h-12 text-base")} />
+                                <input type="number" value={gastoModal.monto} onChange={e => setGastoModal({...gastoModal, monto: parseFloat(e.target.value) || 0})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                             </div>
                             <div>
                                 <label className="block text-xs font-black text-gray-400 mb-1">Vencimiento</label>
-                                <input type="date" value={gastoModal.fecha_vencimiento} onChange={e => setGastoModal({...gastoModal, fecha_vencimiento: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} />
+                                <input type="date" value={gastoModal.fecha_vencimiento} onChange={e => setGastoModal({...gastoModal, fecha_vencimiento: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                             </div>
                             <div>
                                 <label className="block text-xs font-black text-gray-400 mb-1">Prioridad</label>
-                                <select value={gastoModal.categoria} onChange={e => setGastoModal({...gastoModal, categoria: e.target.value})} className={cn(controlClass, "min-h-12 text-base")}>
+                                <select value={gastoModal.categoria} onChange={e => setGastoModal({...gastoModal, categoria: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none">
                                     <option value="normal">Normal</option>
                                     <option value="urgente">Urgente</option>
                                 </select>
@@ -582,8 +579,8 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                         </div>
 
                         <div className="flex gap-3">
-                            <button onClick={() => setGastoModal(null)} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cancelar</button>
-                            <button onClick={handleSaveGasto} disabled={updateGasto.isPending || createGasto.isPending} className={buttonVariants({ size: "sm", className: "flex-[2]" })}>Guardar</button>
+                            <button onClick={() => setGastoModal(null)} className="flex-1 h-12 rounded-xl bg-gray-100 font-black text-gray-400 text-xs">Cancelar</button>
+                            <button onClick={handleSaveGasto} disabled={updateGasto.isPending || createGasto.isPending} className="flex-[2] h-12 rounded-xl bg-brand text-white font-black text-xs hover:scale-105 active:scale-95 transition-all">Guardar</button>
                         </div>
                     </motion.div>
                 </div>
@@ -599,21 +596,21 @@ export function GestionPanel({ proveedores, insumos, gastos }: { proveedores: Pr
                         <div className="space-y-4 mb-6">
                             <div>
                                 <label className="block text-xs font-black text-gray-400 mb-1">Nombre / Razón Social</label>
-                                <input type="text" value={proveedorModal.nombre} onChange={e => setProveedorModal({...proveedorModal, nombre: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} />
+                                <input type="text" value={proveedorModal.nombre} onChange={e => setProveedorModal({...proveedorModal, nombre: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                             </div>
                             <div>
                                 <label className="block text-xs font-black text-gray-400 mb-1">CUIT (Opcional)</label>
-                                <input type="text" value={proveedorModal.cuit || ''} onChange={e => setProveedorModal({...proveedorModal, cuit: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} />
+                                <input type="text" value={proveedorModal.cuit || ''} onChange={e => setProveedorModal({...proveedorModal, cuit: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                             </div>
                             <div>
                                 <label className="block text-xs font-black text-gray-400 mb-1">Teléfono (Opcional)</label>
-                                <input type="text" value={proveedorModal.telefono || ''} onChange={e => setProveedorModal({...proveedorModal, telefono: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} />
+                                <input type="text" value={proveedorModal.telefono || ''} onChange={e => setProveedorModal({...proveedorModal, telefono: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                             </div>
                         </div>
 
                         <div className="flex gap-3">
-                            <button onClick={() => setProveedorModal(null)} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cancelar</button>
-                            <button onClick={handleSaveProveedor} disabled={createProveedor.isPending || updateProveedor.isPending} className={buttonVariants({ size: "sm", className: "flex-[2]" })}>Guardar</button>
+                            <button onClick={() => setProveedorModal(null)} className="flex-1 h-12 rounded-xl bg-gray-100 font-black text-gray-400 text-xs">Cancelar</button>
+                            <button onClick={handleSaveProveedor} disabled={createProveedor.isPending || updateProveedor.isPending} className="flex-[2] h-12 rounded-xl bg-brand text-white font-black text-xs hover:scale-105 active:scale-95 transition-all">Guardar</button>
                         </div>
                     </motion.div>
                 </div>

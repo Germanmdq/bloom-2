@@ -1,6 +1,5 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { IconEdit, IconTrash, IconX } from "@tabler/icons-react";
 import { DashboardProduct } from "@/lib/types";
@@ -67,13 +66,13 @@ export function CategoryDetailModal({ categoryName, products, onEdit, onDelete, 
                                 <div className="mt-auto pt-4 border-t border-gray-100 flex items-center gap-2 justify-end">
                                     <button
                                         onClick={() => onEdit(product)}
-                                        className={buttonVariants({ variant: "soft", size: "sm" })}
+                                        className="p-2 rounded-xl bg-gray-50 text-ink hover:bg-gray-100 transition-colors"
                                     >
                                         <IconEdit size={18} />
                                     </button>
                                     <button
                                         onClick={() => onDelete(product.id)}
-                                        className={buttonVariants({ variant: "danger-soft", size: "sm" })}
+                                        className="p-2 rounded-xl bg-bad-soft text-bad hover:bg-bad-soft transition-colors"
                                     >
                                         <IconTrash size={18} />
                                     </button>

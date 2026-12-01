@@ -1,8 +1,5 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
-import { controlClass } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { IconDeviceFloppy, IconBuildingStore, IconAdjustments, IconDatabase, IconPrinter, IconShield, IconDownload, IconLayoutGrid, IconKeyboard, IconStar, IconCheck, IconSpeakerphone, IconPlus, IconTrash, IconEdit, IconX } from "@tabler/icons-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -305,7 +302,7 @@ export default function SettingsPage() {
                 <button
                     onClick={handleSave}
                     disabled={isLoading}
-                    className={buttonVariants({ size: "sm", className: "self-start sm:self-auto" })}
+                    className="bg-brand text-gold px-6 py-3 rounded-2xl font-black flex items-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-xl disabled:opacity-50 self-start sm:self-auto"
                 >
                     {isLoading ? "Guardando..." : <><IconDeviceFloppy size={18} /> Guardar</>}
                 </button>
@@ -335,7 +332,7 @@ export default function SettingsPage() {
                                 max={200}
                                 value={mesas}
                                 onChange={e => setMesas(Math.max(1, Math.min(200, Number(e.target.value))))}
-                                className={cn(controlClass, "min-h-12 text-base")}
+                                className="w-full h-12 px-4 rounded-xl bg-gray-50 text-xl font-black outline-none focus:ring-2 ring-gold"
                             />
                         </div>
                         <div>
@@ -373,7 +370,7 @@ export default function SettingsPage() {
                             <select
                                 value={f1Action}
                                 onChange={(e) => setF1Action(e.target.value as ComparisonType)}
-                                className={cn(controlClass, "min-h-12 text-base")}
+                                className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none focus:ring-2 ring-gold"
                             >
                                 <option value="yesterday">Día Anterior</option>
                                 <option value="last_week">Mismo Día — Semana Anterior</option>
@@ -387,7 +384,7 @@ export default function SettingsPage() {
                             <select
                                 value={f2Action}
                                 onChange={(e) => setF2Action(e.target.value as ComparisonType)}
-                                className={cn(controlClass, "min-h-12 text-base")}
+                                className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none focus:ring-2 ring-gold"
                             >
                                 <option value="yesterday">Día Anterior</option>
                                 <option value="last_week">Mismo Día — Semana Anterior</option>
@@ -427,7 +424,7 @@ export default function SettingsPage() {
                                 onChange={e => setPlatoDiaPrice(e.target.value)}
                                 onBlur={handleSavePlatoDiaPrice}
                                 placeholder="14500"
-                                className={cn(controlClass, "min-h-12 text-base w-28 text-right")}
+                                className="w-28 h-10 px-3 rounded-xl bg-white border border-warn/40 font-black text-sm outline-none focus:ring-2 ring-warn/40 text-right"
                             />
                         </div>
                     </div>
@@ -486,7 +483,7 @@ export default function SettingsPage() {
                         <button 
                             onClick={handleSaveOffers} 
                             disabled={isSavingOffers}
-                            className={buttonVariants({ variant: "gold", size: "sm" })}
+                            className="bg-warn text-white rounded-xl px-6 py-2 text-sm font-black hover:bg-warn transition-all disabled:opacity-50"
                         >
                             {isSavingOffers ? "Guardando..." : "Actualizar Ofertas"}
                         </button>
@@ -506,7 +503,7 @@ export default function SettingsPage() {
                                             setDailyOffers(newOffers);
                                         }}
                                         placeholder="Ej: Promo Café + Tostado"
-                                        className={cn(controlClass, "min-h-12 text-base")}
+                                        className="w-full h-12 px-4 rounded-xl bg-white border-transparent focus:ring-2 ring-warn/40 font-bold outline-none placeholder:text-gray-200"
                                     />
                                 </div>
                                 <div className="w-full sm:w-32">
@@ -520,7 +517,7 @@ export default function SettingsPage() {
                                             setDailyOffers(newOffers);
                                         }}
                                         placeholder="0"
-                                        className={cn(controlClass, "min-h-12 text-base")}
+                                        className="w-full h-12 px-4 rounded-xl bg-white border-transparent focus:ring-2 ring-warn/40 font-bold outline-none placeholder:text-gray-200"
                                     />
                                 </div>
                                 <label className="flex items-center gap-2 self-end h-12 px-3 rounded-xl bg-white text-xs font-bold text-gray-600 cursor-pointer whitespace-nowrap">
@@ -539,7 +536,7 @@ export default function SettingsPage() {
                                 <div className="flex items-end pb-1">
                                     <button 
                                         onClick={() => handleDeleteOffer(offer.id, idx)}
-                                        className={buttonVariants({ variant: "danger-soft", size: "icon" })}
+                                        className="w-10 h-10 rounded-xl bg-bad-soft text-bad flex items-center justify-center hover:bg-bad-soft transition-colors"
                                         title="Eliminar oferta"
                                     >
                                         <IconTrash size={18} />
@@ -560,7 +557,7 @@ export default function SettingsPage() {
                             <h2 className="text-xl font-black text-gray-900">Promociones Activas</h2>
                             <p className="text-xs text-gray-400 font-medium mt-0.5">Se mostrarán destacadas en la pantalla principal de la web</p>
                         </div>
-                        <button onClick={() => { setPromoForm({ id: '', name: '', description: '', price: '', image_url: '' }); setShowPromoModal(true); }} className={buttonVariants({ size: "sm" })}>
+                        <button onClick={() => { setPromoForm({ id: '', name: '', description: '', price: '', image_url: '' }); setShowPromoModal(true); }} className="bg-brand text-white rounded-xl px-4 py-2 text-sm font-bold flex items-center gap-2 hover:bg-brand transition-colors">
                             <IconPlus size={16} /> Nueva Promo
                         </button>
                     </div>
@@ -708,25 +705,25 @@ export default function SettingsPage() {
                             <form onSubmit={handleSavePromo} className="space-y-4">
                                 <div>
                                     <label className="block text-xs font-black text-gray-500 mb-1">Título</label>
-                                    <input type="text" required value={promoForm.name} onChange={e => setPromoForm({...promoForm, name: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} placeholder="Ej: Super Desayuno" />
+                                    <input type="text" required value={promoForm.name} onChange={e => setPromoForm({...promoForm, name: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-line-strong font-bold outline-none" placeholder="Ej: Super Desayuno" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-black text-gray-500 mb-1">Descripción</label>
-                                    <textarea rows={3} required value={promoForm.description} onChange={e => setPromoForm({...promoForm, description: e.target.value})} className={cn(controlClass, "min-h-12 text-base resize-none")} placeholder="Ingresa los detalles de lo que incluye..." />
+                                    <textarea rows={3} required value={promoForm.description} onChange={e => setPromoForm({...promoForm, description: e.target.value})} className="w-full p-4 rounded-xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-line-strong font-bold outline-none resize-none" placeholder="Ingresa los detalles de lo que incluye..." />
                                 </div>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label className="block text-xs font-black text-gray-500 mb-1">Precio ($)</label>
-                                        <input type="number" required value={promoForm.price} onChange={e => setPromoForm({...promoForm, price: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} placeholder="0.00" />
+                                        <input type="number" required value={promoForm.price} onChange={e => setPromoForm({...promoForm, price: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-line-strong font-bold outline-none" placeholder="0.00" />
                                     </div>
                                     <div>
                                         <label className="block text-xs font-black text-gray-500 mb-1">URL Imagen (Opcional)</label>
-                                        <input type="text" value={promoForm.image_url} onChange={e => setPromoForm({...promoForm, image_url: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} placeholder="https://ejemplo.com/foto.jpg" />
+                                        <input type="text" value={promoForm.image_url} onChange={e => setPromoForm({...promoForm, image_url: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-line-strong font-bold outline-none text-sm placeholder:text-gray-300" placeholder="https://ejemplo.com/foto.jpg" />
                                     </div>
                                 </div>
                                 <div className="pt-4 flex gap-3">
-                                    <button type="button" onClick={() => setShowPromoModal(false)} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cancelar</button>
-                                    <button type="submit" disabled={isSavingPromo} className={buttonVariants({ size: "sm", className: "flex-1" })}>
+                                    <button type="button" onClick={() => setShowPromoModal(false)} className="flex-1 h-12 rounded-xl font-bold bg-gray-100 text-gray-500 hover:bg-gray-200 transition-colors">Cancelar</button>
+                                    <button type="submit" disabled={isSavingPromo} className="flex-1 h-12 rounded-xl font-bold bg-brand text-white hover:bg-brand transition-colors shadow-lg shadow-line-strong disabled:opacity-50">
                                         {isSavingPromo ? "Guardando..." : "Guardar Promo"}
                                     </button>
                                 </div>

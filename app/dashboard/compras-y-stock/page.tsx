@@ -1,6 +1,5 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
 import { useState, useMemo } from "react";
 import {
     useProveedores, useInsumos, useInsumosByProveedor,
@@ -55,7 +54,7 @@ export default function ComprasYStockPage() {
                             // Find the GestionPanel and trigger provider modal
                             window.dispatchEvent(new CustomEvent('open-provider-modal'));
                         }}
-                        className={buttonVariants({ variant: "soft", size: "sm" })}
+                        className="h-12 px-6 rounded-2xl bg-white border border-gray-100 shadow-sm flex items-center gap-2 font-black text-xs hover:bg-brand hover:text-white transition-all"
                     >
                         <IconUsers size={16} /> + Proveedor
                     </button>
@@ -63,7 +62,7 @@ export default function ComprasYStockPage() {
                         onClick={() => {
                             window.dispatchEvent(new CustomEvent('open-gasto-modal'));
                         }}
-                        className={buttonVariants({ size: "sm" })}
+                        className="h-12 px-6 rounded-2xl bg-brand text-white shadow-xl shadow-black/10 flex items-center gap-2 font-black text-xs hover:scale-105 transition-all"
                     >
                         <IconReceipt size={16} /> + Gasto
                     </button>

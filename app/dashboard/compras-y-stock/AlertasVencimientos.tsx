@@ -1,8 +1,5 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
-import { controlClass } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
 import { useMarcarGastoPagado, useAbonarGastoFijo, useCreateGastoFijo, useDeleteGastoFijo, useUpdateGastoFijo } from "@/lib/hooks/use-compras-stock";
 import { IconAlertTriangle, IconCalendarDue, IconCheck, IconCoin, IconHistory, IconX, IconPlus, IconEdit, IconTrash } from "@tabler/icons-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -139,7 +136,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                 </div>
                 <button
                     onClick={() => setGastoModal({ nombre: '', monto: 0, fecha_vencimiento: '', categoria: 'normal' })}
-                    className={buttonVariants({ size: "sm" })}
+                    className="bg-brand text-white px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2 hover:bg-brand transition-all"
                 >
                     <IconPlus size={14} /> Agregar
                 </button>
@@ -200,7 +197,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                     <p className="font-black text-gray-400 text-sm">No hay gastos cargados</p>
                     <button
                         onClick={() => setGastoModal({ nombre: '', monto: 0, fecha_vencimiento: '', categoria: 'normal' })}
-                        className={buttonVariants({ size: "sm", className: "mt-4" })}
+                        className="mt-4 bg-brand text-white px-5 py-2 rounded-xl text-xs font-black hover:bg-brand transition-all"
                     >
                         Agregar primer gasto
                     </button>
@@ -256,7 +253,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                                     onBlur={() => handleSaveMonto(g.id)}
                                     onKeyDown={e => { if (e.key === 'Enter') handleSaveMonto(g.id); if (e.key === 'Escape') setEditingMonto(null); }}
                                     onClick={e => e.stopPropagation()}
-                                    className={cn(controlClass, "min-h-14 text-2xl")}
+                                    className="text-2xl font-black text-gray-900 bg-white/80 border-b-2 border-gray-400 outline-none w-full"
                                 />
                             ) : (
                                 <p
@@ -273,7 +270,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                             <div className="mt-4 flex gap-2">
                                 <button
                                     onClick={(e) => handleOpenPagoModal(e, g)}
-                                    className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}
+                                    className="flex-1 h-10 rounded-xl bg-white border border-gray-200 text-xs font-black text-gray-500 hover:bg-ok-soft hover:text-ok hover:border-ok/40 transition-all flex items-center justify-center gap-1"
                                 >
                                     <IconCoin size={13} /> Pagar
                                 </button>
@@ -324,7 +321,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                                     onBlur={() => handleSaveMonto(g.id)}
                                     onKeyDown={e => { if (e.key === 'Enter') handleSaveMonto(g.id); if (e.key === 'Escape') setEditingMonto(null); }}
                                     onClick={e => e.stopPropagation()}
-                                    className={cn(controlClass, "min-h-12 text-base")}
+                                    className="text-xl font-black text-ok bg-white/80 border-b-2 border-ok/40 outline-none w-full"
                                 />
                             ) : (
                                 <p
@@ -341,7 +338,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                             <div className="mt-4 flex gap-2">
                                 <button
                                     onClick={(e) => handleOpenPagoModal(e, g)}
-                                    className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}
+                                    className="flex-1 h-10 rounded-xl bg-white border border-ok/40 text-xs font-black text-ok hover:bg-ok-soft transition-all flex items-center justify-center gap-1"
                                 >
                                     <IconCoin size={13} /> Pagar
                                 </button>
@@ -414,26 +411,26 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                             <div className="space-y-4 mb-6">
                                 <div>
                                     <label className="block text-xs font-black text-gray-400 mb-1">Nombre</label>
-                                    <input type="text" value={gastoModal.nombre || ''} onChange={e => setGastoModal({...gastoModal, nombre: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} />
+                                    <input type="text" value={gastoModal.nombre || ''} onChange={e => setGastoModal({...gastoModal, nombre: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-black text-gray-400 mb-1">Monto ($)</label>
-                                    <input type="number" value={gastoModal.monto || ''} onChange={e => setGastoModal({...gastoModal, monto: parseFloat(e.target.value) || 0})} className={cn(controlClass, "min-h-12 text-base")} />
+                                    <input type="number" value={gastoModal.monto || ''} onChange={e => setGastoModal({...gastoModal, monto: parseFloat(e.target.value) || 0})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-black text-gray-400 mb-1">Vencimiento (opcional)</label>
-                                    <input type="date" value={gastoModal.fecha_vencimiento || ''} onChange={e => setGastoModal({...gastoModal, fecha_vencimiento: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} />
+                                    <input type="date" value={gastoModal.fecha_vencimiento || ''} onChange={e => setGastoModal({...gastoModal, fecha_vencimiento: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-black text-gray-400 mb-1">Prioridad</label>
-                                    <select value={gastoModal.categoria || 'normal'} onChange={e => setGastoModal({...gastoModal, categoria: e.target.value})} className={cn(controlClass, "min-h-12 text-base")}>
+                                    <select value={gastoModal.categoria || 'normal'} onChange={e => setGastoModal({...gastoModal, categoria: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none">
                                         <option value="normal">Normal</option>
                                         <option value="urgente">Urgente</option>
                                     </select>
                                 </div>
                             </div>
                             <div className="flex gap-3">
-                                <button onClick={() => setGastoModal(null)} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cancelar</button>
+                                <button onClick={() => setGastoModal(null)} className="flex-1 h-12 rounded-xl bg-gray-100 font-black text-gray-400 text-xs">Cancelar</button>
                                 <button
                                     onClick={async () => {
                                         if (!gastoModal.nombre || !gastoModal.monto) return;
@@ -446,7 +443,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                                             setGastoModal(null);
                                         } catch (err: any) { alert('Error: ' + err.message); }
                                     }}
-                                    className={buttonVariants({ size: "sm", className: "flex-[2]" })}
+                                    className="flex-[2] h-12 rounded-xl bg-brand text-white font-black text-xs"
                                 >
                                     Guardar
                                 </button>
@@ -480,13 +477,13 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                                 </button>
                             </div>
 
-                            <input type="number" value={montoPago} onChange={e => setMontoPago(e.target.value)} placeholder="Monto a abonar (ej. adelanto)" className={cn(controlClass, "min-h-12 text-base mb-3")} />
+                            <input type="number" value={montoPago} onChange={e => setMontoPago(e.target.value)} placeholder="Monto a abonar (ej. adelanto)" className="w-full h-14 px-6 rounded-xl bg-gray-50 font-bold outline-none text-lg mb-3" />
                             
-                            <input type="text" value={motivoPago} onChange={e => setMotivoPago(e.target.value)} placeholder="Motivo (opcional, ej: Adelanto)" className={cn(controlClass, "min-h-12 text-base mb-6")} />
+                            <input type="text" value={motivoPago} onChange={e => setMotivoPago(e.target.value)} placeholder="Motivo (opcional, ej: Adelanto)" className="w-full h-14 px-6 rounded-xl bg-gray-50 font-bold outline-none text-sm mb-6" />
 
                             <div className="flex gap-3">
-                                <button onClick={() => setPagoModal(null)} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cancelar</button>
-                                <button onClick={handleConfirmarPago} className={buttonVariants({ variant: "ok", size: "sm", className: "flex-[2]" })}>Confirmar</button>
+                                <button onClick={() => setPagoModal(null)} className="flex-1 h-12 rounded-xl bg-gray-100 font-black text-gray-400 text-xs">Cancelar</button>
+                                <button onClick={handleConfirmarPago} className="flex-[2] h-12 rounded-xl bg-ok text-white font-black text-xs hover:scale-105 active:scale-95 transition-all">Confirmar</button>
                             </div>
                         </motion.div>
                     </div>

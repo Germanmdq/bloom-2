@@ -1,8 +1,5 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
-import { controlClass } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { IconPrinter, IconQrcode, IconPencil, IconCheck, IconX, IconAlertTriangle } from "@tabler/icons-react";
@@ -84,7 +81,7 @@ function QRModal({ table, baseUrl, onClose }: { table: TableEntry; baseUrl: stri
 
         <button
           onClick={handlePrint}
-          className={buttonVariants({ size: "sm", className: "mt-2 w-full" })}
+          className="flex items-center gap-2 bg-brand text-white px-8 py-3 rounded-xl font-bold hover:bg-brand active:scale-95 transition-all mt-2 w-full justify-center"
         >
           <IconPrinter size={17} />
           Imprimir este QR
@@ -99,7 +96,7 @@ function QRCard({ table, baseUrl, onClick }: { table: TableEntry; baseUrl: strin
   return (
     <button
       onClick={onClick}
-      className={buttonVariants({ variant: "soft", size: "sm", className: "w-full" })}
+      className="bg-white flex flex-col items-center gap-2 p-4 rounded-2xl border-2 border-gray-200 cursor-pointer hover:shadow-lg hover:-translate-y-0.5 active:scale-95 transition-all w-full"
     >
       <p className="text-xs font-black text-gray-400">{table.zone}</p>
       <p className="text-5xl font-black text-gray-900 leading-none">{table.label}</p>
@@ -183,10 +180,10 @@ export default function QRCodesPage() {
               value={urlInput}
               onChange={e => setUrlInput(e.target.value)}
               placeholder="https://tu-app.vercel.app"
-              className={cn(controlClass, "min-h-12 text-base flex-1")}
+              className="flex-1 px-3 py-2 rounded-xl border-2 border-gray-200 text-sm font-medium outline-none focus:border-brand"
             />
-            <button onClick={saveUrl} className={buttonVariants({ size: "sm" })}>Guardar</button>
-            <button onClick={() => setEditingUrl(false)} className={buttonVariants({ variant: "soft", size: "sm" })}><IconX size={16} /></button>
+            <button onClick={saveUrl} className="px-4 py-2 bg-brand text-white rounded-xl text-sm font-black">Guardar</button>
+            <button onClick={() => setEditingUrl(false)} className="px-3 py-2 bg-gray-100 rounded-xl text-sm"><IconX size={16} /></button>
           </div>
         ) : (
           <button

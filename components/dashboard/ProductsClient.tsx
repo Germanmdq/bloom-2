@@ -1,7 +1,4 @@
 "use client";
-import { buttonVariants } from "@/components/ui/button";
-import { controlClass } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { AnimatePresence } from "framer-motion";
@@ -131,7 +128,7 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
                 <div className="flex gap-3">
                     <button
                         onClick={() => setIsAddingCategory(true)}
-                        className={buttonVariants({ variant: "soft", size: "sm" })}
+                        className="bg-gray-100 px-5 py-3 rounded-2xl font-bold flex items-center gap-2"
                     >
                         <IconTag size={18} /> Categorías
                     </button>
@@ -140,7 +137,7 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
                             setCurrentProduct({ id: "", name: "", description: "", price: "", category_id: categories[0]?.id });
                             setIsEditing(true);
                         }}
-                        className={buttonVariants({ size: "sm" })}
+                        className="bg-brand text-white px-6 py-3 rounded-2xl font-bold flex items-center gap-2 shadow-xl"
                     >
                         <IconPlus size={20} /> Nuevo Item
                     </button>
@@ -197,7 +194,7 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
                                                     type="number"
                                                     defaultValue={product.price}
                                                     onBlur={(e) => handleUpdatePrice(product.id, e.target.value)}
-                                                    className={cn(controlClass, "min-h-12 text-base w-24")}
+                                                    className="w-24 bg-white border rounded-lg px-2 py-1 text-sm font-bold outline-none focus:border-brand"
                                                 />
                                             )}
                                         </div>
@@ -215,13 +212,13 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
                                                         setCurrentProduct({ ...product, price: String(product.price), raw_product_id: product.raw_product_id || "" });
                                                         setIsEditing(true);
                                                     }}
-                                                    className={buttonVariants({ variant: "soft", size: "sm" })}
+                                                    className="p-2 rounded-xl bg-white border border-gray-200 hover:bg-brand hover:text-white transition-all"
                                                 >
                                                     <IconEdit size={14} />
                                                 </button>
                                                 <button
                                                     onClick={() => handleDelete(product.id)}
-                                                    className={buttonVariants({ variant: "soft", size: "sm" })}
+                                                    className="p-2 rounded-xl bg-white border border-gray-200 hover:bg-bad hover:text-white hover:border-bad/40 transition-all"
                                                 >
                                                     <IconTrash size={14} />
                                                 </button>
@@ -245,24 +242,24 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
                                 type="text" required placeholder="Nombre"
                                 value={currentProduct.name}
                                 onChange={e => setCurrentProduct({ ...currentProduct, name: e.target.value })}
-                                className={cn(controlClass, "min-h-12 text-base")}
+                                className="w-full bg-gray-50 p-4 rounded-2xl outline-none font-bold"
                             />
                             <input
                                 type="text" placeholder="Descripción"
                                 value={currentProduct.description}
                                 onChange={e => setCurrentProduct({ ...currentProduct, description: e.target.value })}
-                                className={cn(controlClass, "min-h-12 text-base")}
+                                className="w-full bg-gray-50 p-4 rounded-2xl outline-none font-bold"
                             />
                             <input
                                 type="number" required placeholder="Precio"
                                 value={currentProduct.price}
                                 onChange={e => setCurrentProduct({ ...currentProduct, price: e.target.value })}
-                                className={cn(controlClass, "min-h-12 text-base")}
+                                className="w-full bg-gray-50 p-4 rounded-2xl outline-none font-bold"
                             />
                             <select
                                 value={currentProduct.category_id}
                                 onChange={e => setCurrentProduct({ ...currentProduct, category_id: e.target.value })}
-                                className={cn(controlClass, "min-h-12 text-base")}
+                                className="w-full bg-gray-50 p-4 rounded-2xl outline-none font-bold"
                             >
                                 {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                             </select>
@@ -272,7 +269,7 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
                                 <select
                                     value={currentProduct.raw_product_id || ""}
                                     onChange={e => setCurrentProduct({ ...currentProduct, raw_product_id: e.target.value })}
-                                    className={cn(controlClass, "min-h-12 text-base")}
+                                    className="w-full bg-gray-50 p-4 rounded-2xl outline-none font-bold text-sm appearance-none cursor-pointer"
                                 >
                                     <option value="">No descuenta stock automáticamente</option>
                                     {rawProducts.map((rp: any) => (
@@ -286,8 +283,8 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
                                 <p className="text-sm font-bold text-bad bg-bad-soft rounded-2xl px-4 py-3">{saveError}</p>
                             )}
                             <div className="flex gap-3">
-                                <button type="button" onClick={() => { setIsEditing(false); setSaveError(null); }} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cancelar</button>
-                                <button type="submit" disabled={loading} className={buttonVariants({ size: "sm", className: "flex-1" })}>
+                                <button type="button" onClick={() => { setIsEditing(false); setSaveError(null); }} className="flex-1 py-4 bg-gray-100 rounded-2xl font-bold">Cancelar</button>
+                                <button type="submit" disabled={loading} className="flex-1 py-4 bg-brand text-white rounded-2xl font-black">
                                     {loading ? "Guardando..." : "Guardar"}
                                 </button>
                             </div>
@@ -305,11 +302,11 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
                             type="text" placeholder="Nombre de categoría"
                             value={newCategoryName}
                             onChange={e => setNewCategoryName(e.target.value)}
-                            className={cn(controlClass, "min-h-12 text-base mb-4")}
+                            className="w-full bg-gray-50 p-4 rounded-2xl outline-none font-bold mb-4"
                         />
                         <div className="flex gap-3">
-                            <button onClick={() => setIsAddingCategory(false)} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cancelar</button>
-                            <button onClick={handleAddCategory} className={buttonVariants({ size: "sm", className: "flex-1" })}>Guardar</button>
+                            <button onClick={() => setIsAddingCategory(false)} className="flex-1 py-4 bg-gray-100 rounded-2xl font-bold">Cancelar</button>
+                            <button onClick={handleAddCategory} className="flex-1 py-4 bg-brand text-white rounded-2xl font-black">Guardar</button>
                         </div>
                     </div>
                 </div>

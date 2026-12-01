@@ -1,8 +1,5 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
-import { controlClass } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { useInsumosByProveedor, useRegistrarCompra, useCreateInsumo } from "@/lib/hooks/use-compras-stock";
 import { IconShoppingCart, IconFileInvoice, IconCash, IconCreditCard, IconPlus, IconX, IconCheck, IconSearch, IconBuildingStore } from "@tabler/icons-react";
@@ -148,7 +145,7 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
                             <h2 className="text-2xl font-black">Nueva Compra</h2>
                             <p className="text-xs font-bold text-gray-400">Formulario transaccional</p>
                         </div>
-                        <div className="flex items-center gap-2"><InvoiceCaptureQr /><button onClick={() => setOpen(false)} className={buttonVariants({ variant: "soft", size: "icon" })}><IconX size={18} /></button></div>
+                        <div className="flex items-center gap-2"><InvoiceCaptureQr /><button onClick={() => setOpen(false)} className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center hover:bg-bad-soft hover:text-bad transition-all"><IconX size={18} /></button></div>
                     </div>
 
                     {/* Cabecera */}
@@ -156,7 +153,7 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
                         <div>
                             <label className="block text-xs font-black text-gray-400 mb-2">Proveedor *</label>
                             <div className="flex gap-2">
-                                <select value={proveedorId} onChange={e => handleSelectProveedor(e.target.value)} className={cn(controlClass, "min-h-12 text-base flex-1")}>
+                                <select value={proveedorId} onChange={e => handleSelectProveedor(e.target.value)} className="flex-1 h-12 px-4 rounded-xl bg-white border-transparent font-bold outline-none appearance-none cursor-pointer">
                                     <option value="">Seleccionar...</option>
                                     {proveedores.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
                                 </select>
@@ -172,11 +169,11 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
                         </div>
                         <div>
                             <label className="block text-xs font-black text-gray-400 mb-2">Nro Factura</label>
-                            <input type="text" value={numFactura} onChange={e => setNumFactura(e.target.value)} placeholder="Ej: 0001-00012345" className={cn(controlClass, "min-h-12 text-base")} />
+                            <input type="text" value={numFactura} onChange={e => setNumFactura(e.target.value)} placeholder="Ej: 0001-00012345" className="w-full h-12 px-4 rounded-xl bg-white border-transparent font-bold outline-none" />
                         </div>
                         <div>
                             <label className="block text-xs font-black text-gray-400 mb-2">CUIT (opcional)</label>
-                            <input type="text" value={cuit} onChange={e => setCuit(e.target.value)} placeholder="20-12345678-9" className={cn(controlClass, "min-h-12 text-base")} />
+                            <input type="text" value={cuit} onChange={e => setCuit(e.target.value)} placeholder="20-12345678-9" className="w-full h-12 px-4 rounded-xl bg-white border-transparent font-bold outline-none" />
                         </div>
                     </div>
 
@@ -216,7 +213,7 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
                                         }, 200);
                                     }}
                                     placeholder="Buscar o agregar insumo..."
-                                    className={cn(controlClass, "min-h-12 text-base pl-12")}
+                                    className="w-full h-12 pl-12 pr-4 rounded-xl bg-gray-50 border-transparent font-bold outline-none text-sm"
                                 />
                                 {searchInsumo !== "" && (
                                     <div className="absolute z-50 w-full mt-1 bg-white rounded-xl shadow-2xl max-h-48 overflow-y-auto border border-gray-100 p-2">
@@ -252,11 +249,11 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
                                             </div>
                                             <div className="col-span-3 md:col-span-2 relative">
                                                 <label className="absolute -top-3 left-0 w-full text-center text-xs font-black text-gray-400">CANTIDAD</label>
-                                                <input type="number" step="0.01" value={item.cantidad} onChange={e => updateItem(idx, 'cantidad', e.target.value)} placeholder="Cant" className={cn(controlClass, "min-h-12 text-base mt-1 text-center")} />
+                                                <input type="number" step="0.01" value={item.cantidad} onChange={e => updateItem(idx, 'cantidad', e.target.value)} placeholder="Cant" className="w-full h-10 px-3 mt-1 rounded-lg bg-white font-bold text-sm outline-none text-center" />
                                             </div>
                                             <div className="col-span-3 md:col-span-3 relative">
                                                 <label className="absolute -top-3 left-0 w-full text-center text-xs font-black text-gray-400">PRECIO UNIDAD</label>
-                                                <input type="number" step="0.01" value={item.precio_unitario} onChange={e => updateItem(idx, 'precio_unitario', e.target.value)} placeholder="$/u" className={cn(controlClass, "min-h-12 text-base mt-1 text-center")} />
+                                                <input type="number" step="0.01" value={item.precio_unitario} onChange={e => updateItem(idx, 'precio_unitario', e.target.value)} placeholder="$/u" className="w-full h-10 px-3 mt-1 rounded-lg bg-white font-bold text-sm outline-none text-center" />
                                             </div>
                                             <div className="col-span-1 pt-1">
                                                 <button onClick={() => removeItem(idx)} className="w-8 h-8 rounded-lg flex items-center justify-center text-bad hover:bg-bad-soft">
@@ -285,7 +282,7 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
                         <button
                             onClick={handleSubmit}
                             disabled={!proveedorId || items.length === 0 || registrarCompra.isPending}
-                            className={buttonVariants({ size: "sm" })}
+                            className="h-14 px-10 rounded-2xl bg-brand text-white font-black text-xs hover:scale-105 active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none flex items-center gap-3 shadow-xl"
                         >
                             <IconCheck size={18} />
                             {registrarCompra.isPending ? 'Procesando...' : 'Confirmar Compra'}

@@ -1,8 +1,5 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
-import { controlClass } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { 
@@ -1401,7 +1398,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                 </div>
                                 <button
                                     onClick={() => { setShowConfigurator(false); setIsPlatoDiaContext(false); setIsDrinkGroupContext(false); }}
-                                    className={buttonVariants({ variant: "soft", size: "icon" })}
+                                    className="w-14 h-14 rounded-2xl bg-gray-50 flex items-center justify-center text-gray-400 hover:text-ink transition-colors"
                                 >
                                     <IconX size={28} />
                                 </button>
@@ -1435,7 +1432,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                             <div className="min-h-[300px]">
                                 {configStep === 'fish-style' && (
                                     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-                                        <h3 className="text-lg font-black mb-4 flex items-center gap-2">¿Cómo lo querés?</h3>
+                                        <h3 className="text-lg font-black mb-4 flex items-center gap-2">🐟 ¿Cómo lo querés?</h3>
                                         <div className="flex flex-col gap-3">
                                             {['Empanado', 'A la romana'].map(style => (
                                                 <button
@@ -1455,7 +1452,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
 
                                 {configStep === 'sandwich-filling' && (
                                     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-                                        <h3 className="text-lg font-black mb-4 flex items-center gap-2">¿Con qué relleno?</h3>
+                                        <h3 className="text-lg font-black mb-4 flex items-center gap-2">🥪 ¿Con qué relleno?</h3>
                                         <div className="flex flex-col gap-3">
                                             {['Salame y Queso', 'Jamón y Queso'].map(filling => (
                                                 <button
@@ -1475,7 +1472,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
 
                                 {configStep === 'empanada-flavor' && (
                                     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-                                        <h3 className="text-lg font-black mb-2 flex items-center gap-2">Elegí los gustos</h3>
+                                        <h3 className="text-lg font-black mb-2 flex items-center gap-2">🥟 Elegí los gustos</h3>
                                         <p className="text-xs font-bold text-slate-400 mb-4">
                                             Seleccioná la cantidad de cada sabor
                                         </p>
@@ -1486,12 +1483,12 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                                     <div className="flex items-center gap-3">
                                                         <button
                                                             onClick={() => setEmpanadaCounts(prev => ({ ...prev, [flavor]: Math.max(0, (prev[flavor] || 0) - 1) }))}
-                                                            className={buttonVariants({ variant: "soft", size: "icon" })}
+                                                            className="w-10 h-10 rounded-xl bg-gray-200 hover:bg-gray-300 font-black text-lg active:scale-90 transition-all"
                                                         >−</button>
                                                         <span className="w-8 text-center font-black text-lg">{empanadaCounts[flavor] || 0}</span>
                                                         <button
                                                             onClick={() => setEmpanadaCounts(prev => ({ ...prev, [flavor]: (prev[flavor] || 0) + 1 }))}
-                                                            className={buttonVariants({ size: "icon" })}
+                                                            className="w-10 h-10 rounded-xl bg-brand text-white font-black text-lg active:scale-90 transition-all"
                                                         >+</button>
                                                     </div>
                                                 </div>
@@ -1517,7 +1514,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                                     setSelectedFlavor(detalles);
                                                     setConfigStep('notes');
                                                 }}
-                                                className={buttonVariants({ size: "sm" })}
+                                                className="px-6 py-3 rounded-xl bg-brand text-white font-black text-xs shadow-xl active:scale-95 transition-all"
                                             >
                                                 Confirmar Gustos
                                             </button>
@@ -1528,7 +1525,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                 {configStep === 'drink-detail' && (
                                     <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
                                         <h3 className="text-lg font-black mb-4 flex items-center gap-2">
-                                            Selección de Bebida
+                                            🥤 Selección de Bebida
                                         </h3>
                                         <div className="grid grid-cols-2 gap-2 max-h-[40dvh] md:max-h-[400px] overflow-y-auto pr-2 pb-4">
                                             {(isEspecialContext 
@@ -1561,7 +1558,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
 
                                 {configStep === 'garnish' && (
                                     <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-                                        <h3 className="text-lg font-black mb-4 flex items-center gap-2">Guarnición</h3>
+                                        <h3 className="text-lg font-black mb-4 flex items-center gap-2">🥗 Guarnición</h3>
                                         <div className="grid grid-cols-2 gap-2">
                                             {['Puré de Papas', 'Papas Fritas', 'Puré Mixto', 'Ensalada'].map(g => (
                                                 <button
@@ -1578,7 +1575,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                             ))}
                                             <button
                                                 onClick={() => { setSelectedGarnish({ name: "Sin guarnición" }); setConfigStep('notes'); }}
-                                                className={buttonVariants({ variant: "soft", size: "sm" })}
+                                                className="p-4 rounded-2xl bg-gray-100 text-gray-400 font-black text-xs"
                                             >
                                                 Sin guarnición
                                             </button>
@@ -1589,7 +1586,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
 
                                 {configStep === 'notes' && (
                                     <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-                                        <h3 className="text-lg font-black mb-4">Observaciones {selectedGarnish?.name === 'Ensalada' && <span className="text-bad">(Sabor de ensalada)</span>}</h3>
+                                        <h3 className="text-lg font-black mb-4">📝 Observaciones {selectedGarnish?.name === 'Ensalada' && <span className="text-bad">(Sabor de ensalada)</span>}</h3>
                                         <textarea
                                             value={configNotes}
                                             onChange={(e) => setConfigNotes(e.target.value)}
@@ -1600,7 +1597,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                                 }
                                             }}
                                             placeholder={selectedGarnish?.name === 'Ensalada' ? "Especificá el sabor de la ensalada..." : "Ej: Sin sal, carne bien cocida..."}
-                                            className={cn(controlClass, "min-h-12 text-base min-h-[120px] resize-none")}
+                                            className="w-full p-5 rounded-2xl bg-gray-50 border-transparent focus:bg-white focus:ring-4 ring-black/5 outline-none font-bold text-base min-h-[120px] resize-none"
                                         />
                                         
                                         <div className="mt-6 flex gap-2">
@@ -1612,13 +1609,13 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                                     else if (shouldSkipGarnish) setConfigStep('drink-detail');
                                                     else setConfigStep('garnish');
                                                 }}
-                                                className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}
+                                                className="flex-1 py-4 rounded-xl bg-gray-100 text-gray-500 font-black text-xs"
                                             >
                                                 Volver
                                             </button>
                                             <button 
                                                 onClick={handleConfirmConfig}
-                                                className={buttonVariants({ size: "sm", className: "flex-[2]" })}
+                                                className="flex-[2] py-4 rounded-xl bg-brand text-white font-black text-xs shadow-xl"
                                             >
                                                 Finalizar y Agregar
                                             </button>
@@ -1655,7 +1652,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                 </div>
                                 <button
                                     onClick={() => setShowVariosModal(false)}
-                                    className={buttonVariants({ variant: "soft", size: "icon" })}
+                                    className="w-12 h-12 rounded-2xl bg-gray-50 flex items-center justify-center text-gray-400 hover:text-ink transition-colors"
                                 >
                                     <IconX size={24} />
                                 </button>
@@ -1670,7 +1667,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                         value={variosName}
                                         onChange={(e) => setVariosName(e.target.value)}
                                         placeholder="Ej: Plato Especial, Postre Extra..."
-                                        className={cn(controlClass, "min-h-12 text-base")}
+                                        className="w-full px-5 py-4 bg-gray-50 border-transparent rounded-2xl font-bold text-lg focus:bg-white focus:ring-4 ring-black/5 outline-none transition-all"
                                     />
                                 </div>
 
@@ -1699,7 +1696,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
 
                                 <button
                                     type="submit"
-                                    className={buttonVariants({ size: "sm", className: "w-full mt-4" })}
+                                    className="w-full py-5 bg-brand text-white rounded-2xl font-black text-xs shadow-xl shadow-black/10 active:scale-95 transition-all mt-4"
                                 >
                                     Agregar al Pedido
                                 </button>
@@ -1725,12 +1722,12 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
 
         return (
             <>
-            <div className="fixed inset-x-0 top-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-0 z-[40] flex flex-col bg-page text-brand">
+            <div className="fixed inset-x-0 top-0 bottom-16 md:bottom-0 z-[40] flex flex-col bg-page text-brand">
                 {/* ── PANTALLA DE LA MESA ── */}
                 <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-line/50 bg-white px-2.5">
                     <button
                         onClick={isWebTable && currentWebOrderId ? handleBackToWebList : handleClose}
-                        className="grid size-11 shrink-0 place-items-center rounded-control bg-sunken active:scale-95"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-page active:scale-95"
                         aria-label="Volver"
                     >
                         <IconArrowLeft size={20} />
@@ -1758,7 +1755,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                     <select
                         value={selectedWaiter}
                         onChange={(e) => setSelectedWaiter(e.target.value)}
-                        className={cn(controlClass, "min-h-12 w-28 shrink-0 px-2 text-base")}
+                        className="h-9 w-[88px] shrink-0 rounded-lg border border-line/50 bg-white px-1.5 text-xs font-bold text-ink-soft outline-none"
                         aria-label="Mozo"
                     >
                         <option value="">Mozo</option>
@@ -1803,7 +1800,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                         <p className="min-w-0 flex-1 break-words text-sm font-bold leading-snug">{item.name}</p>
                                         <button
                                             onClick={() => removeFromCart(index)}
-                                            className="-mr-1 -mt-1 flex size-11 shrink-0 items-center justify-center rounded-xl text-ink-soft active:bg-bad-soft active:text-bad"
+                                            className="-mr-1 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink-soft active:bg-bad-soft active:text-bad"
                                             aria-label="Quitar"
                                         >
                                             <IconTrash size={18} />
@@ -1812,11 +1809,11 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                     {item.notes && <p className="mt-0.5 text-xs font-semibold text-ink-soft">{item.notes}</p>}
                                     <div className="mt-2 flex items-center justify-between">
                                         <div className="flex items-center gap-1 rounded-xl bg-page p-1">
-                                            <button onClick={() => updateQuantity(index, -1)} className="grid size-11 place-items-center rounded-full bg-surface active:scale-95" aria-label="Menos">
+                                            <button onClick={() => updateQuantity(index, -1)} className="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm active:scale-95" aria-label="Menos">
                                                 <IconMinus size={16} />
                                             </button>
                                             <span className="w-8 text-center text-base font-black">{item.quantity}</span>
-                                            <button onClick={() => updateQuantity(index, 1)} className="grid size-11 place-items-center rounded-full bg-surface active:scale-95" aria-label="Más">
+                                            <button onClick={() => updateQuantity(index, 1)} className="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm active:scale-95" aria-label="Más">
                                                 <IconPlus size={16} />
                                             </button>
                                         </div>
@@ -1836,7 +1833,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                 onChange={(e) => setNotes(e.target.value)}
                                 onBlur={() => setShowNoteEditor(false)}
                                 placeholder="Nota para cocina"
-                                className={cn(controlClass, "min-h-12 text-base")}
+                                className="w-full rounded-xl border border-line/60 bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:border-brand"
                             />
                         ) : (
                             <button onClick={() => setShowNoteEditor(true)} className="text-sm font-bold text-ink-soft underline underline-offset-2">
@@ -1857,22 +1854,22 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                     <div className="mt-2 grid grid-cols-2 gap-2">
                         <button
                             onClick={() => setShowAddProducts(true)}
-                            className={buttonVariants({ variant: "soft", size: "sm" })}
+                            className="h-14 rounded-2xl border border-line bg-white text-sm font-black active:scale-[0.98]"
                         >
                             Agregar productos
                         </button>
                         <button
                             onClick={() => setShowPaymentModal(true)}
                             disabled={cart.length === 0 || isFinishing}
-                            className={buttonVariants({ size: "sm" })}
+                            className="h-14 rounded-2xl bg-brand-hover text-sm font-black text-white shadow-lg active:scale-[0.98] disabled:opacity-40"
                         >
                             Cerrar mesa
                         </button>
                     </div>
-                    <div className="mt-2 grid grid-cols-3 gap-2">
-                        <button onClick={() => sendToKitchen()} disabled={cart.length === 0 || isFinishing} className={buttonVariants({ variant: "outline", size: "sm", className: "px-1" })}>A cocina</button>
-                        <button onClick={() => { setIsKitchenReceipt(false); setIsPrecuenta(true); setShowReceiptModal(true); }} className={buttonVariants({ variant: "soft", size: "sm", className: "px-1" })}>Pre-cuenta</button>
-                        <button onClick={handleFreeTable} className={buttonVariants({ variant: "danger-soft", size: "sm", className: "px-1" })}>Liberar</button>
+                    <div className="mt-2 flex items-center justify-center gap-5 text-xs font-bold text-ink-soft">
+                        <button onClick={() => sendToKitchen()} disabled={cart.length === 0 || isFinishing} className="underline underline-offset-2 disabled:opacity-40">Enviar a cocina</button>
+                        <button onClick={() => { setIsKitchenReceipt(false); setIsPrecuenta(true); setShowReceiptModal(true); }} className="underline underline-offset-2">Pre-cuenta</button>
+                        <button onClick={handleFreeTable} className="underline underline-offset-2 text-bad">Liberar</button>
                     </div>
                 </div>
 
@@ -1887,12 +1884,12 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                     value={productSearch}
                                     onChange={(e) => setProductSearch(e.target.value)}
                                     placeholder="Buscar producto"
-                                    className={cn(controlClass, "min-h-12 text-base pl-10")}
+                                    className="h-11 w-full rounded-xl border border-line/60 bg-page pl-10 pr-3 text-sm font-semibold outline-none focus:border-brand"
                                 />
                             </div>
                             <button
                                 onClick={() => { setShowAddProducts(false); setProductSearch(""); }}
-                                className={buttonVariants({ size: "sm", className: "shrink-0" })}
+                                className="h-11 shrink-0 rounded-xl bg-brand-hover px-5 text-sm font-black text-white active:scale-95"
                             >
                                 Listo
                             </button>
@@ -1950,7 +1947,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-6">
                         {isWebTable && currentWebOrderId && (
-                            <button onClick={handleBackToWebList} className={buttonVariants({ variant: "soft", size: "icon" })}>
+                            <button onClick={handleBackToWebList} className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center hover:bg-slate-100 transition-all active:scale-95">
                                 <IconChevronLeft size={22} className="text-slate-900" />
                             </button>
                         )}
@@ -1967,7 +1964,8 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                     })()}
                                 </span>
                             </div>
-                                                    </div>
+                            <div className="absolute -top-1 -right-1 w-5 h-5 bg-ok border-4 border-white rounded-full" />
+                        </div>
 
                         <div className="flex-1 min-w-0">
                             <div className="flex flex-col relative">
@@ -2023,12 +2021,12 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                         setOrderType(next);
                                         supabase.from('salon_tables').update({ order_type: next }).eq('id', tableId).then(() => {});
                                     }}
-                                    className={`min-h-11 px-4 rounded-full text-base font-bold transition-colors ${'bg-gold-soft text-ink hover:bg-sunken'}`}
+                                    className={`px-2 py-0.5 rounded-md text-xs font-black transition-all active:scale-95 cursor-pointer ${orderType === 'LOCAL' ? 'bg-slate-100 text-slate-500 hover:bg-slate-200' : orderType === 'DELIVERY' ? 'bg-brand-soft text-brand hover:bg-brand-soft' : 'bg-warn-soft text-warn hover:bg-warn-soft'}`}
                                     title="Clic para cambiar"
                                 >
                                     {orderType === 'LOCAL' ? 'Salón' : orderType === 'DELIVERY' ? 'Delivery' : 'Retiro'}
                                 </button>
-                                <span className="text-xs text-slate-400 font-bold">• {cart.reduce((s, i) => s + i.quantity, 0)} productos</span>
+                                <span className="text-xs text-slate-400 font-bold">• {cart.reduce((s, i) => s + i.quantity, 0)} ÍTEMS</span>
                                 {Number(selectedCustomerBalance) > 0 && !customerSearchQuery && (
                                     <span className="text-xs font-black text-bad bg-bad-soft px-2 py-0.5 rounded border border-bad/40 ml-1">
                                         DEUDA: ${Number(selectedCustomerBalance).toLocaleString('es-AR')}
@@ -2042,8 +2040,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                         <select
                             value={selectedWaiter}
                             onChange={(e) => setSelectedWaiter(e.target.value)}
-                            className={cn(controlClass, "min-h-12 w-44 text-base")}
-                            aria-label="Mozo"
+                            className="h-10 px-3 bg-slate-50 border border-transparent rounded-xl text-xs font-bold text-slate-600 outline-none hover:bg-slate-100 transition-colors cursor-pointer"
                         >
                             <option value="">Mozo...</option>
                             {waiters.map(w => <option key={w.id} value={w.id}>{w.full_name}</option>)}
@@ -2055,10 +2052,10 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                 setIsPrecuenta(true);
                                 setShowReceiptModal(true);
                             }}
-                            className={buttonVariants({ variant: "soft", size: "sm" })}
+                            className="w-11 h-11 flex items-center justify-center rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-900 transition-all active:scale-95"
                             title="Imprimir Pre-cuenta"
                         >
-                            <IconPrinter size={22} /> Pre-cuenta
+                            <IconPrinter size={20} />
                         </button>
                     </div>
 
@@ -2066,16 +2063,16 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
 
                         <button
                             onClick={handleFreeTable}
-                            className={buttonVariants({ variant: "danger-soft", size: "sm" })}
+                            className="h-11 px-5 rounded-xl text-bad bg-bad-soft hover:bg-bad-soft text-xs font-black transition-all active:scale-95"
                         >
                             Liberar
                         </button>
                         
                         <button
                             onClick={handleClose}
-                            className={buttonVariants({ variant: "ghost", size: "sm" })}
+                            className="w-11 h-11 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-900 transition-all active:scale-90"
                         >
-                            <IconX size={22} /> Cerrar
+                            <IconX size={20} />
                         </button>
                     </div>
                 </div>
@@ -2103,7 +2100,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                     }
                                 }}
                                 placeholder="Buscar producto..."
-                                className={cn(controlClass, "min-h-12 text-base pl-11")}
+                                className="w-full pl-9 pr-4 py-2.5 bg-gray-50 rounded-xl text-sm text-gray-800 border border-gray-200 outline-none focus:ring-2 focus:ring-gray-300 transition-all"
                                 autoComplete="off"
                             />
                         </div>
@@ -2114,7 +2111,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                 setVariosQuantity("1");
                                 setShowVariosModal(true);
                             }}
-                            className={buttonVariants({ size: "sm", className: "shrink-0" })}
+                            className="bg-brand text-white px-4 rounded-xl text-xs font-black hover:bg-brand active:scale-95 transition-all shadow-md shrink-0 flex items-center"
                         >
                             + Varios
                         </button>
@@ -2220,12 +2217,12 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                         className="flex-[1.3] flex items-center px-4 py-3 rounded-xl bg-english-700 text-bloom-cream text-left hover:bg-english-600 active:scale-[0.98] transition-all min-h-[60px]"
                                     >
                                         <div className="flex flex-col min-w-0 flex-1">
-                                            <span className="text-base font-semibold text-gold mb-0.5">Plato del Día</span>
-                                            <span className="text-base font-bold leading-tight text-cream truncate">
+                                            <span className="text-xs font-bold text-bloom-gold/70 mb-0.5">Plato del Día</span>
+                                            <span className="text-xs font-bold leading-tight text-bloom-cream truncate">
                                                 {featuredProduct ? featuredProduct.name : "Sin configurar →"}
                                             </span>
                                             {featuredProduct && (
-                                                <span className="text-base text-gold font-bold mt-0.5">
+                                                <span className="text-xs text-bloom-gold font-bold mt-0.5">
                                                     {appSettings?.plato_dia_price && Number(appSettings.plato_dia_price) > 0
                                                         ? `$${Number(appSettings.plato_dia_price).toLocaleString('es-AR')} · c/bebida`
                                                         : `$${Number(featuredProduct.price).toLocaleString('es-AR')}`}
@@ -2244,8 +2241,8 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                         className="flex-1 flex items-center px-4 py-3 rounded-xl bg-bloom-cream border border-bloom-gold/30 text-left hover:bg-bloom-100 hover:border-bloom-gold/60 active:scale-[0.98] transition-all min-h-[60px]"
                                     >
                                         <div className="flex flex-col min-w-0">
-                                            <span className="text-base font-semibold text-gold-ink mb-0.5">Acceso rápido</span>
-                                            <span className="text-base font-bold text-brand leading-tight">Ofertas del Día</span>
+                                            <span className="text-xs font-bold text-bloom-gold-dark mb-0.5">Acceso rápido</span>
+                                            <span className="text-xs font-bold text-english-700 leading-tight">Ofertas del Día</span>
                                         </div>
                                     </button>
 
@@ -2258,8 +2255,8 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                         className="flex-1 flex items-center px-4 py-3 rounded-xl bg-bloom-cream border border-bloom-gold/30 text-left hover:bg-bloom-100 hover:border-bloom-gold/60 active:scale-[0.98] transition-all min-h-[60px]"
                                     >
                                         <div className="flex flex-col min-w-0">
-                                            <span className="text-base font-semibold text-gold-ink mb-0.5">Menú</span>
-                                            <span className="text-base font-bold text-brand leading-tight">Platos Diarios</span>
+                                            <span className="text-xs font-bold text-bloom-gold-dark mb-0.5">Menú</span>
+                                            <span className="text-xs font-bold text-english-700 leading-tight">Platos Diarios</span>
                                         </div>
                                     </button>
 
@@ -2315,7 +2312,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                             <div className="text-english-600 group-hover:text-bloom-cream transition-colors">
                                                 {getCategoryIcon(cat.name)}
                                             </div>
-                                            <span className="text-base font-bold text-brand group-hover:text-bloom-cream text-center leading-tight line-clamp-2 transition-colors">
+                                            <span className="text-xs font-bold text-english-700 group-hover:text-bloom-cream text-center leading-tight line-clamp-2 transition-colors">
                                                 {cat.name}
                                             </span>
                                         </button>
@@ -2364,7 +2361,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                             </div>
 
                                             <div className="text-center">
-                                                <p className="text-base font-semibold text-gold-ink mb-1">{catName}</p>
+                                                <p className="text-xs font-bold text-bloom-gold-dark mb-1">{catName}</p>
                                                 <p className="text-xs font-bold text-english-900 leading-tight mb-2 line-clamp-2 group-hover:text-english-700">
                                                     {item.name}
                                                 </p>
@@ -2465,7 +2462,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                 value={notes}
                                 onChange={(e) => setNotes(e.target.value)}
                                 placeholder="Notas de cocina..."
-                                className={cn(controlClass, "min-h-12 text-base")}
+                                className="w-full px-5 py-3.5 bg-white border border-bloom-gold/30 rounded-2xl text-sm font-medium focus:outline-none focus:ring-4 focus:ring-english-600/10 focus:border-english-600 transition-all placeholder:text-bloom-300 shadow-sm"
                             />
                         </div>
 
@@ -2515,7 +2512,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                                 <select
                                     value={selectedDeliveryPerson}
                                     onChange={(e) => setSelectedDeliveryPerson(e.target.value)}
-                                    className={cn(controlClass, "min-h-12 text-base")}
+                                    className="w-full bg-white border border-bloom-gold/30 rounded-xl px-4 py-2.5 text-xs font-bold text-english-700 outline-none focus:ring-4 focus:ring-english-600/10 focus:border-english-600 transition-all"
                                 >
                                     <option value="">-- Sin asignar --</option>
                                     {deliveryPersons.map((p: any) => (

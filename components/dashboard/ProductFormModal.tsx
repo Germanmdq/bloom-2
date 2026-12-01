@@ -1,8 +1,5 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
-import { controlClass } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
 import { useState, FormEvent } from "react";
 import { motion } from "framer-motion";
 import { IconTag, IconCurrencyDollar, IconPhoto as IconPhoto, IconCheck } from "@tabler/icons-react";
@@ -72,7 +69,7 @@ export function ProductFormModal({ product, categories, loading, onChange, onSav
                                     type="text" required
                                     value={product.name}
                                     onChange={e => onChange({ ...product, name: e.target.value })}
-                                    className={cn(controlClass, "min-h-12 text-base pl-12")}
+                                    className="w-full bg-white/60 border border-brand rounded-card pl-12 pr-5 py-4 focus:ring-4 focus:ring-black/5 outline-none transition-all font-bold"
                                     placeholder="Ej: Flat White"
                                 />
                             </div>
@@ -85,7 +82,7 @@ export function ProductFormModal({ product, categories, loading, onChange, onSav
                                     type="number" step="0.01" required
                                     value={product.price}
                                     onChange={e => onChange({ ...product, price: e.target.value })}
-                                    className={cn(controlClass, "min-h-12 text-base pl-12")}
+                                    className="w-full bg-white/60 border border-brand rounded-card pl-12 pr-5 py-4 focus:ring-4 focus:ring-black/5 outline-none transition-all font-black text-lg"
                                     placeholder="0.00"
                                 />
                             </div>
@@ -96,7 +93,7 @@ export function ProductFormModal({ product, categories, loading, onChange, onSav
                                 <button
                                     type="button"
                                     onClick={() => setIsAddingCategory(!isAddingCategory)}
-                                    className={buttonVariants({ variant: "gold", size: "sm" })}
+                                    className="text-xs font-black text-ink bg-gold px-2 py-1 rounded-md hover:scale-105 active:scale-95 transition-all"
                                 >
                                     {isAddingCategory ? "Cancelar" : "+ Nueva"}
                                 </button>
@@ -107,14 +104,14 @@ export function ProductFormModal({ product, categories, loading, onChange, onSav
                                         type="text"
                                         value={newCategoryName}
                                         onChange={e => setNewCategoryName(e.target.value)}
-                                        className={cn(controlClass, "min-h-12 text-base flex-1")}
+                                        className="flex-1 bg-white/60 border border-brand rounded-control px-4 py-3 focus:ring-4 focus:ring-black/5 outline-none font-bold text-sm"
                                         placeholder="Nombre de categoría..."
                                         autoFocus
                                     />
                                     <button
                                         type="button"
                                         onClick={handleAddCategory}
-                                        className={buttonVariants({ size: "sm" })}
+                                        className="bg-brand text-white px-4 rounded-control font-bold hover:scale-105 transition-all"
                                     >
                                         <IconCheck size={18} />
                                     </button>
@@ -124,7 +121,7 @@ export function ProductFormModal({ product, categories, loading, onChange, onSav
                                     required
                                     value={product.category_id}
                                     onChange={e => onChange({ ...product, category_id: e.target.value })}
-                                    className={cn(controlClass, "min-h-12 text-base")}
+                                    className="w-full bg-white/60 border border-brand rounded-card px-5 py-4 focus:ring-4 focus:ring-black/5 outline-none appearance-none font-bold text-ink"
                                 >
                                     <option value="" disabled>Seleccionar...</option>
                                     {categories.map(cat => (
@@ -144,7 +141,7 @@ export function ProductFormModal({ product, categories, loading, onChange, onSav
                                     type="text"
                                     value={product.image_url}
                                     onChange={e => onChange({ ...product, image_url: e.target.value })}
-                                    className={cn(controlClass, "min-h-12 text-base pl-12")}
+                                    className="w-full bg-white/60 border border-brand rounded-card pl-12 pr-5 py-4 focus:ring-4 focus:ring-black/5 outline-none transition-all"
                                     placeholder="https://..."
                                 />
                             </div>
@@ -155,7 +152,7 @@ export function ProductFormModal({ product, categories, loading, onChange, onSav
                                 rows={4}
                                 value={product.description}
                                 onChange={e => onChange({ ...product, description: e.target.value })}
-                                className={cn(controlClass, "min-h-12 text-base resize-none")}
+                                className="w-full bg-white/60 border border-brand rounded-card px-5 py-4 focus:ring-4 focus:ring-black/5 outline-none transition-all resize-none font-medium"
                                 placeholder="Detalles del producto..."
                             />
                         </div>
@@ -165,14 +162,14 @@ export function ProductFormModal({ product, categories, loading, onChange, onSav
                         <button
                             type="button"
                             onClick={onClose}
-                            className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}
+                            className="flex-1 py-5 rounded-card font-bold bg-white text-gray-400 border border-gray-100 hover:bg-gray-50 transition-all"
                         >
                             Descartar
                         </button>
                         <button
                             type="submit"
                             disabled={loading}
-                            className={buttonVariants({ size: "sm", className: "flex-[2]" })}
+                            className="flex-[2] py-5 rounded-card font-bold bg-brand text-white hover:scale-[1.02] active:scale-[0.98] transition-all shadow-2xl shadow-black/20"
                         >
                             {loading ? "Guardando..." : "Guardar Producto"}
                         </button>
