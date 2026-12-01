@@ -6,15 +6,26 @@ import { MobileBottomNav } from "@/components/dashboard/MobileBottomNav";
 import { IconLock, IconBackspace } from "@tabler/icons-react";
 import { IconMenu2 } from "@tabler/icons-react";
 import { usePathname } from "next/navigation";
-import { SalesComparisonPanel, ComparisonType } from "@/components/dashboard/SalesComparisonPanel";
+import dynamic from "next/dynamic";
+import { useQueryClient } from "@tanstack/react-query";
+import type { ComparisonType } from "@/components/dashboard/SalesComparisonPanel";
+import { useAvisoReservas } from "./useReservasPendientes";
 import { PedidosSinTomar, PedidosWebProvider } from "./PedidosWeb";
 import "@/app/dashboard/dashboard.css";
 
+const SalesComparisonPanel = dynamic(() => import("@/components/dashboard/SalesComparisonPanel").then((m) => m.SalesComparisonPanel), { ssr: false });
+
 export function DashboardClientLayout({
   children,
+  role,
 }: {
   children: React.ReactNode;
+  role: string;
 }) {
+  // El rol ya lo verificó el servidor: el menú no vuelve a consultarlo.
+  const queryClient = useQueryClient();
+  useState(() => queryClient.setQueryData(["user_role"], role));
+  useAvisoReservas();
   const [comparisonPanel, setComparisonPanel] = useState<ComparisonType | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();

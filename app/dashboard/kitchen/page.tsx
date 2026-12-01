@@ -166,6 +166,12 @@ export default function KitchenPage() {
         const nextStatus = statusMap[currentStatus];
         if (!nextStatus) return;
 
+        // Responde al toque: se ve el cambio enseguida y, si el servidor dice que no, la recarga lo deshace.
+        queryClient.setQueryData(['kitchen_tickets'], (lista: KitchenTicket[] = []) =>
+            nextStatus === 'DELIVERED'
+                ? lista.filter((t) => t.id !== id)
+                : lista.map((t) => (t.id === id ? { ...t, status: nextStatus as KitchenTicket['status'] } : t)));
+
         // Pedido web: se cambia el pedido (le avisa al cliente) y la base actualiza la comanda.
         if (ticket.order_id) {
             const delivery = ticket.orders?.delivery_type === 'delivery';

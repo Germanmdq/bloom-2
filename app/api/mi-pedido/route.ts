@@ -22,15 +22,16 @@ export async function GET(req: Request) {
   if (id && !UUID.test(id)) return NextResponse.json({ error: "Pedido inválido." }, { status: 400 });
 
   const session = await createClient();
-  const { data: { user } } = await session.auth.getUser();
-  if (!id && !user) return NextResponse.json({ pedido: null });
+  const { data: sesion } = await session.auth.getClaims(); // firma verificada sin viaje a Auth
+  const userId = sesion?.claims?.sub ?? null;
+  if (!id && !userId) return NextResponse.json({ pedido: null });
 
   const svc = createServiceRoleClient();
   const query = svc.from("orders").select(COLS).eq("origen", "web").neq("status", "pending_payment");
   const { data, error } = id
     ? await query.eq("id", id).maybeSingle()
     : await query
-        .eq("customer_id", user!.id)
+        .eq("customer_id", userId!)
         .in("status", ACTIVOS)
         .gte("created_at", new Date(Date.now() - 24 * 3600_000).toISOString())
         .order("created_at", { ascending: false })
@@ -40,7 +41,7 @@ export async function GET(req: Request) {
     console.error("[mi-pedido]", error.message);
     return NextResponse.json({ error: "No pudimos leer tu pedido." }, { status: 500 });
   }
-  if (!data || (data.customer_id && data.customer_id !== user?.id)) return NextResponse.json({ pedido: null });
+  if (!data || (data.customer_id && data.customer_id !== userId)) return NextResponse.json({ pedido: null });
 
   return NextResponse.json({
     pedido: {

@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { IconCalendar, IconClock, IconUsers, IconPhone, IconCircleCheck, IconCircleX, IconRefresh } from "@tabler/icons-react";
 
@@ -23,27 +25,35 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 };
 
 export default function ReservationsPage() {
-    const supabase = createClient();
-    const [reservations, setReservations] = useState<Reservation[]>([]);
-    const [loading, setLoading] = useState(true);
+    const queryClient = useQueryClient();
     const [filter, setFilter] = useState<"ALL" | "PENDING" | "CONFIRMED" | "CANCELLED">("ALL");
-
-    const load = async () => {
-        setLoading(true);
-        const { data } = await supabase
-            .from("reservations")
-            .select("*")
-            .order("date", { ascending: true })
-            .order("time", { ascending: true });
-        setReservations(data ?? []);
-        setLoading(false);
-    };
-
-    useEffect(() => { load(); }, []);
+    const { data: reservations = [], isLoading: loading, error, refetch } = useQuery({
+        queryKey: ["reservas"],
+        staleTime: 30_000,
+        queryFn: async () => {
+            const ayer = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+            const { data, error } = await createClient()
+                .from("reservations")
+                .select("id, customer_name, customer_phone, date, time, guests, notes, status, created_at")
+                .gte("date", ayer)
+                .order("date")
+                .order("time")
+                .limit(300);
+            if (error) throw error;
+            return data as Reservation[];
+        },
+    });
+    const load = () => void refetch();
 
     const updateStatus = async (id: string, status: Reservation["status"]) => {
-        await supabase.from("reservations").update({ status }).eq("id", id);
-        setReservations(rs => rs.map(r => r.id === id ? { ...r, status } : r));
+        const antes = queryClient.getQueryData<Reservation[]>(["reservas"]);
+        queryClient.setQueryData<Reservation[]>(["reservas"], (rs) => rs?.map((r) => (r.id === id ? { ...r, status } : r)));
+        const { data, error } = await createClient().from("reservations").update({ status }).eq("id", id).select("id");
+        if (error || !data?.length) {
+            queryClient.setQueryData(["reservas"], antes);
+            toast.error("No se pudo cambiar la reserva.");
+        }
+        void queryClient.invalidateQueries({ queryKey: ["reservas-pendientes"] });
     };
 
     const filtered = filter === "ALL" ? reservations : reservations.filter(r => r.status === filter);
@@ -76,6 +86,7 @@ export default function ReservationsPage() {
                 ))}
             </div>
 
+            {error && <p className="mb-4 rounded-2xl bg-red-50 p-4 text-base font-semibold text-red-700">No se pudieron cargar las reservas.</p>}
             {loading ? (
                 <div className="text-gray-400 text-sm">Cargando...</div>
             ) : filtered.length === 0 ? (

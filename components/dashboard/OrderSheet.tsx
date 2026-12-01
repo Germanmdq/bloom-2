@@ -493,18 +493,15 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
     const refreshData = async () => {
         if (isWebTable) {
             try {
-                const resp = await fetch("/api/orders/list", { credentials: "include" });
-                const res = await resp.json();
-                if (!resp.ok) {
-                    console.error("[OrderSheet] /api/orders/list", resp.status, res);
-                    setWebOrders([]);
-                    return;
-                }
-                if (Array.isArray(res.data)) {
-                    setWebOrders(res.data.filter((o: any) =>
-                        o.origen === "web" && !o.paid && !o.es_cc && !o.es_comanda &&
-                        !["cancelado", "pending_payment"].includes(o.status) && orderMatchesWebVirtualTable(o, tableId)));
-                }
+                const { data, error } = await supabase
+                    .from("orders")
+                    .select("id, table_id, status, total, items, created_at, customer_name, customer_phone, customer_id, order_type, delivery_type, delivery_info, origen, paid, payment_method")
+                    .eq("origen", "web").eq("paid", false).eq("es_cc", false).eq("es_comanda", false)
+                    .not("status", "in", "(cancelado,pending_payment)")
+                    .order("created_at")
+                    .limit(100);
+                if (error) throw error;
+                setWebOrders((data as any[]).filter((o) => orderMatchesWebVirtualTable(o, tableId)));
             } catch (e) {
                 console.error("Error loading web orders:", e);
                 setWebOrders([]);
@@ -924,21 +921,17 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                         return esCafe ? acc + item.quantity : acc;
                     }, 0);
 
-                    // 2. Actualizar stamps y saldo
-                    const { data: prof } = await supabase
-                        .from('profiles')
-                        .select('coffee_stamps')
-                        .eq('id', customerIdForDb)
-                        .single();
-
-                    const stampsActuales = Number(prof?.coffee_stamps || 0);
-                    const stampsNuevos = stampsActuales + coffeeCount;
-                    // Al llegar a 10 se usa el café gratis → guardar el resto (ej: 11 → 1)
-                    const stampsFinales = stampsNuevos >= 10 ? stampsNuevos - 10 : stampsNuevos;
-
-                    await supabase.from('profiles').update({
-                        coffee_stamps: stampsFinales
-                    }).eq('id', customerIdForDb);
+                    // 2. Sellos en segundo plano: la venta no los espera.
+                    if (coffeeCount > 0) {
+                        void (async () => {
+                            const { data: prof } = await supabase.from('profiles').select('coffee_stamps').eq('id', customerIdForDb).single();
+                            const { error: sellosErr } = await supabase
+                                .from('profiles')
+                                .update({ coffee_stamps: (Number(prof?.coffee_stamps || 0) + coffeeCount) % 10 })
+                                .eq('id', customerIdForDb);
+                            if (sellosErr) console.error('[FinishOrder] sellos:', sellosErr.message);
+                        })();
+                    }
                 } else {
                     console.warn('⚠️ [FinishOrder] No hay customerId vinculado, se omite balance/puntos.');
                 }
@@ -1041,44 +1034,15 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
 
             }
 
-            // ── INVENTARIO: descuenta stock al cobrar (única vez) ──
-            try {
-                const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-                for (const item of cart) {
-                    if (!uuidRe.test(String(item.id))) continue;
-
-                    // Productos terminados
-                    const { data: prod } = await supabase
-                        .from('products')
-                        .select('stock, vendidos')
-                        .eq('id', item.id)
-                        .maybeSingle();
-                    if (prod) {
-                        await supabase.from('products').update({
-                            stock: (prod.stock || 0) - item.quantity,
-                            vendidos: (prod.vendidos || 0) + item.quantity
-                        }).eq('id', item.id);
-                    }
-
-                    // Insumos via recetas
-                    const { data: recetas } = await supabase
-                        .from('recetas_insumos')
-                        .select('insumo_id, qty')
-                        .eq('menu_product_id', item.id);
-                    if (recetas?.length) {
-                        for (const r of recetas) {
-                            await supabase.rpc('deduct_insumo_stock', {
-                                p_insumo_id: r.insumo_id,
-                                p_qty: Number(r.qty) * item.quantity
-                            });
-                        }
-                    }
-                }
-                queryClient.invalidateQueries({ queryKey: ['insumos'] });
-                queryClient.invalidateQueries({ queryKey: ['stock'] });
-            } catch (err) {
-                console.error('[Stock] Error inventario:', err);
-            }
+            // ── INVENTARIO: una sola llamada para todo el pedido, sin frenar el cierre ──
+            void supabase
+                .rpc('descontar_stock_venta', { p_items: cart, p_web: Boolean(webOrderId || currentWebOrderId) })
+                .then(({ error: stockErr }) => {
+                    if (stockErr) console.error('[Stock] Error inventario:', stockErr.message);
+                    queryClient.invalidateQueries({ queryKey: ['insumos'] });
+                    queryClient.invalidateQueries({ queryKey: ['stock'] });
+                    queryClient.invalidateQueries({ queryKey: ['stock-bajo'] });
+                });
 
             setIsKitchenReceipt(false);
             const savedCart = [...cart];
@@ -1097,7 +1061,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                     if (onOrderComplete) onOrderComplete();
                     onClose();
                 }
-            }, 800);
+            }, 150);
         } catch (error: any) {
             // La mesa ya fue liberada (salon_tables → FREE corre antes del insert).
             // Limpiar carrito de inmediato para que persistTableState no la re-ocupe.

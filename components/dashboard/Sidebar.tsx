@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconLayoutDashboard, IconLayoutGrid, IconCoffee, IconListCheck, IconSettings, IconUsers, IconChartPie, IconToolsKitchen, IconPackage, IconMessageCircle, IconBriefcase, IconX, IconLogout, IconHome, IconQrcode, IconKey, IconShoppingBag} from "@tabler/icons-react";
+import { IconLayoutDashboard, IconLayoutGrid, IconCoffee, IconListCheck, IconSettings, IconUsers, IconChartPie, IconToolsKitchen, IconPackage, IconMessageCircle, IconBriefcase, IconX, IconLogout, IconHome, IconQrcode, IconKey, IconShoppingBag, IconCalendar} from "@tabler/icons-react";
+import { useReservasPendientes } from "@/components/dashboard/useReservasPendientes";
 import { useStockBajo } from "@/lib/hooks/useStockBajo";
 import { useUserRole } from "@/lib/hooks/use-pos-data";
 import { createClient } from "@/lib/supabase/client";
@@ -12,6 +13,7 @@ const links = [
     { href: "/dashboard",          label: "Resumen",   icon: IconLayoutDashboard },
     { href: "/dashboard/pedidos",  label: "Pedidos web", icon: IconShoppingBag },
     { href: "/dashboard/tables",   label: "Mesas",     icon: IconLayoutGrid },
+    { href: "/dashboard/reservations", label: "Reservas", icon: IconCalendar },
     { href: "/dashboard/orders",   label: "Ventas",    icon: IconListCheck },
     { href: "/dashboard/products", label: "Menú",      icon: IconCoffee },
     { href: "/dashboard/compras-y-stock", label: "Compras & Stock", icon: IconPackage },
@@ -36,6 +38,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
     const pathname = usePathname();
     const router = useRouter();
     const { data: role = 'WAITER' } = useUserRole();
+    const { data: reservas = 0 } = useReservasPendientes();
     const { data: stockBajo = [] } = useStockBajo(role === 'ADMIN' || role === 'MANAGER');
     const supabase = createClient();
 
@@ -51,7 +54,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         if (role === 'ADMIN' || role === 'MANAGER') return true;
 
         // Mozo y Cocinero solo ven "Mesas" (carga de mesas y cobrar)
-        if (["Mesas", "Pedidos web", "Mi contraseña"].includes(link.label)) return true;
+        if (["Mesas", "Pedidos web", "Reservas", "Mi contraseña"].includes(link.label)) return true;
         if (role === 'KITCHEN' && link.label === "Cocina") return true;
         if (role === 'WAITER' && link.label === "Clientes") return true;
 
@@ -108,6 +111,9 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                                 }`}>
                                     <Icon size={18} className={isActive ? "text-[#f5e8ca]" : "opacity-75"} />
                                     <span>{link.label}</span>
+                                    {link.href === "/dashboard/reservations" && reservas > 0 && (
+                                        <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-amber-400 px-1 text-sm font-bold text-gray-900" aria-label={`${reservas} por confirmar`}>{reservas}</span>
+                                    )}
                                     {link.href === "/dashboard/compras-y-stock" && stockBajo.length > 0 && (
                                         <span className="ml-auto text-xs font-semibold opacity-75" aria-label={`${stockBajo.length} con poco stock`}>{stockBajo.length}</span>
                                     )}

@@ -2,7 +2,6 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 import { supabaseSessionCookieOptions } from "@/lib/supabase/cookie-options";
-import { isAdminEmail } from "@/lib/auth/admin";
 
 export async function proxy(request: NextRequest) {
   // API de Bloom OS: se autentica con token propio; no necesita sesión de Supabase.
@@ -28,33 +27,14 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  // Verifica la firma del token (ES256) sin ir al servidor de Auth, y renueva la sesión si venció.
+  // El rol lo controlan app/dashboard/layout.tsx, cada API y las reglas RLS de la base.
+  const { data } = await supabase.auth.getClaims();
   const { pathname } = request.nextUrl;
 
-  if (!user && pathname.startsWith("/cuenta")) {
-    return NextResponse.redirect(new URL("/acceso?redirect=/cuenta", request.url));
-  }
-
-  if (pathname.startsWith("/dashboard")) {
-    if (!user) {
-      return NextResponse.redirect(new URL("/acceso?redirect=/dashboard", request.url));
-    }
-
-    // Además del administrador histórico por email, permitir cualquier
-    // integrante del equipo que tenga un rol operativo en su perfil.
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role, is_customer")
-      .eq("id", user.id)
-      .maybeSingle();
-    // Un cliente (is_customer) nunca es personal, aunque su rol por defecto sea WAITER.
-    const isStaff = isAdminEmail(user.email) || (profile?.is_customer !== true && ["ADMIN", "WAITER", "KITCHEN", "MANAGER"].includes(profile?.role ?? ""));
-    if (!isStaff) {
-      return NextResponse.redirect(new URL("/acceso?redirect=/dashboard", request.url));
-    }
+  if (!data?.claims) {
+    if (pathname.startsWith("/cuenta")) return NextResponse.redirect(new URL("/acceso?redirect=/cuenta", request.url));
+    if (pathname.startsWith("/dashboard")) return NextResponse.redirect(new URL("/acceso?redirect=/dashboard", request.url));
   }
 
   return response;
@@ -62,6 +42,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4|json|webmanifest|html)$).*)",
   ],
 };

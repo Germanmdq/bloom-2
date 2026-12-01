@@ -20,10 +20,11 @@ const HORARIOS = [
     "20:00", "20:30",
 ];
 
+const BORRADOR = "bloom_reserva_borrador";
 const PERSONAS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 function getTodayStr() {
-    return new Date().toISOString().split("T")[0];
+    return new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
 }
 
 export default function ReservationsPage() {
@@ -39,6 +40,7 @@ export default function ReservationsPage() {
     });
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [loading, setLoading] = useState(false);
+    const [sendError, setSendError] = useState("");
     const [sent, setSent] = useState(false);
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
@@ -47,6 +49,13 @@ export default function ReservationsPage() {
         const onScroll = () => setScrolled(window.scrollY > 24);
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => window.removeEventListener("scroll", onScroll);
+    }, []);
+
+    useEffect(() => {
+        try {
+            const guardado = JSON.parse(sessionStorage.getItem(BORRADOR) ?? "null");
+            if (guardado) setForm((f) => ({ ...f, ...guardado }));
+        } catch {}
     }, []);
 
     const set = (key: string, val: any) => {
@@ -67,20 +76,31 @@ export default function ReservationsPage() {
     const handleSubmit = async () => {
         if (!validate()) return;
         setLoading(true);
+        setSendError("");
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+            // La reserva queda a nombre de la cuenta: se entra con el teléfono y se vuelve con todo cargado.
+            try { sessionStorage.setItem(BORRADOR, JSON.stringify(form)); } catch {}
+            window.location.assign("/acceso?redirect=/reservations");
+            return;
+        }
         const { error } = await supabase.from("reservations").insert({
-            customer_name: form.name,
+            customer_id: session.user.id,
+            customer_name: form.name.trim(),
             customer_phone: normalizePhoneOrKeep(form.phone),
             date: form.date,
             time: form.time,
             guests: form.guests,
-            notes: form.notes,
+            notes: form.notes.trim().slice(0, 500) || null,
             status: "PENDING",
         });
         setLoading(false);
         if (error) {
-            console.error(error);
+            console.error("[reservas]", error.message);
+            setSendError("No pudimos guardar tu reserva. Probá de nuevo o comunicate con el local.");
             return;
         }
+        try { sessionStorage.removeItem(BORRADOR); } catch {}
         setSent(true);
     };
 
@@ -231,6 +251,8 @@ export default function ReservationsPage() {
                                     className="w-full px-4 py-3.5 rounded-2xl border-2 border-gray-100 bg-white text-gray-900 font-medium placeholder-gray-300 outline-none transition-colors focus:border-bloom-500 resize-none"
                                 />
                             </div>
+
+                            {sendError && <p role="alert" className="rounded-2xl bg-red-50 p-4 text-base font-semibold text-red-700">{sendError}</p>}
 
                             <button
                                 onClick={handleSubmit}

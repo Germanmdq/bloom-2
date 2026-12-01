@@ -3,7 +3,6 @@
 import { formatARS } from "@/lib/format";
 import { useCallback, useEffect, useState, useMemo } from "react";
 import { Order } from "@/lib/types";
-import * as XLSX from "xlsx";
 import { IconLoader2, IconX, IconFilter, IconDownload, IconBike, IconBuildingStore, IconBuilding, IconToolsKitchen, IconAlertCircle, IconCircleCheck, IconRefresh, IconPrinter, IconFileInvoice } from "@tabler/icons-react";
 import { getPaymentIcon, getPaymentLabel } from "@/lib/utils/payment";
 import { motion, AnimatePresence } from "framer-motion";
@@ -12,7 +11,8 @@ import { ReceiptModal } from "@/components/pos/ReceiptModal";
 import { createClient } from "@/lib/supabase/client";
 
 type ViewMode = 'day' | 'week' | 'fortnight' | 'month';
-const ORDER_HISTORY_DAYS = 90;
+/** Días que se piden según la vista: lo justo para mostrarla. */
+const DIAS_VISTA: Record<ViewMode, number> = { day: 7, week: 28, fortnight: 45, month: 90 };
 
 interface GroupedData {
     id: string;
@@ -77,6 +77,9 @@ export function OrderList() {
     const [maxAmount, setMaxAmount] = useState("");
     const [showFilters, setShowFilters] = useState(false);
 
+    const [extra, setExtra] = useState(0);
+    const dias = Math.min(365, DIAS_VISTA[viewMode] + extra);
+
     const fetchOrders = useCallback(async (opts?: { silent?: boolean }) => {
         const silent = opts?.silent === true;
         if (!silent) {
@@ -84,16 +87,8 @@ export function OrderList() {
             setFetchError(null);
         }
         try {
-            const res = await fetch(`/api/orders/list?days=${ORDER_HISTORY_DAYS}`, { credentials: "include" });
+            const res = await fetch(`/api/orders/list?days=${dias}`, { credentials: "include" });
             const result = await res.json();
-            console.log(
-                "[OrderList] status:",
-                res.status,
-                "orders:",
-                result.data?.length,
-                "error:",
-                result.error
-            );
             if (!res.ok) {
                 const msg =
                     typeof result.error === "string"
@@ -115,11 +110,11 @@ export function OrderList() {
         } finally {
             if (!silent) setLoading(false);
         }
-    }, []);
+    }, [dias]);
 
     useEffect(() => {
         void fetchOrders();
-        const interval = setInterval(() => void fetchOrders({ silent: true }), 30000);
+        const interval = setInterval(() => document.visibilityState === "visible" && void fetchOrders({ silent: true }), 60000);
         return () => clearInterval(interval);
     }, [fetchOrders]);
 
@@ -183,7 +178,7 @@ export function OrderList() {
 
     const unpaidSummary = useMemo(() => {
         const historyStart = new Date();
-        historyStart.setDate(historyStart.getDate() - ORDER_HISTORY_DAYS);
+        historyStart.setDate(historyStart.getDate() - dias);
         
         const unpaid = orders.filter((o) => {
             const isUnpaid = !isOrderPaid(o as Order & { paid?: boolean });
@@ -193,7 +188,7 @@ export function OrderList() {
         
         const total = unpaid.reduce((s, o) => s + faltaCobrar(o), 0);
         return { count: unpaid.length, total };
-    }, [orders]);
+    }, [orders, dias]);
 
     const visibleOrders = useMemo(() => {
         let items = unpaidOnly ? orders.filter((o) => !isOrderPaid(o as Order & { paid?: boolean })) : orders;
@@ -221,7 +216,7 @@ export function OrderList() {
         return items;
     }, [orders, unpaidOnly, searchTerm, dateFilter, minAmount, maxAmount]);
 
-    const exportToExcel = () => {
+    const exportToExcel = async () => {
         if (orders.length === 0) return;
         const rows: any[] = [];
         let grandTotal = 0;
@@ -255,6 +250,7 @@ export function OrderList() {
                 });
             }
         });
+        const XLSX = await import("xlsx");
         const wb = XLSX.utils.book_new();
         rows.push({}, { "Producto": "TOTAL", "Subtotal": grandTotal });
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Pedidos");
@@ -342,7 +338,7 @@ export function OrderList() {
                              {unpaidSummary.count} pedido{unpaidSummary.count === 1 ? "" : "s"} sugerido{unpaidSummary.count === 1 ? "" : "s"}
                         </p>
                         <p className="text-sm font-bold text-amber-800">
-                            Pendientes (últimos {ORDER_HISTORY_DAYS} días): <span className="text-lg">${Number(unpaidSummary.total || 0).toLocaleString("es-AR", { maximumFractionDigits: 0 })}</span>
+                            Pendientes (últimos {dias} días): <span className="text-lg">${Number(unpaidSummary.total || 0).toLocaleString("es-AR", { maximumFractionDigits: 0 })}</span>
                         </p>
                     </div>
                 </div>
@@ -891,6 +887,11 @@ export function OrderList() {
                     </div>
                 )}
             </AnimatePresence>
+            {dias < 365 && (
+                <button type="button" onClick={() => setExtra((n) => n + 30)} className="min-h-[48px] w-full rounded-2xl border border-gray-200 bg-white text-base font-bold text-gray-700">
+                    Ver 30 días más
+                </button>
+            )}
         </div>
     );
 }

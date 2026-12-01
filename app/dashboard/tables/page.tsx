@@ -2,12 +2,16 @@
 
 import { normalizePhone, PHONE_ERROR } from "@/lib/phone";
 import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Table, TableStatus } from "@/lib/types";
-import { OrderSheet } from "@/components/dashboard/OrderSheet";
+import dynamic from "next/dynamic";
 import { createClient } from "@/lib/supabase/client";
 import { IconLoader2, IconX, IconTruck, IconShoppingBag, IconClock } from "@tabler/icons-react";
 import { useEscape } from "@/lib/hooks/useEscape";
+
+/** El POS se baja aparte: las mesas aparecen antes. Se precarga apenas la pantalla queda libre. */
+const cargarPOS = () => import("@/components/dashboard/OrderSheet").then((m) => m.OrderSheet);
+const OrderSheet = dynamic(cargarPOS, { ssr: false, loading: () => <p className="p-6 text-lg font-semibold text-gray-600">Abriendo…</p> });
 
 type WebOrder = {
     id: string;
@@ -208,8 +212,7 @@ export default function TablesPage() {
         // Listen to orders changes (web orders & salon tables) - para refrescar datos
         const ordersChannel = supabase
             .channel('orders_realtime_tables')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
-                fetchTables();
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: 'origen=eq.web' }, () => {
                 fetchWebOrders();
             })
             .subscribe();
@@ -260,7 +263,7 @@ export default function TablesPage() {
             });
         };
 
-        const pollInterval = setInterval(pollNewOrders, 12000);
+        const pollInterval = setInterval(() => document.visibilityState === 'visible' && void pollNewOrders(), 20000);
         pollNewOrders(); // primera llamada inmediata
 
         // Listener para refrescar desde la notificación "Ir a gestionar"
@@ -328,6 +331,11 @@ export default function TablesPage() {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [isNewTableModalOpen, selectedTable, selectedWebOrder, isQuickPayOpen]);
 
+    useEffect(() => {
+        const t = setTimeout(() => void cargarPOS(), 800);
+        return () => clearTimeout(t);
+    }, []);
+
     async function fetchWebOrders() {
         try {
             // Usamos una selección más segura para evitar el error 400
@@ -361,8 +369,7 @@ export default function TablesPage() {
     }
 
     async function fetchTables() {
-        setLoading(true);
-        setError(null);
+        setError(null); // sin setLoading: una actualización no tapa las mesas que ya se ven
         try {
             const { data, error } = await supabase
                 .from('salon_tables')
@@ -387,7 +394,22 @@ export default function TablesPage() {
         fetchTables();
     };
 
+    const abriendoRef = useRef(false);
+    const [abriendo, setAbriendo] = useState(false);
+    /** Evita abrir dos veces la misma mesa con un toque doble y muestra que el botón respondió. */
     const handleOpenTable = async (id?: number) => {
+        if (abriendoRef.current) return;
+        abriendoRef.current = true;
+        setAbriendo(true);
+        try {
+            await abrirMesa(id);
+        } finally {
+            abriendoRef.current = false;
+            setAbriendo(false);
+        }
+    };
+
+    const abrirMesa = async (id?: number) => {
         let targetId = id || 0;
         const finalOrderType = newTableType;
 
@@ -936,9 +958,10 @@ export default function TablesPage() {
                             </button>
                             <button
                                 onClick={() => handleOpenTable()}
+                                disabled={abriendo}
                                 className="flex-1 py-4 font-bold text-white bg-black hover:scale-105 active:scale-95 rounded-2xl transition-all shadow-xl"
                             >
-                                Abrir Mesa
+                                {abriendo ? "Abriendo…" : "Abrir Mesa"}
                             </button>
                         </div>
                     </motion.div>

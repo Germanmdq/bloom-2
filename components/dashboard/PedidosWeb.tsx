@@ -6,7 +6,7 @@ import { IconBellRinging, IconLoader2, IconVolumeOff } from "@tabler/icons-react
 import { toast } from "sonner";
 import { soundAlerts } from "@/lib/audio/sound-alerts";
 import { formatARS } from "@/lib/format";
-import { ESTADO_LABEL, esDelivery, normalizarEstado, siguientePaso, type EstadoPedido } from "@/lib/orders/estados";
+import { ESTADO_LABEL, esActivo, esDelivery, normalizarEstado, siguientePaso, type EstadoPedido } from "@/lib/orders/estados";
 import { createClient } from "@/lib/supabase/client";
 
 export type PedidoWeb = {
@@ -65,22 +65,21 @@ export function PedidosWebProvider({ children }: { children: React.ReactNode }) 
     setCargando(false);
     setError(Boolean(a.error || b.error));
     if (a.error || b.error) return;
+    const firma = JSON.stringify([a.data, b.data]);
+    if (firma === vistos.current) return;
+    vistos.current = firma;
     setActivos(a.data as PedidoWeb[]);
     setSinCobrar(b.data as PedidoWeb[]);
-    const firma = a.data.map((o: any) => `${o.id}${o.status}`).join();
-    if (firma !== vistos.current) {
-      vistos.current = firma;
-      window.dispatchEvent(new CustomEvent("bloom-refresh-tables"));
-    }
+    window.dispatchEvent(new CustomEvent("bloom-refresh-tables"));
   }, [supabase]);
 
   useEffect(() => {
     void cargar();
     const canal = supabase
       .channel("pedidos-web-panel")
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => void cargar())
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: "origen=eq.web" }, () => void cargar())
       .subscribe();
-    const t = setInterval(() => void cargar(), 10_000);
+    const t = setInterval(() => void cargar(), 15_000);
     const alVolver = () => document.visibilityState === "visible" && void cargar();
     document.addEventListener("visibilitychange", alVolver);
     return () => {
@@ -107,6 +106,8 @@ export function PedidosWebProvider({ children }: { children: React.ReactNode }) 
   const cambiar = useCallback(
     async (p: PedidoWeb, estado: EstadoPedido) => {
       setOcupado(p.id);
+      vistos.current = "";
+      setActivos((lista) => lista.map((x) => (x.id === p.id ? { ...x, status: estado } : x)).filter((x) => esActivo(x.status)));
       try {
         const res = await fetch("/api/orders/estado", {
           method: "POST",
@@ -131,8 +132,13 @@ export function PedidosWebProvider({ children }: { children: React.ReactNode }) 
     [activos, sinTomar],
   );
 
+  const valor = useMemo(
+    () => ({ pedidos, sinCobrar, sinTomar, cargando, error, ocupado, cambiar }),
+    [pedidos, sinCobrar, sinTomar, cargando, error, ocupado, cambiar],
+  );
+
   return (
-    <PedidosWebContext.Provider value={{ pedidos, sinCobrar, sinTomar, cargando, error, ocupado, cambiar }}>
+    <PedidosWebContext.Provider value={valor}>
       {children}
     </PedidosWebContext.Provider>
   );

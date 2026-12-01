@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useReservasPendientes } from "./useReservasPendientes";
 import { usePedidosWeb } from "./PedidosWeb";
 import { IconLayoutGrid, IconShoppingBag, IconToolsKitchen, IconDots, IconUsers } from "@tabler/icons-react";
 
@@ -19,6 +20,7 @@ interface MobileBottomNavProps {
 export function MobileBottomNav({ onMoreClick }: MobileBottomNavProps) {
     const pathname = usePathname();
     const { sinTomar } = usePedidosWeb();
+    const { data: reservas = 0 } = useReservasPendientes();
 
     return (
         <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-xl border-t border-gray-100 safe-area-pb">
@@ -51,7 +53,8 @@ export function MobileBottomNav({ onMoreClick }: MobileBottomNavProps) {
                     onClick={onMoreClick}
                     className="flex-1 flex flex-col items-center justify-center gap-0.5 text-gray-400"
                 >
-                    <div className="p-1.5 rounded-xl">
+                    <div className="relative p-1.5 rounded-xl">
+                        {reservas > 0 && <span className="absolute -right-2 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-amber-400 px-1 text-sm font-bold text-gray-900" aria-label={`${reservas} reservas por confirmar`}>{reservas}</span>}
                         <IconDots size={20} strokeWidth={1.8} />
                     </div>
                     <span className="text-sm font-bold text-gray-600">Más</span>

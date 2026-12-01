@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 /** Devuelve el usuario logueado si es un cliente; si no, la respuesta de error. */
 async function requireCustomer() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getClaims(); // firma verificada sin viaje a Auth
+  const user = data?.claims?.sub ? { id: data.claims.sub } : null;
   if (!user) return { error: NextResponse.json({ error: "No autenticado" }, { status: 401 }) };
   return { supabase, user };
 }

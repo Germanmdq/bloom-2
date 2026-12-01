@@ -395,7 +395,8 @@ export function useUserRole() {
     return useQuery({
         queryKey: ['user_role'],
         queryFn: async () => {
-            const { data: { user } } = await supabase.auth.getUser();
+            const { data: { session } } = await supabase.auth.getSession(); // solo para el menú: los permisos los controla la base
+            const user = session?.user;
             if (!user) return 'WAITER';
 
             const { data, error } = await supabase
