@@ -1,5 +1,8 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
+import { controlClass } from "@/components/ui/field";
+import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
@@ -112,7 +115,7 @@ export default function StaffPage() {
                 </div>
                 <button
                     onClick={() => setIsAdding(true)}
-                    className="bg-brand text-white px-8 py-4 rounded-card font-black text-xs flex items-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-black/20"
+                    className={buttonVariants({ size: "sm" })}
                 >
                     <IconUserPlus size={18} />
                     <span>Registrar Nuevo</span>
@@ -170,7 +173,7 @@ export default function StaffPage() {
                                     <div className="flex flex-col gap-2">
                                         <button
                                             onClick={() => setDeleteId(profile.id)}
-                                            className="flex-1 flex items-center justify-center gap-2 rounded-3xl bg-bad-soft text-bad hover:bg-bad hover:text-white transition-all p-3"
+                                            className={buttonVariants({ variant: "danger-soft", size: "sm", className: "flex-1" })}
                                         >
                                             <IconTrash size={16} />
                                         </button>
@@ -210,13 +213,13 @@ export default function StaffPage() {
                             <div className="flex gap-3">
                                 <button
                                     onClick={() => setDeleteId(null)}
-                                    className="flex-1 py-4 rounded-xl font-bold bg-gray-100 text-gray-500 hover:bg-gray-200 transition-all"
+                                    className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}
                                 >
                                     Cancelar
                                 </button>
                                 <button
                                     onClick={confirmDelete}
-                                    className="flex-1 py-4 rounded-xl font-black bg-bad text-white hover:bg-bad transition-all shadow-lg shadow-bad/40"
+                                    className={buttonVariants({ variant: "danger", size: "sm", className: "flex-1" })}
                                 >
                                     Eliminar
                                 </button>
@@ -259,7 +262,7 @@ export default function StaffPage() {
                                         type="text" required
                                         value={newStaff.fullName}
                                         onChange={e => setNewStaff({ ...newStaff, fullName: e.target.value })}
-                                        className="w-full bg-white/60 border border-brand rounded-2xl px-6 py-4 focus:ring-4 focus:ring-black/5 outline-none font-bold"
+                                        className={cn(controlClass, "min-h-12 text-base")}
                                         placeholder="Ej: Juan Pérez"
                                     />
                                 </div>
@@ -269,7 +272,7 @@ export default function StaffPage() {
                                         type="password" required minLength={10} autoComplete="new-password"
                                         value={newStaff.password}
                                         onChange={e => setNewStaff({ ...newStaff, password: e.target.value })}
-                                        className="w-full bg-white/60 border border-brand rounded-2xl px-6 py-4 focus:ring-4 focus:ring-black/5 outline-none transition-all font-bold"
+                                        className={cn(controlClass, "min-h-12 text-base")}
                                     />
                                 </div>
                                 <div>
@@ -284,7 +287,7 @@ export default function StaffPage() {
                                     <select
                                         value={newStaff.role}
                                         onChange={e => setNewStaff({ ...newStaff, role: e.target.value })}
-                                        className="w-full bg-white/60 border border-brand rounded-2xl px-6 py-4 focus:ring-4 focus:ring-black/5 outline-none appearance-none font-black text-xs"
+                                        className={cn(controlClass, "min-h-12 text-base")}
                                     >
                                         <option value="WAITER">🤵 Mesero</option>
                                         <option value="KITCHEN">👨‍🍳 Cocina</option>
@@ -297,14 +300,14 @@ export default function StaffPage() {
                                     <button
                                         type="button"
                                         onClick={() => setIsAdding(false)}
-                                        className="flex-1 py-5 rounded-2xl font-bold bg-white text-gray-400 hover:bg-gray-50 transition-all border border-gray-100"
+                                        className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}
                                     >
                                         Cancelar
                                     </button>
                                     <button
                                         type="submit"
                                         disabled={loading}
-                                        className="flex-[2] py-5 rounded-3xl font-black bg-brand text-white hover:scale-[1.02] active:scale-[0.98] transition-all shadow-2xl shadow-black/20 text-xs"
+                                        className={buttonVariants({ size: "sm", className: "flex-[2]" })}
                                     >
                                         {loading ? "Registrando..." : "Crear Perfil"}
                                     </button>

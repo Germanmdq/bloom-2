@@ -1,5 +1,8 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
+import { controlClass } from "@/components/ui/field";
+import { cn } from "@/lib/utils";
 import { formatARS } from "@/lib/format";
 import { useCallback, useEffect, useState, useMemo } from "react";
 import { Order } from "@/lib/types";
@@ -317,7 +320,7 @@ export function OrderList() {
                 <button
                     type="button"
                     onClick={() => void fetchOrders()}
-                    className="rounded-xl bg-bad text-white px-4 py-2 text-sm font-bold hover:bg-bad"
+                    className={buttonVariants({ variant: "danger", size: "sm" })}
                 >
                     Reintentar
                 </button>
@@ -389,12 +392,12 @@ export function OrderList() {
                     <button
                         type="button"
                         onClick={() => void fetchOrders({ silent: true })}
-                        className="flex items-center gap-2 border border-gray-200 bg-white hover:bg-gray-50 text-gray-800 px-4 py-2.5 rounded-2xl text-sm font-bold shadow-sm transition-all active:scale-95"
+                        className={buttonVariants({ variant: "soft", size: "sm" })}
                     >
                         <IconRefresh size={16} /> Actualizar
                     </button>
                     <button onClick={exportToExcel}
-                        className="flex items-center gap-2 bg-ok hover:bg-ok text-white px-4 py-2.5 rounded-2xl text-sm font-bold shadow transition-all active:scale-95"
+                        className={buttonVariants({ variant: "ok", size: "sm" })}
                     >
                         <IconDownload size={16} /> Excel
                     </button>
@@ -418,7 +421,7 @@ export function OrderList() {
                                     placeholder="Nombre o Nº Mesa..."
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-brand transition-all"
+                                    className={cn(controlClass, "min-h-12 text-base")}
                                 />
                             </div>
                             <div className="space-y-1.5">
@@ -427,7 +430,7 @@ export function OrderList() {
                                     type="date"
                                     value={dateFilter}
                                     onChange={(e) => setDateFilter(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-brand transition-all"
+                                    className={cn(controlClass, "min-h-12 text-base")}
                                 />
                             </div>
                             <div className="space-y-1.5">
@@ -437,7 +440,7 @@ export function OrderList() {
                                     placeholder="$ Min"
                                     value={minAmount}
                                     onChange={(e) => setMinAmount(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-brand transition-all"
+                                    className={cn(controlClass, "min-h-12 text-base")}
                                 />
                             </div>
                             <div className="space-y-1.5">
@@ -447,7 +450,7 @@ export function OrderList() {
                                     placeholder="$ Max"
                                     value={maxAmount}
                                     onChange={(e) => setMaxAmount(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-brand transition-all"
+                                    className={cn(controlClass, "min-h-12 text-base")}
                                 />
                             </div>
                             {(searchTerm || dateFilter || minAmount || maxAmount) && (
@@ -459,7 +462,7 @@ export function OrderList() {
                                             setMinAmount("");
                                             setMaxAmount("");
                                         }}
-                                        className="text-xs font-black bg-bad-soft text-bad px-3 py-1.5 rounded-lg hover:bg-bad-soft transition-colors"
+                                        className={buttonVariants({ variant: "danger-soft", size: "sm" })}
                                     >
                                         Limpiar Filtros
                                     </button>
@@ -616,7 +619,7 @@ export function OrderList() {
                                                                     v === "" ? null : Number(v)
                                                                 );
                                                             }}
-                                                            className="text-xs font-bold rounded-xl border border-gray-200 bg-white px-2 py-1.5 min-w-[7rem]"
+                                                            className={cn(controlClass, "min-h-12 text-base")}
                                                         >
                                                             <option value="">Sin asignar</option>
                                                             {[1, 2, 3, 4, 5].map((n) => (
@@ -742,7 +745,7 @@ export function OrderList() {
                                                         v === "" ? null : Number(v)
                                                     );
                                                 }}
-                                                className="text-xs font-bold rounded-xl border border-gray-200 bg-white px-2 py-2 min-w-[8rem]"
+                                                className={cn(controlClass, "min-h-12 text-base")}
                                             >
                                                 <option value="">Sin asignar</option>
                                                 {[1, 2, 3, 4, 5].map((n) => (
@@ -776,7 +779,7 @@ export function OrderList() {
                                                 setReprintCaeData(null);
                                                 setReprintMode('ticket');
                                             }}
-                                            className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl bg-gray-100 text-gray-600 hover:bg-brand hover:text-white font-black text-xs transition-all active:scale-95"
+                                            className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}
                                         >
                                             <IconPrinter size={16} /> Ticket
                                         </button>

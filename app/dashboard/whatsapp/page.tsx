@@ -1,5 +1,6 @@
 'use client';
 
+import { buttonVariants } from "@/components/ui/button";
 import React, { useState } from 'react';
 import { useWhatsAppPedidos } from '@/lib/hooks/useWhatsAppPedidos';
 import { WhatsAppOrder, WhatsAppOrderStatus } from '@/lib/store/whatsappStore';
@@ -205,7 +206,7 @@ function OrderCard({
                 {pedido.estado !== 'cancelado' && pedido.estado !== 'entregado' && (
                     <button
                         onClick={onNext}
-                        className="flex-1 bg-brand hover:bg-brand text-white py-2 px-3 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
+                        className={buttonVariants({ size: "sm", className: "flex-1" })}
                     >
                         {nextStatus === 'confirmado' && 'Confirmar'}
                         {nextStatus === 'preparando' && 'A Cocina'}
@@ -218,7 +219,7 @@ function OrderCard({
                     <button
                         onClick={onCancel}
                         title="Cancelar"
-                        className="bg-white border border-gray-200 hover:bg-bad-soft hover:border-bad/40 hover:text-bad text-gray-500 p-2 rounded-lg transition-colors"
+                        className={buttonVariants({ variant: "soft", size: "sm" })}
                     >
                         <IconCircleX className="w-5 h-5" />
                     </button>

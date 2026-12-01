@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { IconQrcode, IconRefresh } from "@tabler/icons-react";
@@ -30,7 +31,7 @@ export function InvoiceCaptureQr() {
   }
 
   return <>
-    <button type="button" onClick={createSession} disabled={loading} className="flex h-12 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-xs font-black text-gray-700 transition hover:border-brand hover:bg-brand hover:text-white disabled:opacity-50">
+    <button type="button" onClick={createSession} disabled={loading} className={buttonVariants({ variant: "soft", size: "sm" })}>
       <IconQrcode size={18} /> {loading ? "Creando QR..." : "Cargar con QR"}
     </button>
     {open && <div className="fixed inset-0 z-[100] grid place-items-center bg-black/40 p-5" onClick={() => setOpen(false)}>
@@ -42,7 +43,7 @@ export function InvoiceCaptureQr() {
           <p className="text-xs font-bold text-warn">Este QR vence a las {new Date(session.expiresAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}.</p>
           <button type="button" onClick={createSession} className="mt-4 inline-flex items-center gap-2 text-xs font-black text-gray-500 hover:text-ink"><IconRefresh size={15} /> Generar otro QR</button>
         </> : <p className="my-8 rounded-xl bg-bad-soft p-4 text-sm font-semibold text-bad">{error}</p>}
-        <button type="button" onClick={() => setOpen(false)} className="mt-5 w-full rounded-xl bg-gray-100 py-3 text-xs font-black">Cerrar</button>
+        <button type="button" onClick={() => setOpen(false)} className={buttonVariants({ variant: "soft", size: "sm", className: "mt-5 w-full" })}>Cerrar</button>
       </div>
     </div>}
   </>;

@@ -1,5 +1,8 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
+import { controlClass } from "@/components/ui/field";
+import { cn } from "@/lib/utils";
 import { leerResumen, ResumenNegocio } from "@/components/dashboard/ResumenNegocio";
 import { rangoPeriodo, type Periodo } from "@/lib/fechas";
 import { traerTodo } from "@/lib/cuenta-corriente";
@@ -355,7 +358,7 @@ export default function ReportsPage() {
                                 <h3 className="text-lg font-black text-gray-900">Apertura de Caja</h3>
                                 <p className="text-xs font-bold text-gray-400 mt-0.5">Dinero disponible al inicio del día</p>
                             </div>
-                            <button onClick={() => { setAperturaForm({ efectivo: apertura?.efectivo?.toString() || '', mercadoPago: apertura?.mercadoPago?.toString() || '', santander: apertura?.santander?.toString() || '' }); setEditingApertura(true); }} className="bg-brand text-white px-4 py-2 rounded-xl text-xs font-black hover:bg-brand transition-all">
+                            <button onClick={() => { setAperturaForm({ efectivo: apertura?.efectivo?.toString() || '', mercadoPago: apertura?.mercadoPago?.toString() || '', santander: apertura?.santander?.toString() || '' }); setEditingApertura(true); }} className={buttonVariants({ size: "sm" })}>
                                 {apertura ? 'Editar' : 'Registrar'}
                             </button>
                         </div>
@@ -386,7 +389,7 @@ export default function ReportsPage() {
                                     }); 
                                     setEditingRendicion(true); 
                                 }} 
-                                className="bg-ok text-white px-4 py-2 rounded-xl text-xs font-black hover:bg-ok transition-all shadow-lg shadow-ok/40"
+                                className={buttonVariants({ variant: "ok", size: "sm" })}
                             >
                                 {rendicion ? 'Ver Rendición' : 'Rendir Caja'}
                             </button>
@@ -581,7 +584,7 @@ export default function ReportsPage() {
                                             setOrdersMethodFilter(e.target.value);
                                             setShowOrdersHistory(true);
                                         }}
-                                        className="h-12 rounded-2xl border border-gray-100 bg-gray-50 px-4 text-xs font-black text-gray-700 outline-none focus:border-gray-300"
+                                        className={cn(controlClass, "min-h-12 text-base")}
                                     >
                                         <option value="ALL">Todos</option>
                                         <option value="CASH">Efectivo</option>
@@ -596,7 +599,7 @@ export default function ReportsPage() {
                                             setShowOrdersHistory(true);
                                         }}
                                         placeholder="Buscar cliente, mesa o producto..."
-                                        className="h-12 flex-1 rounded-2xl border border-gray-100 bg-gray-50 px-4 text-sm font-bold outline-none focus:border-gray-300"
+                                        className={cn(controlClass, "min-h-12 text-base flex-1")}
                                     />
                                 </div>
                             </div>
@@ -674,7 +677,7 @@ export default function ReportsPage() {
                                                     <div className="flex gap-1.5">
                                                         <button
                                                             onClick={() => handleReprintTicket(order)}
-                                                            className="w-10 h-10 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-brand hover:text-white transition-all active:scale-90"
+                                                            className={buttonVariants({ variant: "soft", size: "icon" })}
                                                             title="Reimprimir Ticket"
                                                         >
                                                             <IconPrinter size={18} />
@@ -754,13 +757,13 @@ export default function ReportsPage() {
                         <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="relative bg-white rounded-card p-8 w-full max-w-sm shadow-2xl">
                             <h3 className="text-xl font-black mb-6">Apertura de Caja</h3>
                             <div className="space-y-4 mb-6">
-                                <div><label className="block text-xs font-black text-gray-400 mb-1">Efectivo ($)</label><input type="number" value={aperturaForm.efectivo} onChange={e => setAperturaForm(f => ({ ...f, efectivo: e.target.value }))} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" placeholder="0" /></div>
-                                <div><label className="block text-xs font-black text-gray-400 mb-1">Mercado Pago ($)</label><input type="number" value={aperturaForm.mercadoPago} onChange={e => setAperturaForm(f => ({ ...f, mercadoPago: e.target.value }))} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" placeholder="0" /></div>
-                                <div><label className="block text-xs font-black text-gray-400 mb-1">Santander Río ($)</label><input type="number" value={aperturaForm.santander} onChange={e => setAperturaForm(f => ({ ...f, santander: e.target.value }))} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" placeholder="0" /></div>
+                                <div><label className="block text-xs font-black text-gray-400 mb-1">Efectivo ($)</label><input type="number" value={aperturaForm.efectivo} onChange={e => setAperturaForm(f => ({ ...f, efectivo: e.target.value }))} className={cn(controlClass, "min-h-12 text-base")} placeholder="0" /></div>
+                                <div><label className="block text-xs font-black text-gray-400 mb-1">Mercado Pago ($)</label><input type="number" value={aperturaForm.mercadoPago} onChange={e => setAperturaForm(f => ({ ...f, mercadoPago: e.target.value }))} className={cn(controlClass, "min-h-12 text-base")} placeholder="0" /></div>
+                                <div><label className="block text-xs font-black text-gray-400 mb-1">Santander Río ($)</label><input type="number" value={aperturaForm.santander} onChange={e => setAperturaForm(f => ({ ...f, santander: e.target.value }))} className={cn(controlClass, "min-h-12 text-base")} placeholder="0" /></div>
                             </div>
                             <div className="flex gap-3">
-                                <button onClick={() => setEditingApertura(false)} className="flex-1 h-12 rounded-xl bg-gray-100 font-black text-gray-400 text-xs">Cancelar</button>
-                                <button onClick={saveApertura} className="flex-[2] h-12 rounded-xl bg-brand text-white font-black text-xs">Guardar</button>
+                                <button onClick={() => setEditingApertura(false)} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cancelar</button>
+                                <button onClick={saveApertura} className={buttonVariants({ size: "sm", className: "flex-[2]" })}>Guardar</button>
                             </div>
                         </motion.div>
                     </div>
@@ -793,7 +796,7 @@ export default function ReportsPage() {
                                                 type="number" 
                                                 value={rendicionForm.efectivoReal} 
                                                 onChange={e => setRendicionForm(f => ({...f, efectivoReal: e.target.value}))} 
-                                                className="w-full h-14 px-4 rounded-xl bg-white border border-gray-200 focus:ring-2 ring-ok/40 font-black text-xl text-gray-900 outline-none" 
+                                                className={cn(controlClass, "min-h-12 text-base")} 
                                                 placeholder="0" 
                                             />
                                         </div>
@@ -825,7 +828,7 @@ export default function ReportsPage() {
                                                 type="number" 
                                                 value={rendicionForm.mercadoPagoReal} 
                                                 onChange={e => setRendicionForm(f => ({...f, mercadoPagoReal: e.target.value}))} 
-                                                className="w-full h-14 px-4 rounded-xl bg-white border border-line-strong focus:ring-2 ring-line-strong font-black text-xl text-brand outline-none" 
+                                                className={cn(controlClass, "min-h-12 text-base")} 
                                                 placeholder="0" 
                                             />
                                         </div>
@@ -857,7 +860,7 @@ export default function ReportsPage() {
                                                 type="number" 
                                                 value={rendicionForm.santanderReal} 
                                                 onChange={e => setRendicionForm(f => ({...f, santanderReal: e.target.value}))} 
-                                                className="w-full h-14 px-4 rounded-xl bg-white border border-bad/40 focus:ring-2 ring-bad/40 font-black text-xl text-bad outline-none" 
+                                                className={cn(controlClass, "min-h-12 text-base")} 
                                                 placeholder="0" 
                                             />
                                         </div>
@@ -876,8 +879,8 @@ export default function ReportsPage() {
                             </div>
 
                             <div className="flex gap-4">
-                                <button onClick={() => setEditingRendicion(false)} className="flex-1 h-14 rounded-2xl bg-gray-100 font-black text-gray-400 text-xs">Cerrar</button>
-                                <button onClick={saveRendicion} className="flex-[2] h-14 rounded-2xl bg-brand text-white font-black text-xs shadow-xl shadow-black/10">Guardar Cierre</button>
+                                <button onClick={() => setEditingRendicion(false)} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cerrar</button>
+                                <button onClick={saveRendicion} className={buttonVariants({ size: "sm", className: "flex-[2]" })}>Guardar Cierre</button>
                             </div>
                         </motion.div>
                     </div>

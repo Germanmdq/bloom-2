@@ -1,3 +1,4 @@
+import { buttonVariants } from "@/components/ui/button";
 import React from 'react';
 import { IconTrash, IconPlus, IconMinus, IconPrinter, IconCurrencyDollar, IconBike, IconShoppingBag, IconBuildingStore } from "@tabler/icons-react";
 
@@ -147,7 +148,7 @@ export function OrderCart({
                     <button
                         onClick={onPrintTicket}
                         disabled={items.length === 0}
-                        className="col-span-1 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl flex flex-col items-center justify-center py-3 active:scale-95 transition-all disabled:opacity-50"
+                        className={buttonVariants({ variant: "soft", size: "sm", className: "col-span-1" })}
                     >
                         <IconPrinter size={20} />
                         <span className="text-xs font-bold mt-1">Ticket</span>

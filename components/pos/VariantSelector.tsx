@@ -1,3 +1,6 @@
+import { buttonVariants } from "@/components/ui/button";
+import { controlClass } from "@/components/ui/field";
+import { cn } from "@/lib/utils";
 import React, { useState, useEffect, useMemo } from "react";
 import { IconX, IconCheck, IconPlus, IconMinus } from "@tabler/icons-react";
 
@@ -474,7 +477,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                                         type="button"
                                                         aria-label={`Menos ${option.name}`}
                                                         onClick={() => adjustQuantity(group, option.name, -1)}
-                                                        className="w-9 h-9 rounded-lg bg-white border-2 border-gray-200 flex items-center justify-center text-gray-700 hover:border-bloom-300 active:scale-95 transition-all disabled:opacity-40"
+                                                        className={buttonVariants({ variant: "soft", size: "icon" })}
                                                         disabled={count <= 0}
                                                     >
                                                         <IconMinus size={16} strokeWidth={2.5} />
@@ -484,7 +487,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                                         type="button"
                                                         aria-label={`Más ${option.name}`}
                                                         onClick={() => adjustQuantity(group, option.name, 1)}
-                                                        className="w-9 h-9 rounded-lg bg-bloom-600 border-2 border-bloom-600 flex items-center justify-center text-white hover:bg-bloom-700 active:scale-95 transition-all disabled:opacity-40"
+                                                        className={buttonVariants({ size: "icon" })}
                                                         disabled={sumGroupQuantities(group.id, quantitySelections) >= group.max}
                                                     >
                                                         <IconPlus size={16} strokeWidth={2.5} />
@@ -525,7 +528,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                             onChange={(e) => setObservations(e.target.value)}
                             placeholder="Ej: sin cebolla, bien cocido, sin sal…"
                             rows={2}
-                            className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 text-gray-800 placeholder:text-gray-300 focus:outline-none focus:border-bloom-300 resize-none text-sm font-medium"
+                            className={cn(controlClass, "min-h-12 text-base resize-none")}
                         />
                     </div>
 
@@ -610,7 +613,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                 <button
                                     type="button"
                                     onClick={validateAndCheckout}
-                                    className="w-full rounded-xl bg-bloom-600 py-4 text-base font-black text-white shadow-lg transition-all hover:bg-bloom-700 active:scale-[0.98]"
+                                    className={buttonVariants({ size: "sm", className: "w-full" })}
                                 >
                                     ✓ Confirmar Pedido
                                 </button>

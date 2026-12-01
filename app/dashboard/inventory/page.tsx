@@ -1,5 +1,8 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
+import { controlClass } from "@/components/ui/field";
+import { cn } from "@/lib/utils";
 import { useState, useEffect, useMemo } from "react";
 import { 
     useStock, 
@@ -270,9 +273,9 @@ export default function InventoryPage() {
                 </div>
                 
                 <div className="flex flex-wrap gap-3">
-                    <button onClick={() => { setStockForm({...stockForm, type: 'purchase'}); setShowStockModal(true); }} className="flex-1 lg:flex-none h-16 px-6 bg-brand text-white rounded-card font-black text-xs flex items-center justify-center gap-3 hover:scale-105 active:scale-95 transition-all shadow-xl shadow-black/10"> <IconShoppingCart size={18} /> + Insumo </button>
-                    <button onClick={() => setShowExpenseModal(true)} className="flex-1 lg:flex-none h-16 px-6 bg-bad text-white rounded-card font-black text-xs flex items-center justify-center gap-3 hover:scale-105 active:scale-95 transition-all shadow-xl shadow-bad/40"> <IconReceipt size={18} /> + Gasto </button>
-                    <button onClick={() => { setEditingSupplier(null); setSupplierForm({ name: "", phone: "", provided_items: [] }); setShowSupplierModal(true); }} className="flex-1 lg:flex-none h-16 px-6 bg-ok text-white rounded-card font-black text-xs flex items-center justify-center gap-3 hover:scale-105 active:scale-95 transition-all shadow-xl shadow-ok/40"> <IconUsers size={18} /> + Proveedor </button>
+                    <button onClick={() => { setStockForm({...stockForm, type: 'purchase'}); setShowStockModal(true); }} className={buttonVariants({ size: "sm", className: "flex-1" })}> <IconShoppingCart size={18} /> + Insumo </button>
+                    <button onClick={() => setShowExpenseModal(true)} className={buttonVariants({ variant: "danger", size: "sm", className: "flex-1" })}> <IconReceipt size={18} /> + Gasto </button>
+                    <button onClick={() => { setEditingSupplier(null); setSupplierForm({ name: "", phone: "", provided_items: [] }); setShowSupplierModal(true); }} className={buttonVariants({ variant: "ok", size: "sm", className: "flex-1" })}> <IconUsers size={18} /> + Proveedor </button>
                 </div>
             </header>
 
@@ -290,9 +293,9 @@ export default function InventoryPage() {
                         <div className="flex items-center justify-between mb-8 gap-4">
                             <div className="relative flex-1 max-w-md">
                                 <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={20} />
-                                <input id="stock-search" type="text" value={stockSearch} onChange={(e) => setStockSearch(e.target.value)} placeholder="Buscar insumo (F1)..." className="w-full h-14 pl-12 pr-6 rounded-2xl bg-white border-transparent focus:ring-2 ring-black/5 shadow-sm outline-none font-bold" />
+                                <input id="stock-search" type="text" value={stockSearch} onChange={(e) => setStockSearch(e.target.value)} placeholder="Buscar insumo (F1)..." className={cn(controlClass, "min-h-12 text-base pr-11 pl-12")} />
                             </div>
-                            <button onClick={() => { setStockForm({...stockForm, type: 'waste'}); setShowStockModal(true); }} className="h-14 px-8 bg-bad-soft text-bad rounded-2xl font-black text-xs flex items-center gap-2 hover:bg-bad-soft transition-all"> <IconArrowDown size={18} /> Merma </button>
+                            <button onClick={() => { setStockForm({...stockForm, type: 'waste'}); setShowStockModal(true); }} className={buttonVariants({ variant: "danger-soft", size: "sm" })}> <IconArrowDown size={18} /> Merma </button>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {filteredStock.map((item: any) => {
@@ -308,7 +311,7 @@ export default function InventoryPage() {
                         <div className="flex items-center justify-between mb-10 gap-6">
                             <div className="flex flex-wrap items-center gap-6">
                                 <div className="bg-white px-8 py-5 rounded-card shadow-sm border border-gray-100 flex items-center gap-4"> <IconTrendingDown className="text-bad" size={24} /> <div> <p className="text-xs font-black text-gray-400 leading-none mb-1">Total Gastos</p> <p className="text-2xl font-black text-gray-900">${totalExpenses.toLocaleString('es-AR')}</p> </div> </div>
-                                <div className="relative w-64"> <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={18} /> <input id="expense-search" type="text" value={expenseSearch} onChange={(e) => setExpenseSearch(e.target.value)} placeholder="Filtrar gastos (F1)..." className="w-full h-12 pl-11 pr-4 rounded-2xl bg-white border-transparent shadow-sm outline-none font-bold text-sm" /> </div>
+                                <div className="relative w-64"> <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={18} /> <input id="expense-search" type="text" value={expenseSearch} onChange={(e) => setExpenseSearch(e.target.value)} placeholder="Filtrar gastos (F1)..." className={cn(controlClass, "min-h-12 text-base pl-11")} /> </div>
                             </div>
                         </div>
                         <div className="space-y-4">
@@ -319,7 +322,7 @@ export default function InventoryPage() {
 
                 {activeTab === 'suppliers' && (
                     <motion.div key="suppliers" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-                         <div className="flex items-center justify-between mb-8"> <div className="relative flex-1 max-w-md"> <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={20} /> <input id="supplier-search" type="text" value={supplierSearch} onChange={(e) => setSupplierSearch(e.target.value)} placeholder="Buscar proveedores (F1)..." className="w-full h-14 pl-12 pr-6 rounded-2xl bg-white border-transparent focus:ring-2 ring-black/5 shadow-sm outline-none font-bold" /> </div> </div>
+                         <div className="flex items-center justify-between mb-8"> <div className="relative flex-1 max-w-md"> <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={20} /> <input id="supplier-search" type="text" value={supplierSearch} onChange={(e) => setSupplierSearch(e.target.value)} placeholder="Buscar proveedores (F1)..." className={cn(controlClass, "min-h-12 text-base pr-11 pl-12")} /> </div> </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                             {filteredSuppliers.map((supplier: any) => ( <div key={supplier.id} className="bg-white p-8 rounded-card border border-transparent hover:border-gray-100 shadow-sm hover:shadow-xl transition-all group"> <div className="flex justify-between items-start mb-6"> <div className="w-14 h-14 rounded-2xl bg-ok-soft text-ok flex items-center justify-center group-hover:scale-110 transition-transform"> <IconUsers size={28} /> </div> <button onClick={() => { setEditingSupplier(supplier); setSupplierForm({ name: supplier.name, phone: supplier.phone || "", provided_items: supplier.category ? supplier.category.split(", ") : [] }); setShowSupplierModal(true); }} className="w-9 h-9 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-gray-100 hover:text-ink transition-all"> <IconEdit size={16} /> </button> </div> <h3 className="text-xl font-black text-gray-900 mb-1">{supplier.name}</h3> <div className="space-y-3 mt-4 text-xs font-bold text-gray-500"> {supplier.phone && ( <div className="flex items-center gap-3"> <IconPhone size={14} className="text-ok" /> {supplier.phone} </div> )} {supplier.category && ( <div className="flex flex-wrap gap-1 items-center"> <IconTag size={14} className="text-gray-300" /> {supplier.category.split(", ").map((t: string) => <span key={t} className="bg-gray-50 px-2 py-0.5 rounded text-xs">{t}</span>)} </div> )} </div> </div> ))}
                         </div>
@@ -339,14 +342,14 @@ export default function InventoryPage() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50/50 p-6 rounded-3xl border border-gray-100">
                                 <div> 
                                     <label className="block text-xs font-black text-gray-400 mb-2 ml-1">Proveedor (Opcional)</label> 
-                                    <select value={stockForm.supplierId} onChange={(e) => setStockForm({...stockForm, supplierId: e.target.value})} className="w-full h-14 px-5 rounded-2xl bg-white border-transparent focus:ring-2 ring-black font-bold outline-none appearance-none cursor-pointer"> 
+                                    <select value={stockForm.supplierId} onChange={(e) => setStockForm({...stockForm, supplierId: e.target.value})} className={cn(controlClass, "min-h-12 text-base")}> 
                                         <option value="">Sin Proveedor / Compra Directa</option> 
                                         {suppliers.map((s: any) => ( <option key={s.id} value={s.id}>{s.name}</option> ))} 
                                     </select> 
                                 </div> 
                                 <div> 
                                     <label className="block text-xs font-black text-gray-400 mb-2 ml-1">Observaciones</label> 
-                                    <input type="text" value={stockForm.note} onChange={(e) => setStockForm({...stockForm, note: e.target.value})} className="w-full h-14 px-6 rounded-2xl bg-white border-transparent focus:ring-2 ring-black font-bold outline-none" placeholder="Ej: Factura #1234..." /> 
+                                    <input type="text" value={stockForm.note} onChange={(e) => setStockForm({...stockForm, note: e.target.value})} className={cn(controlClass, "min-h-12 text-base")} placeholder="Ej: Factura #1234..." /> 
                                 </div> 
                             </div>
 
@@ -367,7 +370,7 @@ export default function InventoryPage() {
                                                         if (!e.target.value) updateStockItem(index, 'productId', "");
                                                     }}
                                                     onFocus={() => updateStockItem(index, 'isOpen', true)}
-                                                    className="w-full h-14 pl-12 pr-4 rounded-2xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-black font-bold outline-none text-sm" 
+                                                    className={cn(controlClass, "min-h-12 text-base pl-12")} 
                                                 />
                                                 {item.isOpen && item.search && (
                                                     <div className="absolute z-[110] w-full mt-2 bg-white rounded-2xl shadow-2xl max-h-48 overflow-y-auto border border-gray-100 p-2">
@@ -392,7 +395,7 @@ export default function InventoryPage() {
                                         <div className="md:col-span-3">
                                             <input type="number" step="0.01" value={item.qty} 
                                                 onChange={(e) => updateStockItem(index, 'qty', e.target.value)}
-                                                className="w-full h-14 px-6 rounded-2xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-black font-bold outline-none text-sm" 
+                                                className={cn(controlClass, "min-h-12 text-base")} 
                                                 placeholder="Cantidad" required 
                                             />
                                         </div>
@@ -409,7 +412,7 @@ export default function InventoryPage() {
                             </div>
 
                             <div className="flex gap-4 pt-6"> 
-                                <button type="button" onClick={() => setShowStockModal(false)} className="flex-1 h-16 rounded-2xl font-black text-gray-400 bg-gray-100 hover:bg-gray-200 transition-all text-xs">Cerrar</button> 
+                                <button type="button" onClick={() => setShowStockModal(false)} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cerrar</button> 
                                 <button type="submit" className={`flex-[2] h-16 rounded-2xl font-black text-white transition-all shadow-xl shadow-black/10 hover:scale-105 active:scale-95 ${stockForm.type === 'waste' ? 'bg-bad' : 'bg-brand'}`}> 
                                     Confirmar Carga ({stockForm.items.filter(i => i.productId).length} ítems)
                                 </button> 
@@ -428,16 +431,16 @@ export default function InventoryPage() {
                         <form onSubmit={handleExpenseSubmit} className="space-y-6"> 
                             <div> 
                                 <label className="block text-xs font-black text-gray-400 mb-2 ml-1">Descripción del Gasto</label> 
-                                <input type="text" required value={expenseForm.description} onChange={e => setExpenseForm({ ...expenseForm, description: e.target.value })} className="w-full h-14 px-6 rounded-2xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-black font-bold outline-none" placeholder="Ej: Pago de servicios..." /> 
+                                <input type="text" required value={expenseForm.description} onChange={e => setExpenseForm({ ...expenseForm, description: e.target.value })} className={cn(controlClass, "min-h-12 text-base")} placeholder="Ej: Pago de servicios..." /> 
                             </div> 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6"> 
                                 <div> 
                                     <label className="block text-xs font-black text-gray-400 mb-2 ml-1">Monto ($ Total)</label> 
-                                    <input type="number" required value={expenseForm.amount} onChange={e => setExpenseForm({ ...expenseForm, amount: e.target.value })} className="w-full h-14 px-6 rounded-2xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-black font-bold outline-none" placeholder="0.00" /> 
+                                    <input type="number" required value={expenseForm.amount} onChange={e => setExpenseForm({ ...expenseForm, amount: e.target.value })} className={cn(controlClass, "min-h-12 text-base")} placeholder="0.00" /> 
                                 </div> 
                                 <div> 
                                     <label className="block text-xs font-black text-gray-400 mb-2 ml-1">Categoría</label> 
-                                    <select value={expenseForm.category} onChange={e => setExpenseForm({ ...expenseForm, category: e.target.value })} className="w-full h-14 px-5 rounded-2xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-black font-bold outline-none appearance-none cursor-pointer"> 
+                                    <select value={expenseForm.category} onChange={e => setExpenseForm({ ...expenseForm, category: e.target.value })} className={cn(controlClass, "min-h-12 text-base")}> 
                                         <option value="Mercadería">Mercadería</option> 
                                         <option value="Sueldos">Sueldos / Personal</option> 
                                         <option value="Servicios">Servicios (Luz, Agua, Gas)</option> 
@@ -452,14 +455,14 @@ export default function InventoryPage() {
                             </div> 
                             <div> 
                                 <label className="block text-xs font-black text-gray-400 mb-2 ml-1">Proveedor Asociado</label> 
-                                <select value={expenseForm.supplierId} onChange={(e) => setExpenseForm({...expenseForm, supplierId: e.target.value})} className="w-full h-14 px-5 rounded-2xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-black font-bold outline-none appearance-none cursor-pointer"> 
+                                <select value={expenseForm.supplierId} onChange={(e) => setExpenseForm({...expenseForm, supplierId: e.target.value})} className={cn(controlClass, "min-h-12 text-base")}> 
                                     <option value="">Proveedor Ocasional / Otros</option> 
                                     {suppliers.map((s: any) => ( <option key={s.id} value={s.id}>{s.name}</option> ))} 
                                 </select> 
                             </div> 
                             <div className="flex gap-4 pt-6"> 
-                                <button type="button" onClick={() => setShowExpenseModal(false)} className="flex-1 h-14 rounded-2xl font-black text-gray-400 bg-gray-100 hover:bg-gray-200 transition-all text-xs">Cerrar</button> 
-                                <button type="submit" className="flex-[2] h-14 rounded-2xl font-black text-white bg-bad transition-all shadow-xl shadow-bad/40 hover:scale-105 active:scale-95">Confirmar Gasto</button> 
+                                <button type="button" onClick={() => setShowExpenseModal(false)} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cerrar</button> 
+                                <button type="submit" className={buttonVariants({ variant: "danger", size: "sm", className: "flex-[2]" })}>Confirmar Gasto</button> 
                             </div> 
                         </form> 
                     </motion.div> 
@@ -474,11 +477,11 @@ export default function InventoryPage() {
                         <form onSubmit={handleSupplierSubmit} className="space-y-6 mt-8"> 
                             <div> 
                                 <label className="block text-xs font-black text-gray-400 mb-2 ml-1">Nombre</label> 
-                                <input type="text" required value={supplierForm.name} onChange={e => setSupplierForm({ ...supplierForm, name: e.target.value })} className="w-full h-14 px-6 rounded-2xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-black font-bold outline-none" placeholder="Ej: La Serenísima" /> 
+                                <input type="text" required value={supplierForm.name} onChange={e => setSupplierForm({ ...supplierForm, name: e.target.value })} className={cn(controlClass, "min-h-12 text-base")} placeholder="Ej: La Serenísima" /> 
                             </div> 
                             <div> 
                                 <label className="block text-xs font-black text-gray-400 mb-2 ml-1">Teléfono (WhatsApp)</label> 
-                                <input type="text" value={supplierForm.phone} onChange={e => setSupplierForm({ ...supplierForm, phone: e.target.value })} className="w-full h-14 px-6 rounded-2xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-black font-bold outline-none" placeholder="Opcional..." /> 
+                                <input type="text" value={supplierForm.phone} onChange={e => setSupplierForm({ ...supplierForm, phone: e.target.value })} className={cn(controlClass, "min-h-12 text-base")} placeholder="Opcional..." /> 
                             </div> 
                             <div>
                                 <label className="block text-xs font-black text-gray-400 mb-2 ml-1">Insumos que provee</label>
@@ -487,7 +490,7 @@ export default function InventoryPage() {
                                     <input type="text" placeholder="Buscar insumo..." value={supplierItemSearch}
                                         onChange={(e) => { setSupplierItemSearch(e.target.value); setIsSupplierItemSearchOpen(true); }}
                                         onFocus={() => setIsSupplierItemSearchOpen(true)}
-                                        className="w-full h-12 pl-11 pr-4 rounded-xl bg-gray-50 border-transparent focus:ring-2 ring-black/5 outline-none font-bold text-sm"
+                                        className={cn(controlClass, "min-h-12 text-base pl-11")}
                                     />
                                     {isSupplierItemSearchOpen && supplierItemSearch && (
                                         <div className="absolute z-[110] w-full mt-2 bg-white rounded-xl shadow-2xl max-h-40 overflow-y-auto border border-gray-100 p-2">
@@ -516,8 +519,8 @@ export default function InventoryPage() {
                                 </div>
                             </div>
                             <div className="flex gap-4 pt-4"> 
-                                <button type="button" onClick={() => {setShowSupplierModal(false); setEditingSupplier(null);}} className="flex-1 h-16 rounded-2xl font-black text-gray-400 bg-gray-100 hover:bg-gray-200 transition-all text-xs">Cerrar</button> 
-                                <button type="submit" className="flex-[2] h-16 rounded-2xl font-black text-white bg-ok transition-all shadow-xl shadow-ok/40 hover:scale-105 active:scale-95">{editingSupplier ? 'Guardar' : 'Crear'}</button> 
+                                <button type="button" onClick={() => {setShowSupplierModal(false); setEditingSupplier(null);}} className={buttonVariants({ variant: "soft", size: "sm", className: "flex-1" })}>Cerrar</button> 
+                                <button type="submit" className={buttonVariants({ variant: "ok", size: "sm", className: "flex-[2]" })}>{editingSupplier ? 'Guardar' : 'Crear'}</button> 
                             </div> 
                         </form> 
                     </motion.div> 

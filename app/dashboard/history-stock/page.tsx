@@ -1,5 +1,8 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
+import { controlClass } from "@/components/ui/field";
+import { cn } from "@/lib/utils";
 import { useState, useMemo } from "react";
 import { 
     useInventoryMovements, 
@@ -72,7 +75,7 @@ export default function HistoryStockPage() {
                 </div>
                 <button 
                     onClick={() => refetch()}
-                    className="w-12 h-12 rounded-2xl bg-white border border-gray-100 shadow-sm flex items-center justify-center text-gray-400 hover:text-ink hover:rotate-180 transition-all duration-500"
+                    className={buttonVariants({ variant: "soft", size: "icon" })}
                 >
                     <IconRefresh size={20} />
                 </button>
@@ -91,7 +94,7 @@ export default function HistoryStockPage() {
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                                 placeholder="Nombre del insumo..."
-                                className="w-full h-12 pl-12 pr-4 rounded-xl bg-gray-50 border-none font-bold text-sm outline-none focus:ring-2 ring-black/5"
+                                className={cn(controlClass, "min-h-12 text-base pl-12")}
                             />
                         </div>
                     </div>
@@ -104,7 +107,7 @@ export default function HistoryStockPage() {
                             <select 
                                 value={supplierFilter}
                                 onChange={(e) => setSupplierFilter(e.target.value)}
-                                className="w-full h-12 pl-12 pr-4 rounded-xl bg-gray-50 border-none font-bold text-sm outline-none appearance-none cursor-pointer focus:ring-2 ring-black/5"
+                                className={cn(controlClass, "min-h-12 text-base pl-12")}
                             >
                                 <option value="">Todos los Proveedores</option>
                                 {suppliers.map((s: any) => (
