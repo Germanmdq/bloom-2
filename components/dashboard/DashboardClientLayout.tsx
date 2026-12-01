@@ -3,12 +3,13 @@
 import { useState, useEffect } from "react";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { MobileBottomNav } from "@/components/dashboard/MobileBottomNav";
-import { IconCoffee } from "@tabler/icons-react";
-import { motion } from "framer-motion";
+import { IconLock, IconBackspace } from "@tabler/icons-react";
+import { IconMenu2 } from "@tabler/icons-react";
 import { usePathname } from "next/navigation";
 import { SalesComparisonPanel, ComparisonType } from "@/components/dashboard/SalesComparisonPanel";
 import { PedidosSinTomar, PedidosWebProvider } from "./PedidosWeb";
 import { LowStockBanner } from "./LowStockBanner";
+import "@/app/dashboard/dashboard.css";
 
 export function DashboardClientLayout({
   children,
@@ -18,6 +19,7 @@ export function DashboardClientLayout({
   const [comparisonPanel, setComparisonPanel] = useState<ComparisonType | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
+  const sectionTitle = pathname === "/dashboard" ? "Resumen" : pathname.split("/").filter(Boolean).at(-1)?.replaceAll("-", " ") ?? "Dashboard";
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -46,21 +48,22 @@ export function DashboardClientLayout({
   return (
     <PedidosWebProvider>
     <div
-      className="flex h-[100dvh] w-full overflow-hidden bg-page"
+      className="flex h-screen w-full overflow-hidden bg-[#f7f5ef]"
     >
-      <div className="flex h-full w-full">
+      <div className="dashboard-scope flex h-screen w-full">
         <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
         <main className="relative h-full flex-1 overflow-y-auto">
-          <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-surface px-4 md:hidden">
-            <span className="grid size-9 place-items-center rounded-control bg-brand text-gold"><IconCoffee size={22} /></span>
-            <span className="font-display text-xl font-bold text-brand">Bloom</span>
+          <header className="dashboard-header sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 md:px-8">
+            <button onClick={() => setSidebarOpen(true)} className="rounded-md p-2 text-gray-600 hover:bg-gray-100 md:hidden" aria-label="Abrir menú">
+              <IconMenu2 size={20} />
+            </button>
+            <div className="hidden text-sm font-medium capitalize text-gray-500 sm:block">Panel / <span className="text-gray-900">{sectionTitle}</span></div>
+            <div className="ml-auto flex h-8 w-8 items-center justify-center rounded-full bg-[#2d4a3e] text-xs font-bold text-white">B</div>
           </header>
-          <div className="mx-auto max-w-7xl p-4 pb-28 md:p-8">
+          <div className="mx-auto min-h-[calc(100%-4rem)] max-w-7xl p-4 pb-20 md:p-8 md:pb-8">
             <PedidosSinTomar oculto={pathname === "/dashboard/pedidos"} />
             <LowStockBanner />
-            <motion.div key={pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
-              {children}
-            </motion.div>
+            {children}
           </div>
         </main>
         <MobileBottomNav onMoreClick={() => setSidebarOpen(true)} />

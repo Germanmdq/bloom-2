@@ -135,7 +135,7 @@ export function SalesComparisonPanel({ comparisonType, onClose }: SalesCompariso
                     animate={{ scale: 1, opacity: 1, y: 0 }}
                     exit={{ scale: 0.92, opacity: 0, y: 24 }}
                     transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-                    className="bg-white rounded-card p-10 w-full max-w-md shadow-2xl relative"
+                    className="bg-white rounded-[3rem] p-10 w-full max-w-md shadow-2xl relative"
                     onClick={(e) => e.stopPropagation()}
                 >
                     {/* Close */}
@@ -148,11 +148,11 @@ export function SalesComparisonPanel({ comparisonType, onClose }: SalesCompariso
 
                     {/* Header */}
                     <div className="flex items-center gap-3 mb-8">
-                        <div className="w-12 h-12 rounded-2xl bg-brand flex items-center justify-center text-gold">
+                        <div className="w-12 h-12 rounded-2xl bg-black flex items-center justify-center text-[#FFD60A]">
                             <IconChartBar size={22} />
                         </div>
                         <div>
-                            <p className="text-xs font-black text-gray-400">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">
                                 Análisis Rápido
                             </p>
                             <h3 className="text-xl font-black text-gray-900">{TITLES[comparisonType]}</h3>
@@ -167,16 +167,16 @@ export function SalesComparisonPanel({ comparisonType, onClose }: SalesCompariso
                         <>
                             {/* Today vs Comparison */}
                             <div className="grid grid-cols-2 gap-4 mb-5">
-                                <div className="bg-brand rounded-card p-7 text-center">
-                                    <p className="text-xs font-black text-white/40 mb-3">
+                                <div className="bg-black rounded-[2rem] p-7 text-center">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-3">
                                         Hoy
                                     </p>
-                                    <p className="text-4xl font-black text-gold">
+                                    <p className="text-4xl font-black text-[#FFD60A]">
                                         ${todayTotal.toLocaleString('es-AR')}
                                     </p>
                                 </div>
-                                <div className="bg-gray-50 rounded-card p-7 text-center border border-gray-100">
-                                    <p className="text-xs font-black text-gray-400 mb-3">
+                                <div className="bg-gray-50 rounded-[2rem] p-7 text-center border border-gray-100">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3">
                                         {label}
                                     </p>
                                     <p className="text-4xl font-black text-gray-900">
@@ -187,24 +187,24 @@ export function SalesComparisonPanel({ comparisonType, onClose }: SalesCompariso
 
                             {/* Difference row */}
                             <div
-                                className={`rounded-card p-6 flex items-center justify-between ${
+                                className={`rounded-[2rem] p-6 flex items-center justify-between ${
                                     isFlat
                                         ? 'bg-gray-50'
                                         : isUp
-                                        ? 'bg-ok-soft'
-                                        : 'bg-bad-soft'
+                                        ? 'bg-green-50'
+                                        : 'bg-red-50'
                                 }`}
                             >
                                 <div className="flex items-center gap-3">
                                     {isFlat ? (
                                         <IconMinus size={24} className="text-gray-400" />
                                     ) : isUp ? (
-                                        <IconTrendingUp size={24} className="text-ok" />
+                                        <IconTrendingUp size={24} className="text-green-600" />
                                     ) : (
-                                        <IconTrendingDown size={24} className="text-bad" />
+                                        <IconTrendingDown size={24} className="text-red-500" />
                                     )}
                                     <div>
-                                        <p className="text-xs font-black text-gray-400">
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">
                                             Diferencia
                                         </p>
                                         <p
@@ -212,8 +212,8 @@ export function SalesComparisonPanel({ comparisonType, onClose }: SalesCompariso
                                                 isFlat
                                                     ? 'text-gray-500'
                                                     : isUp
-                                                    ? 'text-ok'
-                                                    : 'text-bad'
+                                                    ? 'text-green-600'
+                                                    : 'text-red-500'
                                             }`}
                                         >
                                             {isUp ? '+' : ''}${diff.toLocaleString('es-AR')}
@@ -226,8 +226,8 @@ export function SalesComparisonPanel({ comparisonType, onClose }: SalesCompariso
                                             isFlat
                                                 ? 'text-gray-300'
                                                 : isUp
-                                                ? 'text-ok'
-                                                : 'text-bad'
+                                                ? 'text-green-500'
+                                                : 'text-red-400'
                                         }`}
                                     >
                                         {isUp ? '+' : ''}{pct.toFixed(1)}%

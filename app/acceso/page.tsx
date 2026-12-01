@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { IconArrowLeft, IconCoffee } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button";
-import { Alert } from "@/components/ui/feedback";
-import { Field, Input } from "@/components/ui/field";
+import { IconArrowLeft, IconLoader2, IconPhone } from "@tabler/icons-react";
 import { formatPhone, normalizePhone, PHONE_ERROR } from "@/lib/phone";
+
+const GREEN = "#2d4a3e";
+const CREAM = "#F5EDD8";
 
 type AccessResult =
   | { status: "needs_registration" }
@@ -91,61 +90,117 @@ export default function AccesoPage() {
     }
   };
 
-  const conClave = needsPassword || personal;
-
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-4 pb-6 pt-2">
-      <Button asChild variant="ghost" size="sm" className="-ml-3 self-start"><Link href="/menu"><IconArrowLeft size={24} /> Volver al menú</Link></Button>
+    <div className="bloom-ui min-h-[100dvh] flex flex-col items-center justify-center px-4 py-12" style={{ backgroundColor: CREAM }}>
+      <div className="w-full max-w-[400px]">
+        <button
+          type="button"
+          onClick={() => window.location.assign("/menu")}
+          className="mb-4 inline-flex items-center gap-2 rounded-xl bg-white/80 px-3.5 py-2 text-xs font-bold text-[#1a3028] shadow-sm border border-neutral-200 hover:bg-white transition-all active:scale-95"
+        >
+          <IconArrowLeft size={16} strokeWidth={2.5} />
+          <span>Volver al Menú</span>
+        </button>
 
-      <div className="flex flex-1 flex-col justify-center gap-5 py-4">
-        <div>
-          <span className="mb-4 grid size-16 place-items-center rounded-card bg-brand text-gold"><IconCoffee size={38} stroke={1.6} /></span>
-          <h1 className="text-4xl font-bold leading-tight text-brand">{personal ? "Personal de Bloom" : "Entrá a Bloom"}</h1>
-          {!personal && <p className="mt-1 text-lg text-ink-soft">Solo necesitás tu teléfono.</p>}
+        <div className="mb-8 text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl text-3xl shadow-md" style={{ backgroundColor: GREEN }}>
+            ☕
+          </div>
+          <h1 className="text-2xl font-black tracking-tight text-neutral-900">Ingresar</h1>
+          <p className="mt-1 text-lg font-semibold text-neutral-700">{personal ? "Personal de Bloom" : "Escribí tu teléfono, sin 0 ni 15"}</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {personal ? (
-            <Field label="Teléfono o email">
-              <Input autoFocus type="text" autoComplete="username" autoCapitalize="none" value={usuario} onChange={(e) => { setUsuario(e.target.value); setError(""); }} />
-            </Field>
-          ) : (
-            <Field label="Tu teléfono" hint="Con característica, sin 0 ni 15">
-              <Input
-                autoFocus type="tel" inputMode="tel" autoComplete="tel" placeholder="223 615 1152" className="min-h-16 text-2xl"
-                value={phone}
-                onChange={(e) => { setPhone(e.target.value); setError(""); setNeedsRegistration(false); setNeedsPassword(false); setPassword(""); }}
+        <div className="glass-card p-8">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {personal ? (
+            <div>
+              <label htmlFor="usuario" className="block text-lg font-bold text-neutral-700 mb-1.5">Teléfono o email</label>
+              <input
+                id="usuario"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                value={usuario}
+                onChange={(event) => { setUsuario(event.target.value); setError(""); }}
+                className="w-full min-h-[56px] rounded-2xl border-2 border-neutral-200 bg-white px-4 text-lg font-semibold outline-none focus:border-[#2d4a3e]"
+                autoFocus
               />
-            </Field>
-          )}
+            </div>
+            ) : (
+            <div>
+              <label className="block text-[14px] font-bold text-neutral-700 mb-1.5">Número de teléfono</label>
+              <div className="relative">
+                <IconPhone className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" size={20} />
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="Ej. 223 615 1152"
+                  value={phone}
+                  onChange={(event) => { setPhone(event.target.value); setError(""); setNeedsRegistration(false); setNeedsPassword(false); setPassword(""); }}
+                  className="w-full min-h-[52px] rounded-2xl border-2 border-neutral-200 bg-white px-4 pl-12 text-[16px] font-semibold outline-none placeholder:text-neutral-300 placeholder:font-normal focus:border-[#c9a84c] focus:ring-2 focus:ring-[#c9a84c]/25 transition-all"
+                  autoFocus
+                />
+              </div>
+            </div>
+            )}
 
-          {conClave && (
-            <Field label="Contraseña">
-              <Input autoFocus={needsPassword} type="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} />
-            </Field>
-          )}
+            {(needsPassword || personal) && (
+              <div>
+                <label className="block text-[14px] font-bold text-neutral-700 mb-1.5">Contraseña</label>
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Tu contraseña"
+                  value={password}
+                  onChange={(event) => { setPassword(event.target.value); setError(""); }}
+                  className="w-full min-h-[52px] rounded-2xl border-2 border-neutral-200 bg-white px-4 text-[16px] font-semibold outline-none placeholder:text-neutral-300 focus:border-[#2d4a3e]"
+                  autoFocus
+                />
+              </div>
+            )}
 
-          {needsRegistration && (
-            <Field label="Tu nombre" hint={`Es la primera vez que usás el ${formatPhone(phone)}.`}>
-              <Input autoFocus autoComplete="name" value={fullName} onChange={(e) => { setFullName(e.target.value); setError(""); }} />
-            </Field>
-          )}
+            {needsRegistration && (
+              <>
+                <p className="text-xs font-medium text-neutral-500">
+                  Es la primera vez que usás el {formatPhone(phone)}. Completá tus datos para crear tu cuenta.
+                </p>
+                <div>
+                  <label className="block text-[14px] font-bold text-neutral-700 mb-1.5">Tu nombre</label>
+                  <input
+                    type="text"
+                    autoComplete="name"
+                    placeholder="¿Cómo te llamás?"
+                    value={fullName}
+                    onChange={(event) => { setFullName(event.target.value); setError(""); }}
+                    className="w-full min-h-[52px] rounded-2xl border-2 border-neutral-200 bg-white px-4 text-[16px] font-semibold outline-none placeholder:text-neutral-300 focus:border-[#2d4a3e]"
+                    autoFocus
+                  />
+                </div>
+              </>
+            )}
 
-          {error && <Alert tone="bad">{error}</Alert>}
+            {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[14px] font-semibold text-red-700">{error}</p>}
 
-          <Button type="submit" block size="lg" loading={loading}>
-            {needsRegistration ? "Crear mi cuenta" : conClave ? "Entrar" : "Continuar"}
-          </Button>
-        </form>
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex min-h-[54px] w-full items-center justify-center rounded-2xl text-[16px] font-black text-white shadow-md transition hover:opacity-90 disabled:opacity-60"
+              style={{ backgroundColor: GREEN }}
+            >
+              {loading ? <IconLoader2 className="h-5 w-5 animate-spin" /> : needsRegistration ? "CREAR CUENTA Y ENTRAR →" : needsPassword || personal ? "ENTRAR →" : "CONTINUAR →"}
+            </button>
+          </form>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => { setPersonal((v) => !v); setError(""); setPassword(""); setNeedsPassword(false); setNeedsRegistration(false); }}
+          className="mt-4 min-h-[48px] w-full text-base font-bold text-[#2d4a3e] underline"
+        >
+          {personal ? "Soy cliente" : "Soy del personal"}
+        </button>
       </div>
-
-      <Button
-        variant="link"
-        block
-        onClick={() => { setPersonal((v) => !v); setError(""); setPassword(""); setNeedsPassword(false); setNeedsRegistration(false); }}
-      >
-        {personal ? "Soy cliente" : "Soy del personal"}
-      </Button>
-    </main>
+    </div>
   );
 }

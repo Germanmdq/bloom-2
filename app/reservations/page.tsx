@@ -1,16 +1,14 @@
 "use client";
 
 import { normalizePhone, normalizePhoneOrKeep, PHONE_ERROR } from "@/lib/phone";
-import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { IconCircleCheck } from "@tabler/icons-react";
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { IconCalendar, IconClock, IconUsers, IconUser, IconPhone, IconMessage, IconCircleCheck } from "@tabler/icons-react";
 import Link from "next/link";
-import { PublicPage } from "@/components/PublicPage";
-import { Button } from "@/components/ui/button";
-import { Choice } from "@/components/ui/choice";
-import { Alert, EmptyState } from "@/components/ui/feedback";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { createClient } from "@/lib/supabase/client";
+import { SiteFooter } from "@/components/SiteFooter";
+import { FoodKingMobileNavPanel } from "@/components/FoodKingMobileNav";
+import { SiteHeader } from "@/components/SiteHeader";
 
 const HORARIOS = [
     "08:00", "08:30", "09:00", "09:30",
@@ -42,7 +40,14 @@ export default function ReservationsPage() {
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [loading, setLoading] = useState(false);
     const [sent, setSent] = useState(false);
-    const [sendError, setSendError] = useState(false);
+    const [mobileNavOpen, setMobileNavOpen] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
+
+    useEffect(() => {
+        const onScroll = () => setScrolled(window.scrollY > 24);
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+    }, []);
 
     const set = (key: string, val: any) => {
         setForm(f => ({ ...f, [key]: val }));
@@ -62,7 +67,6 @@ export default function ReservationsPage() {
     const handleSubmit = async () => {
         if (!validate()) return;
         setLoading(true);
-        setSendError(false);
         const { error } = await supabase.from("reservations").insert({
             customer_name: form.name,
             customer_phone: normalizePhoneOrKeep(form.phone),
@@ -75,72 +79,176 @@ export default function ReservationsPage() {
         setLoading(false);
         if (error) {
             console.error(error);
-            setSendError(true);
             return;
         }
         setSent(true);
     };
 
     return (
-        <PublicPage>
-            <div className="mx-auto max-w-lg px-4 pt-6">
-                <AnimatePresence mode="wait" initial={false}>
+        <div className="min-h-screen bg-[#FAF7F2] flex flex-col">
+            <FoodKingMobileNavPanel open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+            <SiteHeader
+                scrolled={scrolled}
+                onMobileNavOpen={() => setMobileNavOpen(true)}
+                activeNav="reservations"
+            />
+
+            <main className="flex-1 max-w-lg mx-auto w-full px-5 py-10">
+                <AnimatePresence mode="wait">
                     {sent ? (
-                        <motion.div key="lista" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-                            <EmptyState
-                                icon={<IconCircleCheck size={34} />}
-                                title="¡Recibimos tu reserva!"
-                                description={`${form.date.split("-").reverse().join("/")} a las ${form.time}, ${form.guests} ${form.guests === 1 ? "persona" : "personas"}. Te la confirmamos por teléfono.`}
-                            >
-                                <Button asChild block><Link href="/menu">Ver el menú</Link></Button>
-                            </EmptyState>
-                        </motion.div>
-                    ) : (
-                        <motion.form
-                            key="formulario"
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.15 }}
-                            noValidate
-                            onSubmit={(e) => { e.preventDefault(); void handleSubmit(); }}
-                            className="space-y-4"
+                        <motion.div
+                            key="success"
+                            initial={{ opacity: 0, scale: 0.95 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            className="flex flex-col items-center justify-center text-center py-20 gap-5"
                         >
-                            <h1 className="text-3xl font-bold text-brand">Reservá tu mesa</h1>
-                            <Field label="Nombre" error={errors.name}>
-                                <Input autoComplete="name" aria-invalid={Boolean(errors.name)} value={form.name} onChange={(e) => set("name", e.target.value)} />
-                            </Field>
-                            <Field label="Teléfono" error={errors.phone}>
-                                <Input type="tel" inputMode="tel" autoComplete="tel" placeholder="223 615 1152" aria-invalid={Boolean(errors.phone)} value={form.phone} onChange={(e) => set("phone", e.target.value)} />
-                            </Field>
-                            <div className="grid grid-cols-2 gap-3">
-                                <Field label="Fecha" error={errors.date}>
-                                    <Input type="date" className="px-3" min={getTodayStr()} aria-invalid={Boolean(errors.date)} value={form.date} onChange={(e) => set("date", e.target.value)} />
-                                </Field>
-                                <Field label="Horario" error={errors.time}>
-                                    <Select aria-invalid={Boolean(errors.time)} value={form.time} onChange={(e) => set("time", e.target.value)}>
-                                        <option value="">Elegir</option>
-                                        {HORARIOS.map((h) => <option key={h} value={h}>{h}</option>)}
-                                    </Select>
-                                </Field>
+                            <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center">
+                                <IconCircleCheck size={44} className="text-green-500" />
                             </div>
                             <div>
-                                <p className="mb-1.5 text-base font-bold">Personas</p>
-                                <Choice
-                                    label="Cantidad de personas"
-                                    columns={4}
-                                    value={String(form.guests)}
-                                    onChange={(n) => set("guests", Number(n))}
-                                    options={PERSONAS.map((n) => ({ id: String(n), label: n }))}
+                                <h2 className="text-2xl font-black text-gray-900 mb-2">¡Reserva recibida!</h2>
+                                <p className="text-gray-500 text-sm leading-relaxed">
+                                    Te confirmamos por teléfono a la brevedad.<br />
+                                    <span className="font-bold text-gray-700">{form.date} a las {form.time}</span> · {form.guests} {form.guests === 1 ? "persona" : "personas"}
+                                </p>
+                            </div>
+                            <Link href="/menu">
+                                <button className="mt-4 px-8 py-3 bg-bloom-600 hover:bg-bloom-600 text-white font-bold rounded-2xl transition-colors">
+                                    Ver el Menú
+                                </button>
+                            </Link>
+                        </motion.div>
+                    ) : (
+                        <motion.div
+                            key="form"
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="space-y-6"
+                        >
+                            <div>
+                                <h2 className="text-3xl font-black text-gray-900 tracking-tight">Hacé tu reserva</h2>
+                                <p className="text-gray-400 text-sm mt-1">Te confirmamos disponibilidad a la brevedad.</p>
+                            </div>
+
+                            {/* Nombre */}
+                            <div className="space-y-1.5">
+                                <label className="text-xs font-black text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                    <IconUser size={13} /> Nombre
+                                </label>
+                                <input
+                                    type="text"
+                                    placeholder="Tu nombre completo"
+                                    value={form.name}
+                                    onChange={e => set("name", e.target.value)}
+                                    className={`w-full px-4 py-3.5 rounded-2xl border-2 bg-white text-gray-900 font-medium placeholder-gray-300 outline-none transition-colors focus:border-bloom-500 ${errors.name ? "border-red-400" : "border-gray-100"}`}
+                                />
+                                {errors.name && <p className="text-red-500 text-xs">{errors.name}</p>}
+                            </div>
+
+                            {/* Teléfono */}
+                            <div className="space-y-1.5">
+                                <label className="text-xs font-black text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                    <IconPhone size={13} /> Teléfono
+                                </label>
+                                <input
+                                    type="tel"
+                                    placeholder="Tu número de WhatsApp"
+                                    value={form.phone}
+                                    onChange={e => set("phone", e.target.value)}
+                                    className={`w-full px-4 py-3.5 rounded-2xl border-2 bg-white text-gray-900 font-medium placeholder-gray-300 outline-none transition-colors focus:border-bloom-500 ${errors.phone ? "border-red-400" : "border-gray-100"}`}
+                                />
+                                {errors.phone && <p className="text-red-500 text-xs">{errors.phone}</p>}
+                            </div>
+
+                            {/* Fecha */}
+                            <div className="space-y-1.5">
+                                <label className="text-xs font-black text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                    <IconCalendar size={13} /> Fecha
+                                </label>
+                                <input
+                                    type="date"
+                                    min={getTodayStr()}
+                                    value={form.date}
+                                    onChange={e => set("date", e.target.value)}
+                                    className={`w-full px-4 py-3.5 rounded-2xl border-2 bg-white text-gray-900 font-medium outline-none transition-colors focus:border-bloom-500 ${errors.date ? "border-red-400" : "border-gray-100"}`}
+                                />
+                                {errors.date && <p className="text-red-500 text-xs">{errors.date}</p>}
+                            </div>
+
+                            {/* Horario */}
+                            <div className="space-y-2">
+                                <label className="text-xs font-black text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                    <IconClock size={13} /> Horario
+                                </label>
+                                <div className="grid grid-cols-4 gap-2">
+                                    {HORARIOS.map(h => (
+                                        <button
+                                            key={h}
+                                            onClick={() => set("time", h)}
+                                            className={`py-2.5 rounded-xl text-sm font-bold border-2 transition-all ${form.time === h
+                                                ? "border-bloom-600 bg-bloom-50 text-bloom-700"
+                                                : "border-gray-100 bg-white text-gray-600 hover:border-bloom-200"
+                                            }`}
+                                        >
+                                            {h}
+                                        </button>
+                                    ))}
+                                </div>
+                                {errors.time && <p className="text-red-500 text-xs">{errors.time}</p>}
+                            </div>
+
+                            {/* Personas */}
+                            <div className="space-y-2">
+                                <label className="text-xs font-black text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                    <IconUsers size={13} /> Personas
+                                </label>
+                                <div className="flex gap-2 flex-wrap">
+                                    {PERSONAS.map(n => (
+                                        <button
+                                            key={n}
+                                            onClick={() => set("guests", n)}
+                                            className={`w-12 h-12 rounded-2xl text-base font-black border-2 transition-all ${form.guests === n
+                                                ? "border-bloom-600 bg-bloom-600 text-white"
+                                                : "border-gray-100 bg-white text-gray-600 hover:border-bloom-200"
+                                            }`}
+                                        >
+                                            {n}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Notas */}
+                            <div className="space-y-1.5">
+                                <label className="text-xs font-black text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                    <IconMessage size={13} /> Aclaraciones <span className="font-normal normal-case text-gray-300">(opcional)</span>
+                                </label>
+                                <textarea
+                                    rows={3}
+                                    placeholder="Alergias, cumpleaños, lugar preferido..."
+                                    value={form.notes}
+                                    onChange={e => set("notes", e.target.value)}
+                                    className="w-full px-4 py-3.5 rounded-2xl border-2 border-gray-100 bg-white text-gray-900 font-medium placeholder-gray-300 outline-none transition-colors focus:border-bloom-500 resize-none"
                                 />
                             </div>
-                            <Field label="Aclaraciones (opcional)">
-                                <Textarea rows={2} placeholder="Alergias, cumpleaños…" value={form.notes} onChange={(e) => set("notes", e.target.value)} />
-                            </Field>
-                            {sendError && <Alert tone="bad">No pudimos guardar tu reserva. Comunicate con el local para reservar.</Alert>}
-                            <Button type="submit" block size="lg" loading={loading}>Reservar</Button>
-                        </motion.form>
+
+                            <button
+                                onClick={handleSubmit}
+                                disabled={loading}
+                                className="w-full bg-bloom-600 hover:bg-bloom-600 active:scale-[0.98] text-white font-black text-lg py-4 rounded-2xl transition-all shadow-lg shadow-bloom-200 disabled:opacity-50"
+                            >
+                                {loading ? "Enviando..." : "Confirmar Reserva"}
+                            </button>
+
+                            <p className="text-center text-xs text-gray-400 pb-4">
+                                Almirante Brown 2005, Mar del Plata · Lun–Sáb 8 a 21hs
+                            </p>
+                        </motion.div>
                     )}
                 </AnimatePresence>
-            </div>
-        </PublicPage>
+            </main>
+
+            <SiteFooter />
+        </div>
     );
 }

@@ -1,13 +1,8 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Card, CardTitle, Row } from "@/components/ui/card";
-import { Alert, EmptyState, Loading } from "@/components/ui/feedback";
-import { EstadoPedidoChip } from "@/components/ui/status";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IconArrowLeft, IconBell, IconCheck, IconCoffee } from "@tabler/icons-react";
+import { IconArrowLeft, IconBell, IconCheck, IconLoader2 } from "@tabler/icons-react";
 import { arsFormatter } from "@/lib/format";
 import { soundAlerts } from "@/lib/audio/sound-alerts";
 import { ESTADO_LABEL, esActivo, mensajeCliente, pasosPedido, type EstadoPedido } from "@/lib/orders/estados";
@@ -110,21 +105,28 @@ export default function MiPedidoPage() {
     }
   }
 
-  if (cargando) return <Loading full label="Buscando tu pedido…" />;
+  if (cargando) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center bg-[#f7f5ef]">
+        <IconLoader2 className="h-10 w-10 animate-spin text-[#1a3028]" />
+      </div>
+    );
+  }
 
   if (!pedido) {
     return (
-      <main className="mx-auto flex min-h-[100dvh] max-w-lg flex-col justify-center gap-4 p-4">
-        <EmptyState
-          icon={<IconCoffee size={32} />}
-          title={sinConexion ? "No pudimos conectarnos" : "No tenés un pedido en curso"}
-          description={sinConexion ? "Revisá tu conexión y probá de nuevo." : "Cuando hagas uno, lo vas a poder seguir desde acá."}
-        >
-          <div className="space-y-2">
-            {sinConexion && <Button block onClick={() => void cargar()}>Probar de nuevo</Button>}
-            <Button asChild block variant={sinConexion ? "soft" : "primary"}><Link href="/menu">Ver el menú</Link></Button>
-          </div>
-        </EmptyState>
+      <main className="flex min-h-[100dvh] flex-col items-center justify-center gap-5 bg-[#f7f5ef] px-6 text-center">
+        <h1 className="text-2xl font-black text-[#1a3028]">
+          {sinConexion ? "No pudimos conectarnos" : "No tenés un pedido en curso"}
+        </h1>
+        {sinConexion && (
+          <button onClick={() => void cargar()} className="min-h-[56px] w-full max-w-sm rounded-2xl border-2 border-[#1a3028] text-lg font-black text-[#1a3028]">
+            Probar de nuevo
+          </button>
+        )}
+        <Link href="/menu" className="flex min-h-[56px] w-full max-w-sm items-center justify-center rounded-2xl bg-[#1a3028] text-lg font-black text-white">
+          Hacer un pedido
+        </Link>
       </main>
     );
   }
@@ -134,72 +136,71 @@ export default function MiPedidoPage() {
   const actual = pasos.indexOf(pedido.estado);
 
   return (
-    <div className="min-h-[100dvh] bg-page pb-8">
-      <header className="mx-auto flex max-w-lg items-center justify-between gap-3 px-4 py-2">
-        <Button asChild variant="ghost" size="sm" className="-ml-3"><Link href="/"><IconArrowLeft size={24} /> Inicio</Link></Button>
-        <EstadoPedidoChip estado={pedido.estado} />
+    <div className="min-h-[100dvh] bg-[#f7f5ef] pb-8">
+      <header className="px-4 py-3">
+        <Link href="/" className="inline-flex min-h-[44px] items-center gap-2 text-base font-bold text-[#1a3028]">
+          <IconArrowLeft size={22} /> Inicio
+        </Link>
       </header>
 
       <main className="mx-auto max-w-lg space-y-4 px-4">
-        <section role="status" aria-live="assertive" className={`rounded-card px-5 py-6 ${cancelado ? "bg-bad text-white" : "bg-brand text-cream"}`}>
-          <p className="text-lg font-semibold">Mi pedido</p>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.h1
-              key={pedido.estado}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.22 }}
-              className="mt-1 text-4xl font-bold leading-tight"
-            >
-              {mensajeCliente(pedido.estado, pedido.delivery)}
-            </motion.h1>
-          </AnimatePresence>
-          {cancelado && <p className="mt-2 text-lg">Si tenés dudas, comunicate con el local.</p>}
+        <section
+          role="status"
+          aria-live="assertive"
+          className={`rounded-3xl px-5 py-6 text-center text-white ${cancelado ? "bg-red-700" : "bg-[#1a3028]"}`}
+        >
+          <p className="text-base font-bold opacity-80">Mi pedido</p>
+          <h1 className="mt-1 text-3xl font-black leading-tight">{mensajeCliente(pedido.estado, pedido.delivery)}</h1>
+          {cancelado && <p className="mt-2 text-lg font-semibold">Si tenés dudas, comunicate con el local.</p>}
         </section>
 
-        {sinConexion && <Alert tone="warn">Sin conexión. Se actualiza solo cuando vuelva.</Alert>}
+        {sinConexion && (
+          <p className="rounded-2xl bg-amber-100 px-4 py-3 text-base font-bold text-amber-900">Sin conexión. Se actualiza solo cuando vuelva.</p>
+        )}
 
         {!cancelado && (
-          <Card className="py-4">
-            <ol>
-              {pasos.map((p, i) => {
-                const hecho = i <= actual;
-                const esActual = i === actual;
-                return (
-                  <li key={p} aria-current={esActual ? "step" : undefined} className="relative flex min-h-14 items-center gap-4">
-                    {i < pasos.length - 1 && (
-                      <span aria-hidden className={`absolute left-[17px] top-1/2 h-full w-0.5 transition-colors duration-300 ${i < actual ? "bg-brand" : "bg-line"}`} />
-                    )}
-                    <span className={`z-10 grid size-9 shrink-0 place-items-center rounded-full border-2 transition-colors duration-300 ${hecho ? "border-brand bg-brand text-cream" : "border-line bg-surface"}`}>
-                      {hecho && <IconCheck size={20} stroke={3} aria-hidden />}
-                    </span>
-                    <span className={`flex-1 text-lg leading-tight ${esActual ? "font-bold text-ink" : "font-medium text-ink-soft"}`}>{ESTADO_LABEL[p]}</span>
-                    {hecho && <span className="text-base tabular-nums text-ink-soft">{hora(pedido.horas[p])}</span>}
-                  </li>
-                );
-              })}
-            </ol>
-          </Card>
+          <ol className="rounded-3xl bg-white p-5">
+            {pasos.map((p, i) => {
+              const hecho = i <= actual;
+              return (
+                <li key={p} aria-current={i === actual ? "step" : undefined} className="flex items-center gap-4 py-1.5">
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${hecho ? "bg-emerald-600 text-white" : "bg-neutral-200 text-neutral-400"}`}>
+                    {hecho && <IconCheck size={20} stroke={3} />}
+                  </span>
+                  <span className={`flex-1 text-lg ${i === actual ? "font-black text-[#1a3028]" : hecho ? "font-bold text-neutral-700" : "font-semibold text-neutral-500"}`}>
+                    {ESTADO_LABEL[p]}
+                  </span>
+                  {hecho && <span className="text-base font-semibold text-neutral-500">{hora(pedido.horas[p])}</span>}
+                </li>
+              );
+            })}
+          </ol>
         )}
 
         {activo && push === "preguntar" && (
-          <Button block size="lg" variant="gold" onClick={avisarme} loading={activando}>
-            {!activando && <IconBell size={26} />} Avisarme en el teléfono
-          </Button>
+          <button
+            onClick={avisarme}
+            disabled={activando}
+            className="flex min-h-[60px] w-full items-center justify-center gap-3 rounded-2xl bg-[#c4b896] px-4 text-lg font-black text-[#1a3028] disabled:opacity-60"
+          >
+            {activando ? <IconLoader2 className="animate-spin" /> : <IconBell size={24} />} Avisarme en el teléfono
+          </button>
         )}
-        {activo && push === "activo" && <Alert tone="ok">Te avisamos en este teléfono.</Alert>}
+        {activo && push === "activo" && <p className="text-center text-base font-bold text-emerald-800">Te avisamos en este teléfono.</p>}
         {activo && push === "ios-instalar" && (
-          <Alert>Para recibir avisos en el iPhone, tocá Compartir y después “Agregar a inicio”. Mientras tanto, esta pantalla se actualiza sola.</Alert>
+          <p className="rounded-2xl bg-white px-4 py-3 text-base font-semibold text-neutral-700">
+            Para recibir avisos en el iPhone: tocá Compartir y después “Agregar a inicio”. Mientras tanto, esta pantalla se actualiza sola.
+          </p>
         )}
 
-        <Card>
-          <CardTitle>Lo que pediste</CardTitle>
-          <div className="mt-2">
-            {pedido.items.map((i, n) => <Row key={n} label={i.name}>{i.quantity}</Row>)}
-            <Row strong label="Total">{arsFormatter.format(pedido.total)}</Row>
-          </div>
-        </Card>
+        <section className="rounded-3xl bg-white p-5">
+          <ul className="space-y-1 text-lg font-semibold text-neutral-800">
+            {pedido.items.map((i, n) => <li key={n}>{i.quantity} × {i.name}</li>)}
+          </ul>
+          <p className="mt-3 flex justify-between border-t border-neutral-200 pt-3 text-xl font-black text-[#1a3028]">
+            <span>Total</span><span>{arsFormatter.format(pedido.total)}</span>
+          </p>
+        </section>
       </main>
     </div>
   );

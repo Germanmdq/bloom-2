@@ -2,8 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { buttonVariants } from "@/components/ui/button";
-import { EstadoPedidoChip } from "@/components/ui/status";
 import { esActivo, mensajeCliente, type EstadoPedido } from "@/lib/orders/estados";
 import { pedidoRecordado } from "@/lib/orders/mi-pedido";
 
@@ -44,13 +42,13 @@ export function PedidoActivoBanner() {
   return (
     <Link
       href={`/mi-pedido?id=${pedido.id}`}
-      className="mx-4 mt-4 flex items-center justify-between gap-3 rounded-card border-2 border-gold bg-gold-soft p-4 text-ink"
+      className="mx-4 my-3 flex min-h-[64px] items-center justify-between gap-3 rounded-2xl bg-[#1a3028] px-5 py-3 text-[#f5e8ca] shadow-md"
     >
-      <span className="min-w-0">
-        <EstadoPedidoChip estado={pedido.estado} />
-        <span className="mt-1.5 block text-lg font-bold leading-tight">{mensajeCliente(pedido.estado, pedido.delivery)}</span>
+      <span>
+        <span className="block text-sm font-bold opacity-80">Mi pedido</span>
+        <span className="block text-lg font-black leading-tight">{mensajeCliente(pedido.estado, pedido.delivery)}</span>
       </span>
-      <span className={buttonVariants({ size: "sm" })}>Ver pedido</span>
+      <span className="shrink-0 rounded-xl bg-[#f5e8ca] px-4 py-2 text-base font-black text-[#1a3028]">Ver</span>
     </Link>
   );
 }

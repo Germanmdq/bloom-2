@@ -3,15 +3,11 @@
 import { arsFormatter } from "@/lib/format";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { IconArrowLeft, IconLogout, IconShoppingBag } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardTitle, List } from "@/components/ui/card";
-import { Choice } from "@/components/ui/choice";
-import { Alert, EmptyState, Loading } from "@/components/ui/feedback";
-import { Field, Input } from "@/components/ui/field";
-import { EstadoCobroChip, EstadoPedidoChip } from "@/components/ui/status";
+import { IconArrowLeft, IconLoader2, IconLogout } from "@tabler/icons-react";
 import { PedidoActivoBanner } from "@/components/PedidoActivoBanner";
 import { createClient } from "@/lib/supabase/client";
+
+const GREEN = "#1a3028";
 
 type PaymentStatus = "pagado" | "pendiente" | "parcial" | "cancelado";
 type CuentaData = {
@@ -34,11 +30,11 @@ type CuentaData = {
 const money = (n: number) => arsFormatter.format(n);
 const when = (iso: string) => new Date(iso).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-const PAGO: Record<PaymentStatus, React.ReactNode> = {
-  pagado: <EstadoCobroChip estado="pagado" />,
-  pendiente: <EstadoCobroChip estado="impago" />,
-  parcial: <EstadoCobroChip estado="parcial" />,
-  cancelado: <EstadoPedidoChip estado="cancelado" />,
+const STATUS_STYLE: Record<PaymentStatus, { label: string; className: string }> = {
+  pagado: { label: "Pagado", className: "bg-emerald-100 text-emerald-800" },
+  pendiente: { label: "Impago", className: "bg-red-100 text-red-800" },
+  parcial: { label: "Pago parcial", className: "bg-amber-100 text-amber-900" },
+  cancelado: { label: "Cancelado", className: "bg-neutral-200 text-neutral-600" },
 };
 
 export default function CuentaPage() {
@@ -145,114 +141,176 @@ export default function CuentaPage() {
     window.location.assign("/acceso");
   }
 
-  if (loading) return <Loading full label="Abriendo tu cuenta…" />;
-
-  if (error || !data) {
+  if (loading) {
     return (
-      <main className="mx-auto flex min-h-[100dvh] max-w-lg flex-col justify-center gap-4 p-4">
-        <Alert tone="bad">{error || "No pudimos cargar tu cuenta."}</Alert>
-        <Button asChild block><Link href="/acceso">Ingresar</Link></Button>
-      </main>
+      <div className="min-h-[100dvh] flex items-center justify-center bg-[#f7f5ef]">
+        <IconLoader2 className="h-8 w-8 animate-spin text-[#1a3028]" />
+      </div>
     );
   }
 
+  if (error || !data) {
+    return (
+      <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-4 bg-[#f7f5ef] px-6 text-center">
+        <p className="font-semibold text-neutral-700">{error || "No pudimos cargar tu cuenta."}</p>
+        <Link href="/acceso" className="rounded-xl px-5 py-3 text-sm font-bold text-white" style={{ backgroundColor: GREEN }}>Ingresar</Link>
+      </div>
+    );
+  }
+
+  const inputClass = "w-full min-h-[48px] rounded-2xl border-2 border-neutral-200 bg-white px-4 text-[16px] font-semibold outline-none focus:border-[#1a3028]";
+
   return (
-    <div className="min-h-[100dvh] bg-page pb-10">
-      <header className="sticky top-0 z-10 border-b border-line bg-surface">
-        <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-2">
-          <Button asChild variant="ghost" size="sm"><Link href="/menu"><IconArrowLeft size={24} /> Menú</Link></Button>
-          <Button variant="ghost" size="sm" onClick={logout}><IconLogout size={22} /> Salir</Button>
+    <div className="bloom-ui min-h-[100dvh] pb-16">
+      <header className="sticky top-0 z-10 border-b border-[#c4b896]/30 bg-[#fffdf8]/90 px-4 py-3 backdrop-blur">
+        <div className="mx-auto flex max-w-2xl items-center justify-between">
+          <Link href="/menu" className="inline-flex items-center gap-2 text-sm font-bold" style={{ color: GREEN }}>
+            <IconArrowLeft size={18} /> Volver al menú
+          </Link>
+          <button type="button" onClick={logout} className="inline-flex items-center gap-1.5 text-sm font-bold text-neutral-500">
+            <IconLogout size={18} /> Salir
+          </button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
-        <h1 className="break-words text-3xl font-bold text-brand">Hola{data.profile.fullName ? `, ${data.profile.fullName}` : ""}</h1>
-        <div className="-mx-4 empty:hidden"><PedidoActivoBanner /></div>
+      <main className="mx-auto max-w-2xl space-y-6 px-4 pt-6">
+        <div>
+          <h1 className="text-2xl font-black tracking-tight" style={{ color: GREEN }}>Mi cuenta</h1>
+          <p className="text-sm font-medium text-neutral-500">Hola, {data.profile.fullName || "bienvenido/a"}</p>
+        </div>
 
-        <Card>
-          <p className="text-lg font-semibold text-ink-soft">Cuenta corriente</p>
-          <p className={`font-display text-4xl font-bold tabular-nums ${data.balance > 0 ? "text-bad" : "text-ok"}`}>
-            {data.balance > 0 ? money(data.balance) : data.balance < 0 ? `${money(-data.balance)} a favor` : "Estás al día"}
-          </p>
-          {data.balance > 0 && (
-            <div className="mt-1 space-y-3">
-              <p className="text-lg text-ink-soft">Es lo que te falta pagar.</p>
-              {data.paymentsEnabled ? (
-                <>
-                  <Choice
-                    label="Cuánto querés pagar"
-                    value={payMode}
-                    onChange={setPayMode}
-                    options={[{ id: "total", label: "Pagar todo" }, { id: "parcial", label: "Otro importe" }]}
-                  />
-                  {payMode === "parcial" && (
-                    <Field label="Importe">
-                      <Input inputMode="decimal" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} />
-                    </Field>
-                  )}
-                  <Button block size="lg" onClick={pay} loading={paying}>Pagar</Button>
-                </>
-              ) : (
-                <Alert>Podés pagarlo en el local. El pago online estará disponible próximamente.</Alert>
-              )}
-            </div>
-          )}
-        </Card>
+        <div className="-mx-4"><PedidoActivoBanner /></div>
 
-        {payMessage && <Alert tone={payMessage.ok ? "ok" : "bad"}>{payMessage.text}</Alert>}
+        {data.balance <= 0 && (
+          <section className="rounded-3xl border border-emerald-200 bg-emerald-50 p-5">
+            <p className="text-base font-bold text-emerald-800">Cuenta corriente</p>
+            <p className="mt-1 text-3xl font-black text-emerald-900">
+              {data.balance < 0 ? `${money(-data.balance)} a favor` : "Estás al día"}
+            </p>
+          </section>
+        )}
 
-        <section>
-          <h2 className="mb-2 text-xl font-bold">Mis pedidos</h2>
-          {data.orders.length === 0 ? (
-            <EmptyState icon={<IconShoppingBag size={30} />} title="Todavía no hiciste pedidos">
-              <Button asChild block><Link href="/menu">Ver el menú</Link></Button>
-            </EmptyState>
-          ) : (
-            <List>
-              {data.orders.map((o) => (
-                <li key={o.id} className="space-y-2 p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xl font-bold tabular-nums">{money(o.total)}</span>
-                    {PAGO[o.paymentStatus]}
-                  </div>
-                  {o.items.length > 0 && <p className="break-words text-lg">{o.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")}</p>}
-                  {o.paymentStatus === "parcial" && <p className="text-lg font-bold text-warn">Faltan {money(o.total - o.paidAmount)}</p>}
-                  <p className="text-base text-ink-soft">{when(o.createdAt)}{o.onAccount ? ", a cuenta" : ""}</p>
-                </li>
+        {data.balance > 0 && (
+          <section className="rounded-3xl border border-amber-200 bg-amber-50 p-5">
+            <p className="text-xs font-bold uppercase tracking-widest text-amber-700">Saldo de cuenta corriente</p>
+            <p className="mt-1 text-3xl font-black text-amber-900">{money(data.balance)}</p>
+            <p className="mt-1 text-sm font-medium text-amber-800">Es lo que tenés pendiente de pago. Podés pagarlo online con tarjeta o QR (Getnet) o abonarlo en el local.</p>
+            <div className="mt-4 flex gap-2">
+              {(["total", "parcial"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setPayMode(m)}
+                  className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ${payMode === m ? "bg-amber-900 text-white" : "bg-white text-amber-900"}`}
+                >
+                  {m === "total" ? `Pagar todo (${money(data.balance)})` : "Pagar otro monto"}
+                </button>
               ))}
-            </List>
-          )}
+            </div>
+            {payMode === "parcial" && (
+              <input
+                className={`${inputClass} mt-3`}
+                inputMode="decimal"
+                placeholder="Monto a pagar"
+                value={payAmount}
+                onChange={(e) => setPayAmount(e.target.value)}
+              />
+            )}
+            <button
+              type="button"
+              onClick={pay}
+              disabled={paying || !data.paymentsEnabled}
+              className="mt-3 flex min-h-[50px] w-full items-center justify-center rounded-2xl bg-[#1a3028] text-sm font-black text-white disabled:opacity-60"
+            >
+              {paying ? <IconLoader2 className="h-5 w-5 animate-spin" /> : data.paymentsEnabled ? "PAGAR" : "PAGO ONLINE PRÓXIMAMENTE"}
+            </button>
+            {!data.paymentsEnabled && (
+              <p className="mt-2 text-center text-xs font-semibold text-amber-800">Por ahora podés abonar tu saldo en el local.</p>
+            )}
+          </section>
+        )}
+
+        {payMessage && (
+          <p className={`rounded-2xl px-4 py-3 text-sm font-semibold ${payMessage.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{payMessage.text}</p>
+        )}
+
+        <section className="glass-card p-5">
+          <h2 className="mb-4 text-base font-black text-neutral-900">Mis datos</h2>
+          <form onSubmit={save} className="space-y-3">
+            <label className="block">
+              <span className="mb-1 block text-sm font-bold text-neutral-700">Nombre</span>
+              <input className={inputClass} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} autoComplete="name" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-bold text-neutral-700">Teléfono</span>
+              <input className={inputClass} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="223 615 1152" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-bold text-neutral-700">Dirección</span>
+              <input className={inputClass} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} autoComplete="street-address" placeholder="Ej. Tribunales, piso 4" />
+            </label>
+            {message && (
+              <p className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${message.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{message.text}</p>
+            )}
+            <button type="submit" disabled={saving} className="flex min-h-[48px] w-full items-center justify-center rounded-2xl text-sm font-black text-white disabled:opacity-60" style={{ backgroundColor: GREEN }}>
+              {saving ? <IconLoader2 className="h-5 w-5 animate-spin" /> : "GUARDAR CAMBIOS"}
+            </button>
+          </form>
         </section>
 
-        {data.movements.length > 0 && (
-          <details className="rounded-card border border-line bg-surface px-5 py-2">
-            <summary className="min-h-12 cursor-pointer text-xl font-bold leading-[3rem]">Movimientos de mi cuenta</summary>
-            <ul className="divide-y divide-line">
+        <section className="glass-card p-5">
+          <h2 className="mb-3 text-base font-black text-neutral-900">Movimientos de cuenta corriente</h2>
+          {data.movements.length === 0 ? (
+            <p className="text-sm font-medium text-neutral-500">Todavía no tenés movimientos.</p>
+          ) : (
+            <ul className="divide-y divide-neutral-100">
               {data.movements.map((m) => (
-                <li key={m.id} className="flex items-center justify-between gap-3 py-3 text-lg">
-                  <span className="min-w-0">
-                    <span className="block font-semibold">{m.detail}</span>
-                    <span className="block text-base text-ink-soft">{when(m.date)}</span>
-                  </span>
-                  <span className={`shrink-0 font-bold tabular-nums ${m.type === "pago" ? "text-ok" : "text-ink"}`}>
+                <li key={m.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-neutral-800">{m.detail}</p>
+                    <p className="text-xs font-medium text-neutral-400">{when(m.date)}</p>
+                  </div>
+                  <p className={`shrink-0 text-sm font-black ${m.type === "pago" ? "text-emerald-600" : "text-neutral-800"}`}>
                     {m.type === "pago" ? "−" : "+"} {money(m.amount)}
-                  </span>
+                  </p>
                 </li>
               ))}
             </ul>
-          </details>
-        )}
+          )}
+        </section>
 
-        <Card>
-          <CardTitle>Mis datos</CardTitle>
-          <form onSubmit={save} className="mt-3 space-y-4">
-            <Field label="Nombre"><Input value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} autoComplete="name" /></Field>
-            <Field label="Teléfono"><Input type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
-            <Field label="Dirección"><Input autoComplete="street-address" placeholder="Ej. Tribunales, piso 4" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
-            {message && <Alert tone={message.ok ? "ok" : "bad"}>{message.text}</Alert>}
-            <Button type="submit" block loading={saving}>Guardar cambios</Button>
-          </form>
-        </Card>
+        <section className="glass-card p-5">
+          <h2 className="mb-3 text-base font-black text-neutral-900">Mis pedidos</h2>
+          {data.orders.length === 0 ? (
+            <p className="text-sm font-medium text-neutral-500">Todavía no hiciste pedidos.</p>
+          ) : (
+            <ul className="space-y-3">
+              {data.orders.map((o) => {
+                const st = STATUS_STYLE[o.paymentStatus];
+                return (
+                  <li key={o.id} className="rounded-2xl border border-neutral-100 p-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-bold text-neutral-800">Pedido #{o.id.slice(0, 6).toUpperCase()}</p>
+                        <p className="text-xs font-medium text-neutral-400">{when(o.createdAt)}{o.onAccount ? " · Cuenta corriente" : ""}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-black text-neutral-900">{money(o.total)}</p>
+                        <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.className}`}>{st.label}</span>
+                      </div>
+                    </div>
+                    {o.paymentStatus === "parcial" && (
+                      <p className="mt-2 text-base font-semibold text-amber-900">Pagaste {money(o.paidAmount)}, resta {money(o.total - o.paidAmount)}.</p>
+                    )}
+                    {o.items.length > 0 && (
+                      <p className="mt-2 text-xs font-medium text-neutral-500">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(" · ")}</p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </main>
     </div>
   );

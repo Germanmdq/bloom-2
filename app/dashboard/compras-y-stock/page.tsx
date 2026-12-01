@@ -40,10 +40,10 @@ export default function ComprasYStockPage() {
             {/* HEADER */}
             <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div>
-                    <h1 className="text-4xl font-black text-gray-900 mb-1">
+                    <h1 className="text-4xl font-black text-gray-900 tracking-tight mb-1 uppercase">
                         Compras & Stock
                     </h1>
-                    <p className="text-gray-400 font-bold text-xs">
+                    <p className="text-gray-400 font-bold text-xs uppercase tracking-[0.3em]">
                         Proveedores · Insumos · Gastos Fijos
                     </p>
                 </div>
@@ -54,7 +54,7 @@ export default function ComprasYStockPage() {
                             // Find the GestionPanel and trigger provider modal
                             window.dispatchEvent(new CustomEvent('open-provider-modal'));
                         }}
-                        className="h-12 px-6 rounded-2xl bg-white border border-gray-100 shadow-sm flex items-center gap-2 font-black text-xs hover:bg-brand hover:text-white transition-all"
+                        className="h-12 px-6 rounded-2xl bg-white border border-gray-100 shadow-sm flex items-center gap-2 font-black text-[10px] uppercase tracking-widest hover:bg-black hover:text-white transition-all"
                     >
                         <IconUsers size={16} /> + Proveedor
                     </button>
@@ -62,7 +62,7 @@ export default function ComprasYStockPage() {
                         onClick={() => {
                             window.dispatchEvent(new CustomEvent('open-gasto-modal'));
                         }}
-                        className="h-12 px-6 rounded-2xl bg-brand text-white shadow-xl shadow-black/10 flex items-center gap-2 font-black text-xs hover:scale-105 transition-all"
+                        className="h-12 px-6 rounded-2xl bg-black text-white shadow-xl shadow-black/10 flex items-center gap-2 font-black text-[10px] uppercase tracking-widest hover:scale-105 transition-all"
                     >
                         <IconReceipt size={16} /> + Gasto
                     </button>
