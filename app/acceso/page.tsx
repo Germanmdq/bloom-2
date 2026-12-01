@@ -23,6 +23,8 @@ export default function AccesoPage() {
   const [needsRegistration, setNeedsRegistration] = useState(false);
   const [needsPassword, setNeedsPassword] = useState(false);
   const [password, setPassword] = useState("");
+  const [personal, setPersonal] = useState(false);
+  const [usuario, setUsuario] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -31,7 +33,7 @@ export default function AccesoPage() {
     setError("");
 
     const cleanPhone = normalizePhone(phone);
-    if (!cleanPhone) {
+    if (!personal && !cleanPhone) {
       setError(PHONE_ERROR);
       return;
     }
@@ -42,11 +44,11 @@ export default function AccesoPage() {
 
     setLoading(true);
     try {
-      if (needsPassword) {
+      if (needsPassword || personal) {
         const res = await fetch("/api/auth/staff-login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone: cleanPhone, password }),
+          body: JSON.stringify({ usuario: personal ? usuario : cleanPhone, password }),
         });
         const out = (await res.json().catch(() => ({}))) as { error?: string };
         if (!res.ok) {
@@ -105,11 +107,26 @@ export default function AccesoPage() {
             ☕
           </div>
           <h1 className="text-2xl font-black tracking-tight text-neutral-900">Ingresar</h1>
-          <p className="mt-1 text-sm font-medium text-neutral-500">Escribí tu característica y número, sin 0 ni 15</p>
+          <p className="mt-1 text-lg font-semibold text-neutral-700">{personal ? "Personal de Bloom" : "Escribí tu teléfono, sin 0 ni 15"}</p>
         </div>
 
         <div className="glass-card p-8">
           <form onSubmit={handleSubmit} className="space-y-4">
+            {personal ? (
+            <div>
+              <label htmlFor="usuario" className="block text-lg font-bold text-neutral-700 mb-1.5">Teléfono o email</label>
+              <input
+                id="usuario"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                value={usuario}
+                onChange={(event) => { setUsuario(event.target.value); setError(""); }}
+                className="w-full min-h-[56px] rounded-2xl border-2 border-neutral-200 bg-white px-4 text-lg font-semibold outline-none focus:border-[#2d4a3e]"
+                autoFocus
+              />
+            </div>
+            ) : (
             <div>
               <label className="block text-[14px] font-bold text-neutral-700 mb-1.5">Número de teléfono</label>
               <div className="relative">
@@ -126,8 +143,9 @@ export default function AccesoPage() {
                 />
               </div>
             </div>
+            )}
 
-            {needsPassword && (
+            {(needsPassword || personal) && (
               <div>
                 <label className="block text-[14px] font-bold text-neutral-700 mb-1.5">Contraseña</label>
                 <input
@@ -170,10 +188,18 @@ export default function AccesoPage() {
               className="flex min-h-[54px] w-full items-center justify-center rounded-2xl text-[16px] font-black text-white shadow-md transition hover:opacity-90 disabled:opacity-60"
               style={{ backgroundColor: GREEN }}
             >
-              {loading ? <IconLoader2 className="h-5 w-5 animate-spin" /> : needsRegistration ? "CREAR CUENTA Y ENTRAR →" : needsPassword ? "ENTRAR →" : "CONTINUAR →"}
+              {loading ? <IconLoader2 className="h-5 w-5 animate-spin" /> : needsRegistration ? "CREAR CUENTA Y ENTRAR →" : needsPassword || personal ? "ENTRAR →" : "CONTINUAR →"}
             </button>
           </form>
         </div>
+
+        <button
+          type="button"
+          onClick={() => { setPersonal((v) => !v); setError(""); setPassword(""); setNeedsPassword(false); setNeedsRegistration(false); }}
+          className="mt-4 min-h-[48px] w-full text-base font-bold text-[#2d4a3e] underline"
+        >
+          {personal ? "Soy cliente" : "Soy del personal"}
+        </button>
       </div>
     </div>
   );

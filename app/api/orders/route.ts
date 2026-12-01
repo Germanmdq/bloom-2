@@ -7,7 +7,7 @@ import { createClient as createSessionClient } from "@/lib/supabase/server";
 export async function POST(request: Request) {
     try {
         const body = await request.json();
-        const { items, total, customer_name, table_id, notes, delivery_type, delivery_info, payment_method } = body;
+        const { customer_name, table_id, notes, delivery_type, delivery_info, payment_method } = body;
         let customer_phone = normalizePhoneOrKeep(body.customer_phone);
 
         // Cliente con sesión: el pedido queda asociado a su cuenta y, si falta algún dato, sale de su perfil.
@@ -32,9 +32,26 @@ export async function POST(request: Request) {
             // Sin sesión legible: se trata como invitado.
         }
 
-        if (!items || !items.length) {
+        if (!Array.isArray(body.items) || !body.items.length || body.items.length > 100) {
             return NextResponse.json({ error: "El pedido no contiene productos" }, { status: 400 });
         }
+        // Solo productos: un ítem interno (por ejemplo "cc-payment") se leería como un abono.
+        const items = body.items.map((i: any) => ({
+            id: String(i?.id ?? ""),
+            name: String(i?.name ?? "").trim().slice(0, 200),
+            quantity: Number(i?.quantity),
+            price: Number(i?.price),
+        }));
+        const invalido = items.some((i: any) =>
+            !i.name || !Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 100 ||
+            !Number.isFinite(i.price) || i.price < 0 ||
+            ["cc-payment", "meta-customer"].includes(i.id) || /(pago|abono) cuenta corriente/i.test(i.name));
+        if (invalido) return NextResponse.json({ error: "Hay un producto inválido en el pedido" }, { status: 400 });
+        const total = Math.round(items.reduce((s: number, i: any) => s + i.price * i.quantity, 0) * 100) / 100;
+
+        // Id generado en el teléfono: si el envío se repite por mala señal, no se duplica el pedido.
+        const clientId = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(body.client_id ?? ""))
+            ? String(body.client_id).toLowerCase() : null;
 
         // Con RLS por cliente, el insert con .select() necesita permiso de lectura: se usa la clave de servidor si existe.
         const supabase = createClient(getSupabaseUrl(), process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || getSupabaseAnonKey());
@@ -67,6 +84,44 @@ export async function POST(request: Request) {
             }
         }
 
+        // 1. Crear Orden en tabla 'orders' (aparece en Historial de Órdenes y en el Salón)
+        const isMercadoPago = payment_method === "MERCADO_PAGO";
+        const orderPayload = {
+            ...(clientId ? { id: clientId } : {}),
+            origen: "web",
+            es_comanda: Boolean(numericTableId), // se cobra al cerrar la mesa
+            customer_name: displayName,
+            customer_phone: customer_phone,
+            order_type: finalOrderType,
+            delivery_type: finalDeliveryType,
+            delivery_info: delivery_info?.trim() || (finalDeliveryType === "delivery" ? accountAddress : null),
+            customer_id: accountId,
+            table_id: numericTableId,
+            items,
+            total,
+            status: isMercadoPago ? "pending_payment" : "recibido",
+            paid: false,
+            stock_applied: true,
+            stock_deducted: true,
+            payment_method: isMercadoPago ? "MERCADO_PAGO" : "PENDING",
+            payment_notes: notes || null,
+            created_at: new Date().toISOString()
+        };
+
+        const { data: orderData, error: orderError } = await supabase
+            .from("orders")
+            .insert([orderPayload])
+            .select()
+            .single();
+
+        if (orderError?.code === "23505" && clientId) {
+            return NextResponse.json({ success: true, orderId: clientId, repetido: true });
+        }
+        if (orderError || !orderData) {
+            console.error("[orders API] error insertando order:", orderError?.message);
+            return NextResponse.json({ error: "No pudimos guardar tu pedido. Probá de nuevo." }, { status: 500 });
+        }
+
         // Si todos tienen stock suficiente, descontar inventario y sumar a vendidos
         for (const it of items) {
             const prod = prodMap.get(it.id);
@@ -92,36 +147,6 @@ export async function POST(request: Request) {
             }
         }
 
-        // 1. Crear Orden en tabla 'orders' (aparece en Historial de Órdenes y en el Salón)
-        const isMercadoPago = payment_method === "MERCADO_PAGO";
-        const orderPayload = {
-            customer_name: displayName,
-            customer_phone: customer_phone,
-            order_type: finalOrderType,
-            delivery_type: finalDeliveryType,
-            delivery_info: delivery_info?.trim() || (finalDeliveryType === "delivery" ? accountAddress : null),
-            customer_id: accountId,
-            table_id: numericTableId,
-            items,
-            total: Number(total) || 0,
-            status: isMercadoPago ? "pending_payment" : "pending",
-            paid: false,
-            stock_applied: true,
-            stock_deducted: true,
-            payment_method: isMercadoPago ? "MERCADO_PAGO" : "PENDING",
-            payment_notes: notes || null,
-            created_at: new Date().toISOString()
-        };
-
-        const { data: orderData, error: orderError } = await supabase
-            .from("orders")
-            .insert([orderPayload])
-            .select()
-            .single();
-
-        if (orderError) {
-            console.error("[orders API] error insertando order:", orderError);
-        }
 
         // 2. Crear Comanda en tabla 'kitchen_tickets' (aparece en Cocina del Dashboard)
         const kitchenNotes = [
@@ -132,6 +157,7 @@ export async function POST(request: Request) {
         ].filter(Boolean).join(" | ");
 
         const kitchenPayload = {
+            order_id: orderData.id,
             table_id: numericTableId || 0,
             items: items.map((i: any) => ({ name: i.name, quantity: i.quantity, price: i.price })),
             status: "PENDING",
@@ -190,7 +216,7 @@ export async function POST(request: Request) {
 
         return NextResponse.json({ 
             success: true, 
-            orderId: orderData?.id,
+            orderId: orderData.id,
             message: "Pedido creado y enviado a cocina exitosamente" 
         }, { status: 200 });
 

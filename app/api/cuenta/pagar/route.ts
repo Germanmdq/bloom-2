@@ -47,7 +47,6 @@ export async function POST(request: Request) {
     const result = await applyDebtPayment(svc, user.id, amount, {
       method: "SIMULADO",
       reference: `SIM:${user.id}:${cents}:${Date.now()}`,
-      cashEntry: false,
     });
     if (result.status === "error") return NextResponse.json({ error: result.message }, { status: 500 });
     return NextResponse.json({ simulated: true, redirect_url: `${origin}/cuenta?pago=ok` });

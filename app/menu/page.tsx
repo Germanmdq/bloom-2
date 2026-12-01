@@ -1,5 +1,7 @@
 "use client";
 
+import { PedidoActivoBanner } from "@/components/PedidoActivoBanner";
+import { recordarPedido } from "@/lib/orders/mi-pedido";
 import { arsFormatter } from "@/lib/format";
 import AutoplayVideo from "@/components/Menu/AutoplayVideo";
 import { normalizePhoneOrKeep } from "@/lib/phone";
@@ -631,6 +633,7 @@ function MenuContent() {
     const computedCustomerName = customerName.trim() || (numericTable ? `Mesa ${numericTable}` : "Cliente Web");
 
     const orderPayload = {
+      client_id: crypto.randomUUID(),
       table_id: numericTable,
       delivery_type: orderModality === "mesa" ? "salon" : (orderModality === "delivery" ? "delivery" : "takeaway"),
       delivery_info: orderModality === "delivery" ? deliveryAddress.trim() : null,
@@ -682,9 +685,11 @@ function MenuContent() {
         body: JSON.stringify(orderPayload),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || data.error) {
-        throw new Error(data.error || "No se pudo crear el pedido");
+        // El servidor respondió que no: se avisa. Guardarlo "sin conexión" haría creer que se envió.
+        toast.error(data.error || "No pudimos enviar tu pedido. Probá de nuevo.");
+        return;
       }
 
       if (paymentMethod === "mercadopago") {
@@ -703,16 +708,22 @@ function MenuContent() {
           throw new Error(paymentData.error || "No se pudo iniciar Mercado Pago");
         }
 
+        recordarPedido(data.orderId);
         window.location.assign(paymentData.init_point);
         return;
       }
 
-      setOrderSuccess(true);
+      recordarPedido(data.orderId);
       setCart([]);
+      setOrderNotes("");
+      if (!numericTable) {
+        window.location.assign(`/mi-pedido?id=${data.orderId}`);
+        return;
+      }
+      setOrderSuccess(true);
       setCustomerName("");
       setDeliveryAddress("");
       setCustomerPhone("");
-      setOrderNotes("");
       toast.success(
         orderModality === "mesa"
           ? `¡Pedido enviado para Mesa ${numericTable}! 🎉`
@@ -871,6 +882,7 @@ function MenuContent() {
           </div>
         </div>
       </header>
+      <PedidoActivoBanner />
 
       <main className="page-content max-w-[1180px] mx-auto pt-2">
         {/* ============================================

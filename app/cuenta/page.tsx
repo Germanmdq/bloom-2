@@ -4,6 +4,7 @@ import { arsFormatter } from "@/lib/format";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { IconArrowLeft, IconLoader2, IconLogout } from "@tabler/icons-react";
+import { PedidoActivoBanner } from "@/components/PedidoActivoBanner";
 import { createClient } from "@/lib/supabase/client";
 
 const GREEN = "#1a3028";
@@ -31,8 +32,8 @@ const when = (iso: string) => new Date(iso).toLocaleString("es-AR", { day: "2-di
 
 const STATUS_STYLE: Record<PaymentStatus, { label: string; className: string }> = {
   pagado: { label: "Pagado", className: "bg-emerald-100 text-emerald-800" },
-  pendiente: { label: "Pendiente de pago", className: "bg-amber-100 text-amber-800" },
-  parcial: { label: "Pago parcial", className: "bg-sky-100 text-sky-800" },
+  pendiente: { label: "Impago", className: "bg-red-100 text-red-800" },
+  parcial: { label: "Pago parcial", className: "bg-amber-100 text-amber-900" },
   cancelado: { label: "Cancelado", className: "bg-neutral-200 text-neutral-600" },
 };
 
@@ -178,6 +179,17 @@ export default function CuentaPage() {
           <p className="text-sm font-medium text-neutral-500">Hola, {data.profile.fullName || "bienvenido/a"}</p>
         </div>
 
+        <div className="-mx-4"><PedidoActivoBanner /></div>
+
+        {data.balance <= 0 && (
+          <section className="rounded-3xl border border-emerald-200 bg-emerald-50 p-5">
+            <p className="text-base font-bold text-emerald-800">Cuenta corriente</p>
+            <p className="mt-1 text-3xl font-black text-emerald-900">
+              {data.balance < 0 ? `${money(-data.balance)} a favor` : "Estás al día"}
+            </p>
+          </section>
+        )}
+
         {data.balance > 0 && (
           <section className="rounded-3xl border border-amber-200 bg-amber-50 p-5">
             <p className="text-xs font-bold uppercase tracking-widest text-amber-700">Saldo de cuenta corriente</p>
@@ -288,7 +300,7 @@ export default function CuentaPage() {
                       </div>
                     </div>
                     {o.paymentStatus === "parcial" && (
-                      <p className="mt-2 text-xs font-semibold text-sky-700">Pagaste {money(o.paidAmount)}, resta {money(o.total - o.paidAmount)}.</p>
+                      <p className="mt-2 text-base font-semibold text-amber-900">Pagaste {money(o.paidAmount)}, resta {money(o.total - o.paidAmount)}.</p>
                     )}
                     {o.items.length > 0 && (
                       <p className="mt-2 text-xs font-medium text-neutral-500">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(" · ")}</p>

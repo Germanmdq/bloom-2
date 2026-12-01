@@ -17,7 +17,6 @@ export async function POST(request: NextRequest) {
     const patch: Record<string, any> = {};
     if (typeof body.paid === "boolean") {
       patch.paid = body.paid;
-      patch.status = body.paid ? "paid" : "pending";
     }
     if (typeof body.cuenta_corriente === "boolean") {
       patch.cuenta_corriente = body.cuenta_corriente;
@@ -36,7 +35,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     }
 
-    const { error } = await supabase.from("orders").update(patch).eq("id", orderId);
+    // Un pedido a cuenta se paga con abonos (Clientes → Registrar pago), nunca marcándolo a mano.
+    if (patch.paid === true) {
+      const { data: actual } = await supabase.from("orders").select("es_cc").eq("id", orderId).maybeSingle();
+      if (actual?.es_cc) {
+        return NextResponse.json({ error: "Es un pedido a cuenta: registrá el pago desde Clientes." }, { status: 400 });
+      }
+    }
+
+    const { data: cambiadas, error } = await supabase.from("orders").update(patch).eq("id", orderId).select("id");
+    if (!error && !cambiadas?.length) return NextResponse.json({ error: "Sin permiso para cambiar este pedido." }, { status: 403 });
 
     if (error) {
       console.error("[orders/paid]", error);
@@ -44,7 +52,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Si la orden se está marcando como pagada, intentar liberar la mesa de forma segura
-    if (patch.paid === true || patch.status === 'paid' || patch.status === 'completed') {
+    if (patch.paid === true) {
       await supabase.rpc('release_table_for_paid_order', { p_order_id: orderId })
         .then(({ data, error: rpcErr }) => {
           if (rpcErr) console.error("[orders/paid] release_table_for_paid_order error:", rpcErr.message);

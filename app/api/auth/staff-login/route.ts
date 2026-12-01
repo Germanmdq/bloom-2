@@ -3,12 +3,12 @@ import { createServerClient } from "@supabase/ssr";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 import { supabaseSessionCookieOptions } from "@/lib/supabase/cookie-options";
-import { normalizePhone, phoneVariants, PHONE_ERROR } from "@/lib/phone";
+import { normalizePhone } from "@/lib/phone";
 
 export const dynamic = "force-dynamic";
 
 const STAFF_ROLES = ["ADMIN", "MANAGER", "WAITER", "KITCHEN"];
-const GENERIC_ERROR = "Teléfono o contraseña incorrectos.";
+const GENERIC_ERROR = "Los datos o la contraseña son incorrectos.";
 
 // Limitador best-effort (en memoria): 6 intentos cada 10 minutos por IP + teléfono.
 const attempts = new Map<string, { count: number; reset: number }>();
@@ -23,15 +23,17 @@ function limited(key: string) {
   return entry.count > 6;
 }
 
-/** Ingreso del personal: teléfono + contraseña. Solo perfiles con is_customer=false y rol operativo. */
+/** Ingreso del personal: teléfono o email + contraseña. Solo perfiles con is_customer=false y rol operativo. */
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const body = await request.json().catch(() => ({}));
-  const phone = normalizePhone(String(body.phone ?? ""));
+  const usuario = String(body.usuario ?? "").trim().toLowerCase().slice(0, 200);
+  const esEmail = usuario.includes("@");
+  const phone = esEmail ? null : normalizePhone(usuario);
   const password = String(body.password ?? "");
-  if (!phone) return NextResponse.json({ error: PHONE_ERROR }, { status: 400 });
+  if (!esEmail && !phone) return NextResponse.json({ error: "Escribí tu teléfono o tu email." }, { status: 400 });
   if (!password) return NextResponse.json({ error: "Escribí tu contraseña." }, { status: 400 });
-  if (limited(`${ip}:${phone}`)) {
+  if (limited(`${ip}:${phone ?? usuario}`)) {
     return NextResponse.json({ error: "Demasiados intentos. Esperá 10 minutos." }, { status: 429 });
   }
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
@@ -39,17 +41,15 @@ export async function POST(request: NextRequest) {
   }
 
   const service = createServiceRoleClient();
-  const { data: matches } = await service
-    .from("profiles")
-    .select("id, role, is_customer")
-    .in("phone", phoneVariants(phone))
-    .limit(5);
-  const staff = (matches ?? []).filter((p) => p.is_customer === false && STAFF_ROLES.includes(p.role ?? ""));
-  if (staff.length !== 1) return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
-
-  const { data: found } = await service.auth.admin.getUserById(staff[0].id);
-  const email = found?.user?.email;
-  if (!email) return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
+  let email = usuario;
+  if (!esEmail) {
+    const { data: matches } = await service.from("profiles").select("id, role, is_customer").eq("tel_norm", phone).limit(10);
+    const staff = (matches ?? []).filter((p) => p.is_customer === false && STAFF_ROLES.includes(p.role ?? ""));
+    if (staff.length !== 1) return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
+    const { data: found } = await service.auth.admin.getUserById(staff[0].id);
+    if (!found?.user?.email) return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
+    email = found.user.email;
+  }
 
   const response = NextResponse.json({ status: "ok" });
   const supabase = createServerClient(getSupabaseUrl(), getSupabaseAnonKey(), {
@@ -59,7 +59,13 @@ export async function POST(request: NextRequest) {
       setAll: (cookies) => cookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options)),
     },
   });
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
+  const { data: signed, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !signed.user) return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
+
+  // Con email no se sabe de antemano quién es: solo se entrega la sesión si es personal.
+  const { data: perfil } = await service.from("profiles").select("role, is_customer").eq("id", signed.user.id).maybeSingle();
+  if (perfil?.is_customer !== false || !STAFF_ROLES.includes(perfil.role ?? "")) {
+    return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
+  }
   return response;
 }

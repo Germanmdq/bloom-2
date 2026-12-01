@@ -35,8 +35,7 @@ export async function POST(req: Request) {
         const { data: existing } = await svc
             .from("profiles")
             .select("id")
-            .eq("phone", phoneClean)
-            .eq("is_customer", true)
+            .eq("tel_norm", phoneClean)
             .limit(1)
             .maybeSingle();
         if (existing) return NextResponse.json({ error: "already_exists" }, { status: 409 });

@@ -1,11 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
-import { requireDashboardAdmin } from "@/lib/dashboard/require-admin-api";
+import { requireManager } from "@/lib/dashboard/require-admin-api";
 
 export async function DELETE(request: Request) {
-    // Solo personal logueado.
-    if (!(await requireDashboardAdmin())) {
+    // Solo administradores o encargados.
+    if (!(await requireManager())) {
         return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     }
     try {
