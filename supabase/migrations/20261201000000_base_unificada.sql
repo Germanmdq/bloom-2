@@ -388,7 +388,7 @@ BEGIN
   IF NOT (public.es_servidor() OR public.tiene_rol('ADMIN','MANAGER','WAITER')) THEN RAISE EXCEPTION 'No autorizado'; END IF;
   SELECT * INTO o FROM public.orders WHERE id = p_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'El pedido no existe'; END IF;
-  IF o.status = 'cancelado' THEN RAISE EXCEPTION 'El pedido está cancelado'; END IF;
+  IF o.status IN ('cancelado','pending_payment') THEN RAISE EXCEPTION 'El pedido no se puede cobrar'; END IF;
   IF o.paid OR o.es_cc THEN RAISE EXCEPTION 'El pedido ya está cobrado o cargado a cuenta'; END IF;
   IF p_cuenta_corriente AND coalesce(p_customer_id, o.customer_id) IS NULL THEN RAISE EXCEPTION 'Falta el cliente'; END IF;
   UPDATE public.orders SET total = p_total, items = p_items, discount = p_discount,
@@ -397,7 +397,8 @@ BEGIN
     customer_id = coalesce(p_customer_id, o.customer_id),
     waiter_id = coalesce(p_waiter_id, o.waiter_id),
     delivery_person_id = coalesce(p_delivery_person_id, o.delivery_person_id),
-    status = 'entregado'
+    -- Pagar antes no saltea la preparación.
+    status = CASE WHEN o.status IN ('listo','en_camino') THEN 'entregado' ELSE o.status END
   WHERE id = p_id;
   RETURN jsonb_build_object('order_id', p_id, 'success', true);
 END $$;

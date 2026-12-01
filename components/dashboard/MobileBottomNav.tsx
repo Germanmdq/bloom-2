@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconLayoutGrid, IconListCheck, IconSettings, IconCalendar, IconDots, IconUsers } from "@tabler/icons-react";
+import { usePedidosWeb } from "./PedidosWeb";
+import { IconLayoutGrid, IconShoppingBag, IconToolsKitchen, IconDots, IconUsers } from "@tabler/icons-react";
 
 const mainLinks = [
+    { href: "/dashboard/pedidos",      label: "Pedidos",  icon: IconShoppingBag },
     { href: "/dashboard/tables",       label: "Mesas",    icon: IconLayoutGrid },
     { href: "/dashboard/clientes",     label: "Clientes", icon: IconUsers },
-    { href: "/dashboard/reservations", label: "Reservas", icon: IconCalendar },
-    { href: "/dashboard/orders",       label: "Historial", icon: IconListCheck },
-    { href: "/dashboard/settings",     label: "Ajustes",  icon: IconSettings },
+    { href: "/dashboard/kitchen",      label: "Cocina",   icon: IconToolsKitchen },
 ];
 
 interface MobileBottomNavProps {
@@ -18,6 +18,7 @@ interface MobileBottomNavProps {
 
 export function MobileBottomNav({ onMoreClick }: MobileBottomNavProps) {
     const pathname = usePathname();
+    const { sinTomar } = usePedidosWeb();
 
     return (
         <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-xl border-t border-gray-100 safe-area-pb">
@@ -32,10 +33,13 @@ export function MobileBottomNav({ onMoreClick }: MobileBottomNavProps) {
                                 isActive ? "text-black" : "text-gray-400"
                             }`}
                         >
-                            <div className={`p-1.5 rounded-xl transition-colors ${isActive ? "bg-[#FFD60A]" : ""}`}>
-                                <Icon size={20} strokeWidth={isActive ? 2.5 : 1.8} />
+                            <div className={`relative p-1.5 rounded-xl transition-colors ${isActive ? "bg-[#FFD60A]" : ""}`}>
+                                <Icon size={24} strokeWidth={isActive ? 2.5 : 1.8} />
+                                {href === "/dashboard/pedidos" && sinTomar.length > 0 && (
+                                    <span className="absolute -right-2 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-red-600 px-1 text-sm font-black text-white">{sinTomar.length}</span>
+                                )}
                             </div>
-                            <span className={`text-[10px] font-bold ${isActive ? "text-black" : "text-gray-400"}`}>
+                            <span className={`text-sm font-bold ${isActive ? "text-black" : "text-gray-600"}`}>
                                 {label}
                             </span>
                         </Link>
@@ -50,7 +54,7 @@ export function MobileBottomNav({ onMoreClick }: MobileBottomNavProps) {
                     <div className="p-1.5 rounded-xl">
                         <IconDots size={20} strokeWidth={1.8} />
                     </div>
-                    <span className="text-[10px] font-bold">Más</span>
+                    <span className="text-sm font-bold text-gray-600">Más</span>
                 </button>
             </div>
         </nav>

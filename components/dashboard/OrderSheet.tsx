@@ -501,7 +501,9 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                     return;
                 }
                 if (Array.isArray(res.data)) {
-                    setWebOrders(res.data.filter((o: any) => orderMatchesWebVirtualTable(o, tableId)));
+                    setWebOrders(res.data.filter((o: any) =>
+                        o.origen === "web" && !o.paid && !o.es_cc && !o.es_comanda &&
+                        !["cancelado", "pending_payment"].includes(o.status) && orderMatchesWebVirtualTable(o, tableId)));
                 }
             } catch (e) {
                 console.error("Error loading web orders:", e);
@@ -510,7 +512,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
         } else {
             const [{ data: tableData }, { data: tickets }] = await Promise.all([
                 supabase.from("salon_tables").select("id, status, items, order_type").eq("id", tableId).single(),
-                supabase.from("kitchen_tickets").select("items").eq("table_id", tableId).eq("status", "pending")
+                supabase.from("kitchen_tickets").select("items").eq("table_id", tableId).eq("status", "PENDING")
             ]);
 
             if (tableData) {
@@ -748,7 +750,16 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
         const idToCancel = webOrderId || currentWebOrderId;
 
         if (idToCancel) {
-            await supabase.from('orders').update({ status: 'cancelled' }).eq('id', idToCancel);
+            const res = await fetch('/api/orders/estado', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: idToCancel, estado: 'cancelado' }),
+            }).catch(() => null);
+            if (!res?.ok) {
+                const out = await res?.json().catch(() => null);
+                window.alert(`⚠️ ${out?.error || 'No se pudo cancelar el pedido.'}`);
+                return;
+            }
         }
 
         await releaseCurrentTable(selectedCustomerId);
@@ -916,7 +927,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                     // 2. Actualizar stamps y saldo
                     const { data: prof } = await supabase
                         .from('profiles')
-                        .select('full_name, coffee_stamps, balance')
+                        .select('coffee_stamps')
                         .eq('id', customerIdForDb)
                         .single();
 
@@ -925,11 +936,8 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                     // Al llegar a 10 se usa el café gratis → guardar el resto (ej: 11 → 1)
                     const stampsFinales = stampsNuevos >= 10 ? stampsNuevos - 10 : stampsNuevos;
 
-                    const newBalance = Number(prof?.balance || 0);
-
                     await supabase.from('profiles').update({
-                        coffee_stamps: stampsFinales,
-                        balance: newBalance
+                        coffee_stamps: stampsFinales
                     }).eq('id', customerIdForDb);
                 } else {
                     console.warn('⚠️ [FinishOrder] No hay customerId vinculado, se omite balance/puntos.');
@@ -938,7 +946,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                 // ── Crear orden y liberar mesa ──
                 if (!isWebTable) {
                     // Mesa real: intentar RPC atómico, y si no existe en la DB, usar fallback directo
-                    const orderStatus = (tableId >= 100) ? 'completed' : 'paid';
+                    const orderStatus = 'entregado';
                     let rpcDone = false;
                     try {
                         const { data: rpcResult, error: rpcErr } = await supabase.rpc('close_table_and_create_order', {
@@ -992,29 +1000,38 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                         await releaseCurrentTable(customerIdForDb);
                     }
                 } else {
-                    // Web table: liberar manualmente y crear orden por separado
+                    // Pedido web: se cobra el mismo pedido, sin crear otra venta.
+                    const idToCharge = webOrderId || currentWebOrderId;
+                    if (idToCharge) {
+                        const { error: cobroErr } = await supabase.rpc('cobrar_pedido_web', {
+                            p_id: idToCharge,
+                            p_total: finalTotal,
+                            p_payment_method: paymentMethod,
+                            p_items: cart,
+                            p_discount: discount,
+                            p_customer_id: customerIdForDb,
+                            p_waiter_id: selectedWaiter || null,
+                            p_delivery_person_id: selectedDeliveryPerson ? parseInt(selectedDeliveryPerson) : null,
+                        });
+                        if (cobroErr) throw cobroErr;
+                    } else {
+                        await createOrder.mutateAsync({
+                            table_id: tableId,
+                            total: finalTotal,
+                            payment_method: paymentMethod,
+                            waiter_id: selectedWaiter || null,
+                            discount: discount,
+                            status: 'entregado',
+                            paid: true,
+                            customer_id: customerIdForDb,
+                            customer_name: customerName || null,
+                            delivery_person_id: selectedDeliveryPerson ? parseInt(selectedDeliveryPerson) : null,
+                            items: cart,
+                        });
+                    }
+
                     const { error: freeErr } = await supabase.from("salon_tables").update({ status: "FREE", total: 0, items: [] }).eq("id", tableId);
                     if (freeErr) console.error("❌ [finishOrder] salon_tables FREE failed:", freeErr.message);
-
-                    await createOrder.mutateAsync({
-                        table_id: tableId,
-                        total: finalTotal,
-                        payment_method: paymentMethod,
-                        waiter_id: selectedWaiter || null,
-                        discount: discount,
-                        status: (isWebTable || tableId >= 100) ? 'completed' : 'paid',
-                        paid: true,
-                        customer_id: customerIdForDb,
-                        customer_name: customerName || null,
-                        delivery_person_id: selectedDeliveryPerson ? parseInt(selectedDeliveryPerson) : null,
-                        items: cart,
-                    });
-
-                    if (webOrderId || currentWebOrderId) {
-                        const idToComplete = webOrderId || currentWebOrderId;
-                        const { error: updErr } = await supabase.from('orders').update({ status: 'completed' }).eq('id', idToComplete);
-                        if (updErr) console.error("❌ [FinishOrder] Error actualizando pedido web:", updErr.message);
-                    }
 
                     const releasedTables = await releaseCurrentTable(customerIdForDb);
                     if (releasedTables.length === 0) {

@@ -27,6 +27,8 @@ type KitchenTicket = {
     status: 'PENDING' | 'PREPARING' | 'READY' | 'DELIVERED';
     notes?: string;
     created_at: string;
+    order_id?: string | null;
+    orders?: { delivery_type: string | null } | null;
 };
 
 export default function KitchenPage() {
@@ -130,13 +132,15 @@ export default function KitchenPage() {
                                 printKitchenTicket(newTicket);
                             }
 
-                            return [...oldTickets, newTicket];
+                            // Trae también si es delivery (no viene en el aviso en vivo)
+                            void queryClient.invalidateQueries({ queryKey: ['kitchen_tickets'] });
+                            return oldTickets.some(t => t.id === newTicket.id) ? oldTickets : [...oldTickets, newTicket];
                         } else if (payload.eventType === 'UPDATE') {
                             const updated = payload.new as KitchenTicket;
-                            if (updated.status === 'DELIVERED') {
+                            if (!['PENDING', 'PREPARING', 'READY'].includes(updated.status)) {
                                 return oldTickets.filter(t => t.id !== updated.id);
                             }
-                            return oldTickets.map(t => t.id === updated.id ? updated : t);
+                            return oldTickets.map(t => t.id === updated.id ? { ...t, ...updated } : t);
                         } else if (payload.eventType === 'DELETE') {
                             return oldTickets.filter(t => t.id !== payload.old.id);
                         }
@@ -151,7 +155,8 @@ export default function KitchenPage() {
         };
     }, [queryClient, supabase]);
 
-    async function updateStatus(id: string, currentStatus: string) {
+    async function updateStatus(ticket: KitchenTicket) {
+        const { id, status: currentStatus } = ticket;
         const statusMap: Record<string, string> = {
             'PENDING': 'PREPARING',
             'PREPARING': 'READY',
@@ -161,10 +166,24 @@ export default function KitchenPage() {
         const nextStatus = statusMap[currentStatus];
         if (!nextStatus) return;
 
-        await supabase
-            .from('kitchen_tickets')
-            .update({ status: nextStatus })
-            .eq('id', id);
+        // Pedido web: se cambia el pedido (le avisa al cliente) y la base actualiza la comanda.
+        if (ticket.order_id) {
+            const delivery = ticket.orders?.delivery_type === 'delivery';
+            const estado = nextStatus === 'PREPARING' ? 'en_preparacion' : nextStatus === 'READY' ? (delivery ? 'en_camino' : 'listo') : 'entregado';
+            const res = await fetch('/api/orders/estado', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: ticket.order_id, estado }),
+            }).catch(() => null);
+            if (!res?.ok) {
+                const out = await res?.json().catch(() => null);
+                toast.error(out?.error ?? 'No se pudo cambiar el estado.');
+            }
+        } else {
+            const { error } = await supabase.from('kitchen_tickets').update({ status: nextStatus }).eq('id', id);
+            if (error) toast.error('No se pudo cambiar el estado.');
+        }
+        void queryClient.invalidateQueries({ queryKey: ['kitchen_tickets'] });
     }
 
     if (isLoading) return (
@@ -270,8 +289,8 @@ export default function KitchenPage() {
                                         ticket.status === 'PREPARING' ? 'bg-amber-500 text-white' :
                                         'bg-[#c4b896] text-[#1a3028]'
                                     }`}>
-                                        {ticket.status === 'PENDING' ? 'Pendiente' :
-                                         ticket.status === 'PREPARING' ? 'Preparando' : '¡Listo!'}
+                                        {ticket.status === 'PENDING' ? (ticket.order_id ? 'Sin empezar' : 'Pendiente') :
+                                         ticket.status === 'PREPARING' ? 'En preparación' : ticket.orders?.delivery_type === 'delivery' ? 'En camino' : 'Listo'}
                                     </span>
                                 </div>
 
@@ -311,7 +330,7 @@ export default function KitchenPage() {
 
                                 {/* Botón Estado */}
                                 <button
-                                    onClick={() => updateStatus(ticket.id, ticket.status)}
+                                    onClick={() => void updateStatus(ticket)}
                                     className={`w-full py-4 rounded-2xl font-black uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2 px-4 text-center text-base ${
                                         ticket.status === 'READY' ? 'bg-green-600 text-white hover:bg-green-700' :
                                         ticket.status === 'PREPARING' ? 'bg-chocolate text-crema hover:opacity-90' :
@@ -319,13 +338,13 @@ export default function KitchenPage() {
                                     }`}
                                 >
                                     {ticket.status === 'PENDING' && (
-                                        <> <IconClock size={18} /> Empezar </>
+                                        <> <IconClock size={18} /> En preparación </>
                                     )}
                                     {ticket.status === 'PREPARING' && (
-                                        <> <IconCircleCheck size={18} /> ¡Listo para Servir! </>
+                                        <> <IconCircleCheck size={18} /> {ticket.orders?.delivery_type === 'delivery' ? 'En camino' : 'Listo'} </>
                                     )}
                                     {ticket.status === 'READY' && (
-                                        <> <IconChevronRight size={18} /> Marcar Entregado </>
+                                        <> <IconChevronRight size={18} /> Entregado </>
                                     )}
                                 </button>
                             </div>

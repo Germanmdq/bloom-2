@@ -2,20 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconLayoutDashboard, IconLayoutGrid, IconCoffee, IconListCheck, IconSettings, IconUsers, IconChartPie, IconToolsKitchen, IconPackage, IconMessageCircle, IconBriefcase, IconX, IconLogout, IconHome, IconQrcode, IconKey} from "@tabler/icons-react";
+import { IconLayoutDashboard, IconLayoutGrid, IconCoffee, IconListCheck, IconSettings, IconUsers, IconChartPie, IconToolsKitchen, IconPackage, IconMessageCircle, IconBriefcase, IconX, IconLogout, IconHome, IconQrcode, IconKey, IconShoppingBag} from "@tabler/icons-react";
 import { useUserRole } from "@/lib/hooks/use-pos-data";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
 const links = [
     { href: "/dashboard",          label: "Resumen",   icon: IconLayoutDashboard },
+    { href: "/dashboard/pedidos",  label: "Pedidos web", icon: IconShoppingBag },
     { href: "/dashboard/tables",   label: "Mesas",     icon: IconLayoutGrid },
     { href: "/dashboard/orders",   label: "Ventas",    icon: IconListCheck },
     { href: "/dashboard/products", label: "Menú",      icon: IconCoffee },
     { href: "/dashboard/compras-y-stock", label: "Compras & Stock", icon: IconPackage },
     { href: "/dashboard/clientes", label: "Clientes",  icon: IconUsers },
     { href: "/dashboard/staff",    label: "Personal",  icon: IconBriefcase },
-    { href: "/dashboard/reports",  label: "Reporte Diario", icon: IconChartPie },
+    { href: "/dashboard/reports",  label: "Informes", icon: IconChartPie },
     { href: "/dashboard/kitchen",  label: "Cocina",    icon: IconToolsKitchen },
     { href: "/dashboard/whatsapp", label: "WhatsApp",  icon: IconMessageCircle },
     { href: "/dashboard/qr",       label: "QR Mesas",  icon: IconQrcode },
@@ -23,7 +24,7 @@ const links = [
     { href: "/dashboard/password", label: "Mi contraseña", icon: IconKey },
 ];
 
-const HIDDEN_SECTIONS = ["Cocina", "WhatsApp"];
+const HIDDEN_SECTIONS = ["WhatsApp"];
 
 interface SidebarProps {
     open: boolean;
@@ -38,7 +39,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
     async function handleSignOut() {
         await supabase.auth.signOut();
-        router.push("/auth");
+        router.push("/acceso");
     }
 
     const filteredLinks = links.filter(link => {
@@ -48,7 +49,9 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         if (role === 'ADMIN' || role === 'MANAGER') return true;
 
         // Mozo y Cocinero solo ven "Mesas" (carga de mesas y cobrar)
-        if (link.label === "Mesas") return true;
+        if (["Mesas", "Pedidos web", "Mi contraseña"].includes(link.label)) return true;
+        if (role === 'KITCHEN' && link.label === "Cocina") return true;
+        if (role === 'WAITER' && link.label === "Clientes") return true;
 
         return false;
     });

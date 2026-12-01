@@ -97,8 +97,8 @@ export function useCreateOrder() {
             const total = orderData.total ??
                 orderData.items.reduce((sum: number, i: any) => sum + (i.price * i.quantity), 0);
 
-            const status = orderData.status || 'pending';
-            const paid = typeof orderData.paid === 'boolean' ? orderData.paid : status === 'paid' || status === 'completed';
+            const status = orderData.status || 'entregado';
+            const paid = typeof orderData.paid === 'boolean' ? orderData.paid : false;
 
             const { data, error } = await supabase
                 .from('orders')
@@ -134,8 +134,8 @@ export function useKitchenTickets() {
         queryFn: async () => {
             const { data, error } = await supabase
                 .from('kitchen_tickets')
-                .select('*')
-                .neq('status', 'DELIVERED')
+                .select('*, orders(delivery_type)')
+                .in('status', ['PENDING', 'PREPARING', 'READY'])
                 .order('created_at', { ascending: true });
             if (error) throw error;
             return data;

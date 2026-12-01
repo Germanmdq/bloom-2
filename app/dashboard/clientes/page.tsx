@@ -1,852 +1,374 @@
 "use client";
 
-import { normalizePhone, PHONE_ERROR } from "@/lib/phone";
-import { useState, useEffect } from "react";
-import { IconUsers, IconSearch, IconLoader2, IconStar, IconTrendingUp, IconCalendar, IconArrowsUpDown, IconX, IconPhone, IconMail, IconShoppingBag, IconCircleCheck, IconAlertCircle, IconHistory, IconReceipt, IconEdit, IconDeviceFloppy, IconUserPlus, IconChevronDown } from "@tabler/icons-react";
-import { createClient } from "@/lib/supabase/client";
-import { motion, AnimatePresence } from "framer-motion";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { IconArrowLeft, IconLoader2, IconSearch, IconUserPlus } from "@tabler/icons-react";
+import { toast } from "sonner";
 import { useEscape } from "@/lib/hooks/useEscape";
+import type { Abono, PedidoCuenta, SaldoCliente } from "@/lib/cuenta-corriente";
+import { formatARS } from "@/lib/format";
+import { formatPhone } from "@/lib/phone";
+
+type Ficha = {
+  id: string;
+  nombre: string;
+  telefono: string | null;
+  direccion: string | null;
+  sellos: number;
+  saldo: number;
+  diferencia: number;
+  pedidos: PedidoCuenta[];
+  abonos: Abono[];
+};
+
+const METODOS = [
+  { id: "CASH", label: "Efectivo" },
+  { id: "MERCADO_PAGO", label: "Mercado Pago" },
+  { id: "SANTANDER_RIO", label: "Santander" },
+];
+const NOMBRE_METODO: Record<string, string> = {
+  CASH: "Efectivo", MERCADO_PAGO: "Mercado Pago", SANTANDER_RIO: "Santander", BANK_TRANSFER: "Transferencia", CARD: "Tarjeta", GETNET: "Getnet",
+};
+const ESTILO = {
+  impago: { caja: "border-red-300 bg-red-50", texto: "text-red-800", label: "Impago" },
+  parcial: { caja: "border-amber-300 bg-amber-50", texto: "text-amber-900", label: "Pago parcial" },
+  pagado: { caja: "border-emerald-300 bg-emerald-50", texto: "text-emerald-800", label: "Pagado" },
+} as const;
+
+const fecha = (iso: string) =>
+  new Date(iso).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
+const sinTildes = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, { cache: "no-store", ...init }).catch(() => null);
+  if (!res) throw new Error("Sin conexión. Probá de nuevo.");
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error ?? "No se pudo completar. Probá de nuevo.");
+  return json as T;
+}
 
 export default function ClientesPage() {
-    const supabase = createClient();
-    const [clients, setClients] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [clientsError, setClientsError] = useState<string | null>(null);
-    const [openClientGroups, setOpenClientGroups] = useState({ deuda: true, sinDeuda: false });
-    const [search, setSearch] = useState("");
-    const [sortBy, setSortBy] = useState<"spent" | "points" | "orders" | "name">("spent");
-    const [selectedClient, setSelectedClient] = useState<any | null>(null);
-    const [isPaying, setIsPaying] = useState(false);
-    const [paymentAmount, setPaymentAmount] = useState("");
-    const [paymentMethod, setPaymentMethod] = useState<"CASH" | "MERCADO_PAGO" | "SANTANDER_RIO">("CASH");
-    const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
-    const [isOrdersHistoryOpen, setIsOrdersHistoryOpen] = useState(false);
+  const [clientes, setClientes] = useState<SaldoCliente[] | null>(null);
+  const [error, setError] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  const [limite, setLimite] = useState(60);
+  const [abierto, setAbierto] = useState<string | null>(null);
+  const [alta, setAlta] = useState(false);
 
-    const [showNewModal, setShowNewModal] = useState(false);
-    const [newName, setNewName] = useState("");
-    const [newPhone, setNewPhone] = useState("");
-    const [newCuit, setNewCuit] = useState("");
-    const [newAddress, setNewAddress] = useState("");
-    const [isCreating, setIsCreating] = useState(false);
-    const [createMsg, setCreateMsg] = useState<string | null>(null);
-
-    async function handleCreateClient() {
-        if (!newName.trim() || !newPhone.trim()) { setCreateMsg("Nombre y teléfono son obligatorios."); return; }
-        if (!normalizePhone(newPhone)) { setCreateMsg(PHONE_ERROR); return; }
-        setIsCreating(true);
-        setCreateMsg(null);
-        const res = await fetch('/api/auth/register-phone', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ full_name: newName.trim(), phone: newPhone.trim(), cuit: newCuit.trim() || null, birthdate: null }),
-        });
-        const json = await res.json();
-        if (!res.ok) {
-            setCreateMsg(json.error === 'already_exists' ? 'Ya existe un cliente con ese teléfono.' : (json.error ?? 'Error al crear cliente.'));
-            setIsCreating(false);
-            return;
-        }
-        if (newAddress.trim()) {
-            await supabase.from('profiles').update({ default_address: newAddress.trim() }).eq('id', json.id);
-        }
-        setCreateMsg('✓ Cliente creado. Entra solo con su teléfono.');
-        setIsCreating(false);
-        setNewName(""); setNewPhone(""); setNewCuit(""); setNewAddress("");
-        fetchClients();
+  const cargar = useCallback(async () => {
+    try {
+      setClientes((await pedir<{ clientes: SaldoCliente[] }>("/api/clientes")).clientes);
+      setError("");
+    } catch (e) {
+      setError((e as Error).message);
     }
+  }, []);
 
-    const [isEditing, setIsEditing] = useState(false);
-    const [editName, setEditName] = useState("");
-    const [editPhone, setEditPhone] = useState("");
-    const [editCuit, setEditCuit] = useState("");
-    const [editBirthdate, setEditBirthdate] = useState("");
-    const [isSaving, setIsSaving] = useState(false);
-    const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  useEffect(() => {
+    void cargar();
+    setAbierto(new URLSearchParams(window.location.search).get("id"));
+  }, [cargar]);
 
-    useEffect(() => { fetchClients(); }, []);
+  const visibles = useMemo(() => {
+    const texto = sinTildes(busqueda.trim());
+    const digitos = busqueda.replace(/\D/g, "");
+    return (clientes ?? [])
+      .filter((c) => !texto || sinTildes(c.nombre).includes(texto) ||
+        (digitos.length >= 3 && (c.telefono ?? "").replace(/\D/g, "").includes(digitos)))
+      .sort((a, b) => Math.max(0, b.saldo) - Math.max(0, a.saldo) || a.nombre.localeCompare(b.nombre, "es"));
+  }, [clientes, busqueda]);
 
-    useEscape(() => {
-        setSelectedClient(null);
-        setShowNewModal(false);
-        setIsPaying(false);
-        setIsEditing(false);
-    });
+  const deudores = (clientes ?? []).filter((c) => c.saldo > 0);
 
-    
-    useEffect(() => {
-        if (selectedClient) {
-            setPaymentAmount(selectedClient.balance > 0 ? selectedClient.balance.toString() : "");
-            setIsEditing(false);
-            setSaveMsg(null);
-            setEditName(selectedClient.full_name || "");
-            setEditPhone(selectedClient.phone || "");
-            setEditCuit(selectedClient.cuit || "");
-            setEditBirthdate(selectedClient.birthdate || "");
-            setExpandedOrderId(null);
-            setIsOrdersHistoryOpen(false);
-        }
-    }, [selectedClient]);
+  if (abierto) return <FichaCliente id={abierto} volver={() => { setAbierto(null); void cargar(); }} />;
 
-    useEffect(() => {
-        if (!selectedClient?.id) return;
-        let cancelled = false;
+  return (
+    <div className="space-y-4">
+      <section className="rounded-3xl bg-[#1a3028] p-5 text-white">
+        <p className="text-lg font-bold">Total adeudado</p>
+        <p className="text-4xl font-black">{clientes ? formatARS(deudores.reduce((s, c) => s + c.saldo, 0)) : "…"}</p>
+        <p className="text-base font-semibold">{deudores.length} clientes deben</p>
+      </section>
 
-        async function fetchSelectedClientDetail() {
-            try {
-                const res = await fetch(`/api/clientes?clientId=${encodeURIComponent(selectedClient.id)}&t=${Date.now()}`, {
-                    cache: "no-store",
-                });
-                const data = await res.json();
-                if (!cancelled && res.ok && data?.id === selectedClient.id) {
-                    setSelectedClient(data);
-                    setClients(prev => prev.map(c => c.id === data.id ? data : c));
-                }
-            } catch (err) {
-                console.error("Error cargando historial completo del cliente:", err);
-            }
-        }
+      <div className="flex gap-2">
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">Buscar por nombre o teléfono</span>
+          <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" size={24} />
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(e) => { setBusqueda(e.target.value); setLimite(60); }}
+            placeholder="Nombre o teléfono"
+            className="min-h-[56px] w-full rounded-2xl border-2 border-neutral-300 bg-white pl-12 pr-3 text-lg font-semibold outline-none focus:border-[#1a3028]"
+          />
+        </label>
+        <button onClick={() => setAlta(true)} aria-label="Nuevo cliente" className="grid min-h-[56px] w-14 shrink-0 place-items-center rounded-2xl bg-[#2d4a3e] text-white">
+          <IconUserPlus size={26} />
+        </button>
+      </div>
 
-        fetchSelectedClientDetail();
-        return () => { cancelled = true; };
-    }, [selectedClient?.id]);
+      {error && (
+        <p className="rounded-2xl bg-red-100 p-4 text-base font-bold text-red-800">
+          {error} <button onClick={() => void cargar()} className="min-h-[44px] underline">Reintentar</button>
+        </p>
+      )}
+      {!clientes && !error && <IconLoader2 className="mx-auto my-12 animate-spin text-neutral-500" size={36} />}
+      {clientes && visibles.length === 0 && <p className="py-8 text-center text-lg font-bold text-neutral-600">No encontramos clientes.</p>}
 
-    async function handleSaveEdit() {
-        if (!selectedClient) return;
-        const phoneNorm = editPhone.trim() ? normalizePhone(editPhone) : null;
-        if (editPhone.trim() && !phoneNorm) {
-            setSaveMsg(PHONE_ERROR);
-            return;
-        }
-        setIsSaving(true);
-        setSaveMsg(null);
-        const { error } = await supabase.from('profiles').update({
-            full_name: editName.trim() || null,
-            phone: phoneNorm,
-            cuit: editCuit.trim() || null,
-            birthdate: editBirthdate || null,
-        }).eq('id', selectedClient.id);
-        setIsSaving(false);
-        if (error) {
-            setSaveMsg('Error al guardar: ' + error.message);
-        } else {
-            setSaveMsg('✓ Guardado');
-            setIsEditing(false);
-            setSelectedClient({ ...selectedClient, full_name: editName.trim(), phone: phoneNorm ?? '', cuit: editCuit.trim() || null, birthdate: editBirthdate });
-            setClients(prev => prev.map(c => c.id === selectedClient.id ? { ...c, full_name: editName.trim(), phone: phoneNorm ?? '', cuit: editCuit.trim() || null, birthdate: editBirthdate } : c));
-        }
-    }
+      <ul className="space-y-2">
+        {visibles.slice(0, limite).map((c) => (
+          <li key={c.id}>
+            <button onClick={() => setAbierto(c.id)} className="flex min-h-[72px] w-full items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 text-left">
+              <span className="min-w-0">
+                <span className="block break-words text-lg font-black text-neutral-950">{c.nombre}</span>
+                {c.telefono && <span className="block text-base font-semibold text-neutral-600">{formatPhone(c.telefono)}</span>}
+              </span>
+              <span className={`shrink-0 text-right text-lg font-black ${c.saldo > 0 ? "text-red-700" : "text-emerald-700"}`}>
+                {c.saldo > 0 ? formatARS(c.saldo) : c.saldo < 0 ? `${formatARS(-c.saldo)} a favor` : "Al día"}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {visibles.length > limite && (
+        <button onClick={() => setLimite((n) => n + 100)} className="min-h-[56px] w-full rounded-2xl border-2 border-neutral-300 bg-white text-lg font-black text-neutral-800">
+          Ver más ({visibles.length - limite})
+        </button>
+      )}
 
-    async function fetchClients() {
-        setLoading(true);
-        setClientsError(null);
-        try {
-            const res = await fetch("/api/clientes", { cache: "no-store" });
-            const data = await res.json();
-            if (!res.ok) {
-                throw new Error(data?.message || data?.error || "No se pudieron cargar los clientes.");
-            }
-            if (!Array.isArray(data)) {
-                throw new Error("La respuesta de clientes no tiene el formato esperado.");
-            }
-            setClients(data);
-            return data;
-        } catch (e) {
-            console.error(e);
-            setClientsError(e instanceof Error ? e.message : "Error de conexión al cargar clientes.");
-            return [];
-        } finally {
-            setLoading(false);
-        }
-    }
+      {alta && <AltaCliente cerrar={() => setAlta(false)} creado={(id) => { setAlta(false); setAbierto(id); }} />}
+    </div>
+  );
+}
 
-    async function handleSettleDebt(clientId: string) {
-        const amountToPay = parseFloat(paymentAmount);
-        if (isNaN(amountToPay) || amountToPay <= 0) {
-            alert("Ingresa un monto válido mayor a 0");
-            return;
-        }
-
-        if (!confirm(`¿Confirmas el pago de $${amountToPay.toLocaleString('es-AR')}?`)) return;
-        
-        setIsPaying(true);
-        try {
-            const res = await fetch("/api/clientes/pay", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ clientId, amount: amountToPay, method: paymentMethod })
-            });
-            if (res.ok) {
-                alert("Pago registrado correctamente ✅");
-                await fetchClients();
-                setSelectedClient(null);
-            } else {
-                const errData = await res.json();
-                alert("Error: " + errData.error);
-            }
-        } catch (err) {
-            alert("Error al procesar el pago");
-        } finally {
-            setIsPaying(false);
-        }
-    }
-
-    async function handlePayOrder(order: any) {
-        if (!selectedClient) return;
-        const amount = Number(order.total || 0);
-        if (!amount || amount <= 0) return;
-        if (!confirm(`¿Confirmas el pago de esta comanda por $${amount.toLocaleString('es-AR')}?`)) return;
-
-        setIsPaying(true);
-        try {
-            const res = await fetch("/api/clientes/pay", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    clientId: selectedClient.id,
-                    orderId: order.id,
-                    amount,
-                    method: paymentMethod,
-                })
-            });
-
-            if (!res.ok) {
-                const errData = await res.json();
-                alert("Error: " + (errData.error || "No se pudo registrar el pago"));
-                return;
-            }
-
-            const updatedClients = await fetchClients();
-            const updatedSelected = updatedClients.find((c: any) => c.id === selectedClient.id);
-            if (updatedSelected) setSelectedClient(updatedSelected);
-        } catch {
-            alert("Error al procesar el pago");
-        } finally {
-            setIsPaying(false);
-        }
-    }
-
-    const sortClients = (list: any[]) => {
-        return [...list].sort((a, b) => {
-            const debtA = Number(a.balance || 0) > 0;
-            const debtB = Number(b.balance || 0) > 0;
-            if (debtA !== debtB) return debtA ? -1 : 1;
-            if (sortBy === "spent") return b.total_spent - a.total_spent;
-            if (sortBy === "points") return b.points - a.points;
-            if (sortBy === "orders") return b.order_count - a.order_count;
-            return a.full_name.localeCompare(b.full_name);
-        });
-    };
-
-    const filtered = sortClients(clients.filter(c =>
-        (c.full_name + (c.email || "") + (c.phone || "")).toLowerCase().includes(search.toLowerCase())
-    ));
-
-    const clientGroups = [
-        {
-            key: "deuda" as const,
-            title: "Con deuda",
-            clients: filtered.filter(c => Number(c.balance || 0) > 0),
-            total: filtered.filter(c => Number(c.balance || 0) > 0).reduce((sum, c) => sum + Number(c.balance || 0), 0),
-        },
-        {
-            key: "sinDeuda" as const,
-            title: "Sin deuda",
-            clients: filtered.filter(c => Number(c.balance || 0) <= 0),
-            total: 0,
-        },
-    ].map(group => ({
-        ...group,
-        orders: group.clients.reduce((sum, client) => sum + (Number(client.order_count) || 0), 0),
-        quantities: group.clients.reduce((sum, client) => sum + (Number(client.total_quantity) || 0), 0),
-    }));
-
-    const getInactivityInfo = (lastOrder: string | null) => {
-        if (!lastOrder) return { label: "Sin pedidos", color: "text-gray-400 bg-gray-100" };
-        const days = Math.floor((Date.now() - new Date(lastOrder).getTime()) / (1000 * 60 * 60 * 24));
-        if (days > 30) return { label: `Inactivo (${days}d)`, color: "text-red-600 bg-red-50" };
-        if (days > 7) return { label: `Regular (${days}d)`, color: "text-amber-600 bg-amber-50" };
-        return { label: "Activo", color: "text-green-600 bg-green-50" };
-    };
-
-    const normalizeOrderItems = (items: any) => {
-        if (Array.isArray(items)) return items;
-        if (typeof items === "string") {
-            try {
-                const parsed = JSON.parse(items);
-                return Array.isArray(parsed) ? parsed : [];
-            } catch {
-                return [];
-            }
-        }
-        return [];
-    };
-
-    const getOrderPreview = (order: any) => {
-        const items = normalizeOrderItems(order.items);
-        if (items.length === 0) return "Sin detalle cargado";
-        return items
-            .slice(0, 2)
-            .map((item: any) => {
-                const qty = Number(item.quantity || 1);
-                return `${qty}x ${item.name || "Producto"}`;
-            })
-            .join(" · ") + (items.length > 2 ? ` +${items.length - 2}` : "");
-    };
-
-    return (
-        <div className="min-h-full pb-20">
-            {/* Header */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
-                <div>
-                    <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-gray-900 mb-1 leading-none uppercase">CLIENTES</h2>
-                    <p className="text-gray-400 font-bold text-[10px] tracking-[0.2em] uppercase flex items-center gap-2">
-                        <IconUsers size={12} className="text-accent" />
-                        {clients.length} Registrados • Gestión de CRM
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap sm:flex-nowrap gap-3 w-full md:w-auto">
-                    <div className="relative w-full sm:w-auto sm:flex-1">
-                        <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                        <input
-                            type="text" placeholder="Filtro rápido..."
-                            value={search} onChange={(e) => setSearch(e.target.value)}
-                            className="bg-white pl-12 pr-6 py-3 sm:py-4 rounded-[1.5rem] border border-gray-100 shadow-sm w-full outline-none focus:ring-4 focus:ring-black/5 transition-all text-sm font-bold"
-                        />
-                    </div>
-                    
-                    <div className="flex flex-1 sm:flex-none items-center gap-2 bg-white px-5 py-3 rounded-[1.5rem] border border-gray-100 shadow-sm">
-                        <IconArrowsUpDown size={16} className="text-gray-400" />
-                        <select 
-                            value={sortBy} 
-                            onChange={(e: any) => setSortBy(e.target.value)}
-                            className="outline-none text-xs font-black uppercase tracking-widest bg-transparent cursor-pointer"
-                        >
-                            <option value="spent">Gasto</option>
-                            <option value="points">Puntos</option>
-                            <option value="orders">Pedidos</option>
-                            <option value="name">Nombre</option>
-                        </select>
-                    </div>
-
-                    <button
-                        onClick={() => { setShowNewModal(true); setCreateMsg(null); }}
-                        className="flex items-center gap-2 bg-black text-white px-5 py-3 rounded-[1.5rem] text-xs font-black uppercase tracking-widest shadow-sm hover:opacity-80 transition-all whitespace-nowrap"
-                    >
-                        <IconUserPlus size={14} /> Nuevo Cliente
-                    </button>
-                </div>
-            </div>
-
-            {loading ? (
-                <div className="flex flex-col items-center justify-center py-40 gap-4">
-                    <IconLoader2 className="animate-spin text-gray-200" size={64} />
-                    <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px]">Accediendo a la base de datos...</p>
-                </div>
-            ) : clientsError ? (
-                <div className="flex flex-col items-center justify-center py-40 text-center gap-4">
-                    <div className="w-20 h-20 bg-red-50 rounded-[2rem] flex items-center justify-center text-red-300 mb-2">
-                        <IconAlertCircle size={40} />
-                    </div>
-                    <p className="text-red-500 font-black uppercase tracking-[0.2em] text-[10px]">No se pudieron cargar los clientes</p>
-                    <p className="text-gray-400 font-bold text-sm max-w-md">{clientsError}</p>
-                    <button
-                        onClick={fetchClients}
-                        className="bg-black text-white px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-widest shadow-sm hover:opacity-80 transition-all"
-                    >
-                        Reintentar
-                    </button>
-                </div>
-            ) : filtered.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-40 text-center gap-3">
-                    <div className="w-20 h-20 bg-gray-50 rounded-[2rem] flex items-center justify-center text-gray-200 mb-2">
-                        <IconUsers size={40} />
-                    </div>
-                    <p className="text-gray-400 font-bold uppercase tracking-[0.2em] text-[10px]">No se encontraron coincidencias</p>
-                </div>
-            ) : (
-                <div className="space-y-5">
-                    {clientGroups.map(group => {
-                        const isOpen = openClientGroups[group.key];
-                        return (
-                            <div key={group.key} className={`rounded-[2rem] border overflow-hidden ${group.key === "deuda" ? "border-red-100 bg-red-50/30" : "border-gray-100 bg-white/60"}`}>
-                                <button
-                                    type="button"
-                                    onClick={() => setOpenClientGroups(prev => ({ ...prev, [group.key]: !prev[group.key] }))}
-                                    className="w-full px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-4 text-left hover:bg-white/70 transition-colors"
-                                >
-                                    <div className="flex items-center gap-3">
-                                        <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${group.key === "deuda" ? "bg-red-100 text-red-600" : "bg-gray-100 text-gray-400"}`}>
-                                            {group.key === "deuda" ? <IconAlertCircle size={21} /> : <IconUsers size={21} />}
-                                        </div>
-                                        <div>
-                                            <h3 className="font-black text-gray-950 uppercase tracking-tight">{group.title}</h3>
-                                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                                                {group.clients.length} cliente{group.clients.length === 1 ? "" : "s"}
-                                                {` · ${group.orders} pedido${group.orders === 1 ? "" : "s"} · ${group.quantities} unidades`}
-                                                {group.total > 0 ? ` · $${group.total.toLocaleString('es-AR')}` : ""}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <IconChevronDown className={`text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} size={22} />
-                                </button>
-
-                                <AnimatePresence initial={false}>
-                                    {isOpen && (
-                                        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                                            <div className="divide-y divide-gray-100 bg-white">
-                                                {group.clients.map((client, idx) => {
-                                                    const inactivity = getInactivityInfo(client.last_order_at);
-                                                    const isDebt = client.balance > 0;
-
-                                                    return (
-                                                        <motion.button
-                                                            type="button"
-                                                            initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.02 }}
-                                                            key={client.id || `client-${idx}`}
-                                                            onClick={() => setSelectedClient(client)}
-                                                            className={`group flex w-full items-center gap-3 px-4 sm:px-5 py-4 text-left transition-colors hover:bg-gray-50 sm:gap-5 ${isDebt ? "bg-red-50/20" : ""}`}
-                                                        >
-                                                            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-gray-100 text-xl font-black text-gray-400 group-hover:bg-black group-hover:text-[#FFD60A]">
-                                                                {client.full_name?.[0]?.toUpperCase() || "?"}
-                                                            </div>
-                                                            <div className="min-w-0 flex-1">
-                                                                <div className="flex flex-wrap items-center gap-2">
-                                                                    <h3 className="truncate font-black text-gray-900">{client.full_name || "S/N"}</h3>
-                                                                    {isDebt && <span className="rounded-full bg-red-600 px-2 py-0.5 text-[8px] font-black uppercase tracking-widest text-white">Deuda</span>}
-                                                                </div>
-                                                                <p className="mt-1 flex items-center gap-2 truncate text-[11px] font-bold text-gray-400">
-                                                                    <IconPhone size={12} className="opacity-40" /> {client.phone || "Sin teléfono"}
-                                                                </p>
-                                                            </div>
-                                                            <div className="hidden shrink-0 text-right sm:block">
-                                                                <p className="text-[9px] font-black uppercase tracking-widest text-gray-400">Pedidos · unidades</p>
-                                                                <p className="mt-1 text-sm font-black text-gray-800">{client.order_count || 0} · {client.total_quantity || 0}</p>
-                                                            </div>
-                                                            <div className="shrink-0 text-right">
-                                                                <p className={`text-[9px] font-black uppercase tracking-widest ${isDebt ? "text-red-400" : "text-gray-400"}`}>Saldo CC</p>
-                                                                <p className={`mt-1 text-sm font-black ${isDebt ? "text-red-600" : "text-gray-900"}`}>{isDebt ? `-$${client.balance.toLocaleString('es-AR')}` : "$0"}</p>
-                                                                <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[8px] font-black uppercase tracking-widest ${inactivity.color}`}>{inactivity.label}</span>
-                                                            </div>
-                                                        </motion.button>
-                                                    );
-                                                })}
-                                            </div>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
-
-            {/* Modal de Detalle MEJORADO */}
-            <AnimatePresence>
-                {selectedClient && (
-                    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6">
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedClient(null)} className="absolute inset-0 bg-black/70 backdrop-blur-md" />
-                        <motion.div 
-                            initial={{ opacity: 0, scale: 0.9, y: 100 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 100 }}
-                            className="relative bg-white w-full max-w-2xl max-h-[92dvh] sm:max-h-[90vh] rounded-t-[2rem] sm:rounded-[3rem] overflow-y-auto sm:overflow-hidden shadow-2xl flex flex-col"
-                        >
-                            {/* Header Gradient */}
-                            <div className="bg-gray-950 p-5 sm:p-10 relative shrink-0 overflow-hidden">
-                                <div className="absolute top-0 right-0 w-64 h-64 bg-accent/20 blur-[100px] rounded-full -mr-32 -mt-32" />
-                                <div className="relative flex items-start gap-4 sm:gap-8">
-                                    <div className="w-14 h-14 sm:w-24 sm:h-24 bg-white/5 border border-white/10 rounded-2xl sm:rounded-[2.5rem] flex items-center justify-center text-3xl sm:text-5xl font-black text-[#FFD60A] shadow-2xl shrink-0">
-                                        {selectedClient.full_name?.[0]?.toUpperCase()}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD60A] mb-1">Perfil de Cliente</p>
-                                        <h2 className="text-2xl sm:text-3xl font-black text-white leading-tight break-words">{selectedClient.full_name}</h2>
-                                        <p className="text-white/40 text-sm font-bold flex items-center gap-2 mt-2 truncate">
-                                            <IconPhone size={14} /> {selectedClient.phone || 'Sin teléfono'}
-                                        </p>
-                                        <div className="flex flex-wrap gap-2 mt-4">
-                                            <button
-                                                onClick={() => { setIsEditing(v => !v); setSaveMsg(null); }}
-                                                className="flex items-center gap-1.5 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-white text-xs font-black uppercase tracking-widest transition-all"
-                                            >
-                                                <IconEdit size={14} /> Editar datos
-                                            </button>
-                                            <button onClick={() => setSelectedClient(null)} className="flex items-center gap-1.5 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-white text-xs font-black uppercase tracking-widest transition-all">
-                                                <IconX size={14} /> Cerrar
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Formulario de edición */}
-                                {isEditing && (
-                                    <div className="relative mt-5 sm:mt-8 space-y-3">
-                                        <input
-                                            value={editName}
-                                            onChange={e => setEditName(e.target.value)}
-                                            placeholder="Nombre completo"
-                                            className="w-full bg-white/10 text-white placeholder:text-white/30 font-bold rounded-2xl px-5 py-3 outline-none focus:ring-2 focus:ring-[#FFD60A]/40 text-sm"
-                                        />
-                                        <input
-                                            value={editPhone}
-                                            onChange={e => setEditPhone(e.target.value)}
-                                            placeholder="Teléfono"
-                                            className="w-full bg-white/10 text-white placeholder:text-white/30 font-bold rounded-2xl px-5 py-3 outline-none focus:ring-2 focus:ring-[#FFD60A]/40 text-sm"
-                                        />
-                                        <input
-                                            value={editCuit}
-                                            onChange={e => setEditCuit(e.target.value)}
-                                            placeholder="CUIT (opcional)"
-                                            className="w-full bg-white/10 text-white placeholder:text-white/30 font-bold rounded-2xl px-5 py-3 outline-none focus:ring-2 focus:ring-[#FFD60A]/40 text-sm"
-                                        />
-                                        <input
-                                            type="date"
-                                            value={editBirthdate}
-                                            onChange={e => setEditBirthdate(e.target.value)}
-                                            className="w-full bg-white/10 text-white placeholder:text-white/30 font-bold rounded-2xl px-5 py-3 outline-none focus:ring-2 focus:ring-[#FFD60A]/40 text-sm"
-                                        />
-                                        <button
-                                            onClick={handleSaveEdit}
-                                            disabled={isSaving}
-                                            className="w-full flex items-center justify-center gap-2 bg-[#FFD60A] text-black font-black text-xs uppercase tracking-widest rounded-2xl py-3 hover:opacity-90 transition-all disabled:opacity-50"
-                                        >
-                                            {isSaving ? <IconLoader2 size={16} className="animate-spin" /> : <IconDeviceFloppy size={16} />}
-                                            Guardar cambios
-                                        </button>
-                                        {saveMsg && <p className={`text-xs font-bold text-center ${saveMsg.startsWith('✓') ? 'text-[#FFD60A]' : 'text-red-400'}`}>{saveMsg}</p>}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Main Scrollable Content */}
-                            <div className="sm:flex-1 sm:overflow-y-auto p-4 sm:p-10 space-y-6 sm:space-y-12 no-scrollbar">
-                                {/* Stats Cards */}
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-                                    <div className="bg-gray-50/50 p-5 rounded-[2.5rem] text-center border border-gray-100 group hover:bg-white hover:shadow-xl transition-all">
-                                        <IconTrendingUp className="mx-auto mb-3 text-black opacity-20" size={20} />
-                                        <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Gasto Total</p>
-                                        <p className="text-xl font-black text-gray-900">${selectedClient.total_spent.toLocaleString('es-AR')}</p>
-                                    </div>
-                                    <div className="bg-gray-50/50 p-5 rounded-[2.5rem] text-center border border-gray-100 group hover:bg-white hover:shadow-xl transition-all">
-                                        <IconShoppingBag className="mx-auto mb-3 text-black opacity-20" size={20} />
-                                        <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Frecuencia</p>
-                                        <p className="text-xl font-black text-gray-900">{selectedClient.order_count}</p>
-                                    </div>
-                                    <div className="bg-gray-50/50 p-5 rounded-[2.5rem] text-center border border-gray-100 group hover:bg-white hover:shadow-xl transition-all">
-                                        <IconStar className="mx-auto mb-3 text-[#FFD60A]" size={20} fill="currentColor" />
-                                        <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Puntos</p>
-                                        <p className="text-xl font-black text-gray-900">{selectedClient.points}</p>
-                                    </div>
-                                    <div className={`${selectedClient.balance > 0 ? 'bg-red-600 text-white shadow-xl shadow-red-600/20' : selectedClient.balance < 0 ? 'bg-emerald-600 text-white' : 'bg-black text-white'} p-5 rounded-[2.5rem] text-center transition-all relative overflow-hidden`}>
-                                         {selectedClient.balance !== 0 && <div className="absolute top-0 right-0 w-8 h-8 -mr-4 -mt-4 bg-white/20 rotate-45" />}
-                                        <IconArrowsUpDown className="mx-auto mb-3 opacity-40" size={20} />
-                                        <p className="text-[9px] font-black uppercase tracking-widest opacity-60 mb-1">Saldo CC</p>
-                                        <p className="text-xl font-black">
-                                            {selectedClient.balance > 0 ? `-$${selectedClient.balance.toLocaleString('es-AR')}` : selectedClient.balance < 0 ? `+$${Math.abs(selectedClient.balance).toLocaleString('es-AR')}` : `$0`}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                {/* Debt Settlement Section */}
-                                <div className={`p-4 sm:p-8 rounded-3xl sm:rounded-[3rem] ${selectedClient.balance > 0 ? 'bg-red-50 border-red-100' : 'bg-emerald-50 border-emerald-100'} border-2 flex flex-col gap-6 shadow-sm`}>
-                                    <div className="flex items-center gap-4">
-                                        <div className={`w-14 h-14 ${selectedClient.balance > 0 ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-600'} rounded-full flex items-center justify-center`}>
-                                            <IconReceipt size={28} />
-                                        </div>
-                                        <div>
-                                            <h4 className={`font-black ${selectedClient.balance > 0 ? 'text-red-900' : 'text-emerald-900'} text-lg`}>Registrar Pago</h4>
-                                            <p className={`${selectedClient.balance > 0 ? 'text-red-700/60' : 'text-emerald-700/60'} font-bold text-xs uppercase tracking-widest`}>Ingresa el monto que entrega el cliente</p>
-                                        </div>
-                                    </div>
-                                    
-                                    {/* Método de pago */}
-                                    <div className="grid grid-cols-3 gap-2">
-                                        {([
-                                            { key: "CASH", label: "Efectivo" },
-                                            { key: "MERCADO_PAGO", label: "Mercado Pago" },
-                                            { key: "SANTANDER_RIO", label: "Santander" },
-                                        ] as const).map(({ key, label }) => (
-                                            <button
-                                                key={key}
-                                                type="button"
-                                                onClick={() => setPaymentMethod(key)}
-                                                className={`py-2.5 rounded-2xl text-xs font-black uppercase tracking-widest transition-all border-2 ${
-                                                    paymentMethod === key
-                                                        ? "bg-gray-900 text-white border-gray-900"
-                                                        : "bg-white text-gray-500 border-gray-200 hover:border-gray-400"
-                                                }`}
-                                            >
-                                                {label}
-                                            </button>
-                                        ))}
-                                    </div>
-
-                                    <div className="flex flex-col sm:flex-row gap-3">
-                                        <div className="relative flex-1">
-                                            <span className="absolute left-6 top-1/2 -translate-y-1/2 font-black text-gray-400">$</span>
-                                            <input
-                                                type="number" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)}
-                                                className="w-full h-14 sm:h-16 pl-10 pr-6 rounded-2xl bg-white border-transparent focus:ring-4 ring-black/5 outline-none font-black text-xl text-gray-900 shadow-inner"
-                                                placeholder="0.00"
-                                            />
-                                        </div>
-                                        <button
-                                            disabled={isPaying} onClick={() => handleSettleDebt(selectedClient.id)}
-                                            className={`h-14 sm:h-16 px-10 ${selectedClient.balance > 0 ? 'bg-red-600 shadow-red-600/20' : 'bg-emerald-600 shadow-emerald-600/20'} text-white rounded-2xl font-black text-xs uppercase tracking-widest flex items-center justify-center gap-3 hover:bg-black hover:scale-105 active:scale-95 transition-all shadow-xl`}
-                                        >
-                                            {isPaying ? <IconLoader2 className="animate-spin" size={18} /> : <><IconCircleCheck size={18} /> Confirmar Pago</>}
-                                        </button>
-                                    </div>
-                                    
-                                    {selectedClient.balance > 0 && (
-                                        <button 
-                                            onClick={() => setPaymentAmount(selectedClient.balance.toString())}
-                                            className="text-[10px] font-black text-red-400 uppercase tracking-widest hover:text-red-600 transition-colors mx-auto"
-                                        >
-                                            Autocompletar deuda total (${selectedClient.balance.toLocaleString('es-AR')})
-                                        </button>
-                                    )}
-                                </div>
-
-                                {/* CONSUMPTION HISTORY - NEW SECTION */}
-                                <div className="space-y-6">
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsOrdersHistoryOpen(prev => !prev)}
-                                        className="w-full flex items-center justify-between rounded-3xl border border-gray-100 bg-white px-5 py-4 text-left shadow-sm hover:border-gray-200 transition-all"
-                                    >
-                                        <h4 className="font-black text-[10px] uppercase tracking-[0.3em] text-gray-400 flex items-center gap-2">
-                                            <IconHistory size={16} /> ÚLTIMOS CONSUMOS
-                                        </h4>
-                                        <div className="flex items-center gap-3">
-                                            <span className="text-[10px] font-bold text-gray-400 italic">
-                                                {selectedClient.last_orders?.length || 0} órdenes
-                                            </span>
-                                            <IconChevronDown
-                                                size={16}
-                                                className={`text-gray-400 transition-transform ${isOrdersHistoryOpen ? "rotate-180" : ""}`}
-                                            />
-                                        </div>
-                                    </button>
-                                    <AnimatePresence initial={false}>
-                                        {isOrdersHistoryOpen && (
-                                            <motion.div
-                                                initial={{ height: 0, opacity: 0 }}
-                                                animate={{ height: "auto", opacity: 1 }}
-                                                exit={{ height: 0, opacity: 0 }}
-                                                className="overflow-hidden"
-                                            >
-                                                <div className="space-y-3">
-                                                    {selectedClient.last_orders && selectedClient.last_orders.length > 0 ? (
-                                            selectedClient.last_orders.map((order: any, oIdx: number) => {
-                                                const orderItems = normalizeOrderItems(order.items);
-                                                const orderKey = order.id || `order-${oIdx}`;
-                                                const isExpanded = expandedOrderId === orderKey;
-                                                const isDebtOrder = (order.cuenta_corriente === true || order.payment_method === "CUENTA_CORRIENTE") && order.paid !== true;
-                                                const statusLabel = isDebtOrder ? "Adeudada" : "Pagada";
-                                                const statusClasses = isDebtOrder
-                                                    ? "border-red-200 bg-red-50/80 hover:shadow-red-100"
-                                                    : "border-emerald-100 bg-emerald-50/70 hover:shadow-emerald-100";
-                                                const iconClasses = isDebtOrder
-                                                    ? "bg-red-100 text-red-500 group-hover:bg-red-600 group-hover:text-white"
-                                                    : "bg-emerald-100 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white";
-
-                                                return (
-                                                    <div key={orderKey} className={`rounded-[2rem] border overflow-hidden hover:shadow-lg transition-all group ${statusClasses}`}>
-                                                        <div
-                                                            role="button"
-                                                            tabIndex={0}
-                                                            onClick={() => setExpandedOrderId(isExpanded ? null : orderKey)}
-                                                            onKeyDown={(e) => {
-                                                                if (e.key === "Enter" || e.key === " ") {
-                                                                    e.preventDefault();
-                                                                    setExpandedOrderId(isExpanded ? null : orderKey);
-                                                                }
-                                                            }}
-                                                            className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 sm:gap-4 text-left cursor-pointer"
-                                                        >
-                                                            <div className="flex items-center gap-3 sm:gap-5 min-w-0">
-                                                                <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all shrink-0 ${iconClasses}`}>
-                                                                    <IconReceipt size={20} />
-                                                                </div>
-                                                                <div className="min-w-0">
-                                                                    <div className="flex items-center gap-2 flex-wrap">
-                                                                        <p className="font-black text-gray-900 text-sm">Pedido #{order.id?.slice(0, 8) || 'N/A'}</p>
-                                                                        <span className={`px-2 py-1 rounded-full text-[8px] font-black uppercase tracking-widest ${isDebtOrder ? "bg-red-600 text-white" : "bg-emerald-600 text-white"}`}>
-                                                                            {statusLabel}
-                                                                        </span>
-                                                                    </div>
-                                                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                                                                        {new Date(order.created_at).toLocaleDateString()} • {new Date(order.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                                                                    </p>
-                                                                    <p className="mt-1 text-[10px] font-black text-gray-500 uppercase tracking-tight truncate">
-                                                                        {getOrderPreview(order)}
-                                                                    </p>
-                                                                </div>
-                                                            </div>
-                                                            <div className="text-right shrink-0">
-                                                                <p className={`font-black text-base ${isDebtOrder ? "text-red-700" : "text-emerald-700"}`}>${Number(order.total).toLocaleString('es-AR')}</p>
-                                                                <p className="text-[9px] font-black text-accent uppercase tracking-tighter">
-                                                                    {isExpanded ? "Ocultar detalle" : "Ver comanda"}
-                                                                </p>
-                                                                {isDebtOrder && (
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={(e) => {
-                                                                            e.stopPropagation();
-                                                                            handlePayOrder(order);
-                                                                        }}
-                                                                        disabled={isPaying}
-                                                                        className="mt-2 px-4 py-2 rounded-xl bg-red-600 text-white text-[9px] font-black uppercase tracking-widest hover:bg-black disabled:opacity-50 transition-all"
-                                                                    >
-                                                                        Pagar
-                                                                    </button>
-                                                                )}
-                                                            </div>
-                                                        </div>
-
-                                                        <AnimatePresence initial={false}>
-                                                            {isExpanded && (
-                                                                <motion.div
-                                                                    initial={{ height: 0, opacity: 0 }}
-                                                                    animate={{ height: "auto", opacity: 1 }}
-                                                                    exit={{ height: 0, opacity: 0 }}
-                                                                    className="overflow-hidden"
-                                                                >
-                                                                    <div className="mx-5 mb-5 rounded-3xl bg-gray-50 border border-gray-100 p-4 space-y-3">
-                                                                        {orderItems.length > 0 ? (
-                                                                            orderItems.map((item: any, itemIdx: number) => {
-                                                                                const qty = Number(item.quantity || 1);
-                                                                                const price = Number(item.price || 0);
-                                                                                const subtotal = price * qty;
-                                                                                return (
-                                                                                    <div key={`${orderKey}-item-${itemIdx}`} className="flex items-start justify-between gap-3 border-b border-gray-200/70 last:border-0 pb-3 last:pb-0">
-                                                                                        <div className="min-w-0">
-                                                                                            <p className="text-sm font-black text-gray-900">
-                                                                                                {qty}x {item.name || "Producto"}
-                                                                                            </p>
-                                                                                            {item.notes && (
-                                                                                                <p className="mt-1 text-[10px] font-bold text-gray-500 leading-snug">
-                                                                                                    Nota: {item.notes}
-                                                                                                </p>
-                                                                                            )}
-                                                                                        </div>
-                                                                                        <div className="text-right shrink-0">
-                                                                                            <p className="text-xs font-black text-gray-900">${subtotal.toLocaleString('es-AR')}</p>
-                                                                                            <p className="text-[9px] font-bold text-gray-400">${price.toLocaleString('es-AR')} c/u</p>
-                                                                                        </div>
-                                                                                    </div>
-                                                                                );
-                                                                            })
-                                                                        ) : (
-                                                                            <p className="text-center text-[10px] font-black uppercase tracking-widest text-gray-400 py-3">
-                                                                                Esta orden no tiene comanda guardada
-                                                                            </p>
-                                                                        )}
-
-                                                                        {order.notes && (
-                                                                            <div className="pt-3 border-t border-gray-200/70">
-                                                                                <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Nota del pedido</p>
-                                                                                <p className="text-xs font-bold text-gray-700">{order.notes}</p>
-                                                                            </div>
-                                                                        )}
-                                                                    </div>
-                                                                </motion.div>
-                                                            )}
-                                                        </AnimatePresence>
-                                                    </div>
-                                                );
-                                            })
-                                                    ) : (
-                                                        <div className="py-12 border-2 border-dashed border-gray-100 rounded-[3rem] flex flex-col items-center justify-center text-center opacity-30">
-                                                            <IconShoppingBag size={32} className="mb-2" />
-                                                            <p className="text-[10px] font-black uppercase tracking-widest">No hay historial de compras</p>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </motion.div>
-                                        )}
-                                    </AnimatePresence>
-                                </div>
-
-                                {/* CONTACT FOOTER */}
-                                <div className="pt-8 border-t border-gray-100 space-y-4">
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                                        <div className="flex items-center gap-3 p-4 sm:p-5 bg-gray-50 rounded-[1.5rem] border border-transparent hover:border-gray-200 transition-colors">
-                                            <IconPhone size={18} className="text-gray-300" />
-                                            <div>
-                                                <p className="text-[8px] font-black uppercase opacity-40 text-black mb-0.5">Teléfono</p>
-                                                <p className="text-xs font-bold text-gray-900 truncate">{selectedClient.phone || 'S/N'}</p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-3 p-5 bg-gray-50 rounded-[1.5rem] border border-transparent hover:border-gray-200 transition-colors">
-                                            <IconMail size={18} className="text-gray-300" />
-                                            <div>
-                                                <p className="text-[8px] font-black uppercase opacity-40 text-black mb-0.5">Email</p>
-                                                <p className="text-xs font-bold text-gray-900 truncate">{selectedClient.email || 'S/N'}</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
-
-            {/* Modal Nuevo Cliente */}
-            <AnimatePresence>
-                {showNewModal && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowNewModal(false)} className="absolute inset-0 bg-black/60 backdrop-blur-md" />
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.9, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 40 }}
-                            className="relative bg-white w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-[2rem] sm:rounded-[2.5rem] shadow-2xl p-5 sm:p-10 flex flex-col gap-4 sm:gap-5"
-                        >
-                            <div className="flex items-center justify-between mb-2">
-                                <h3 className="text-2xl font-black">Nuevo Cliente</h3>
-                                <button onClick={() => setShowNewModal(false)} className="p-2 rounded-full hover:bg-gray-100 transition-all"><IconX size={20} /></button>
-                            </div>
-
-                            <input
-                                value={newName} onChange={e => setNewName(e.target.value)}
-                                placeholder="Nombre completo *"
-                                className="w-full bg-gray-50 rounded-2xl px-5 py-4 font-bold outline-none focus:ring-2 focus:ring-black/10 text-sm"
-                            />
-                            <input
-                                value={newPhone} onChange={e => setNewPhone(e.target.value)}
-                                placeholder="Teléfono * (ej. 223 615 1152)"
-                                className="w-full bg-gray-50 rounded-2xl px-5 py-4 font-bold outline-none focus:ring-2 focus:ring-black/10 text-sm"
-                            />
-                            <input
-                                value={newCuit} onChange={e => setNewCuit(e.target.value)}
-                                placeholder="CUIT (opcional)"
-                                className="w-full bg-gray-50 rounded-2xl px-5 py-4 font-bold outline-none focus:ring-2 focus:ring-black/10 text-sm"
-                            />
-                            <input
-                                value={newAddress} onChange={e => setNewAddress(e.target.value)}
-                                placeholder="Dirección (opcional)"
-                                className="w-full bg-gray-50 rounded-2xl px-5 py-4 font-bold outline-none focus:ring-2 focus:ring-black/10 text-sm"
-                            />
-
-                            {createMsg && (
-                                <p className={`text-sm font-bold rounded-2xl px-4 py-3 ${createMsg.startsWith('✓') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>{createMsg}</p>
-                            )}
-
-                            <div className="flex gap-3 mt-2">
-                                <button onClick={() => setShowNewModal(false)} className="flex-1 py-4 rounded-2xl bg-gray-100 font-bold text-sm">Cancelar</button>
-                                <button
-                                    onClick={handleCreateClient}
-                                    disabled={isCreating}
-                                    className="flex-[2] py-4 rounded-2xl bg-black text-white font-black text-sm flex items-center justify-center gap-2 disabled:opacity-50"
-                                >
-                                    {isCreating ? <IconLoader2 size={18} className="animate-spin" /> : <IconUserPlus size={18} />}
-                                    {isCreating ? 'Creando...' : 'Crear Cliente'}
-                                </button>
-                            </div>
-                        </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
+function Pedido({ p }: { p: PedidoCuenta }) {
+  const e = ESTILO[p.estado_pago];
+  return (
+    <li className={`rounded-2xl border-2 p-4 ${e.caja}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className={`text-lg font-black ${e.texto}`}>{e.label}</p>
+          <p className="text-base font-semibold text-neutral-700">{fecha(p.created_at)}</p>
         </div>
-    );
+        <div className="text-right">
+          <p className="text-lg font-black text-neutral-950">{formatARS(p.total)}</p>
+          {p.estado_pago === "parcial" && <p className={`text-base font-black ${e.texto}`}>Faltan {formatARS(p.falta)}</p>}
+        </div>
+      </div>
+      {p.items.length > 0 && <p className="mt-1 text-base text-neutral-800">{p.items.map((i) => `${i.quantity} × ${i.name}`).join(" · ")}</p>}
+    </li>
+  );
+}
+
+function FichaCliente({ id, volver }: { id: string; volver: () => void }) {
+  const [f, setF] = useState<Ficha | null>(null);
+  const [error, setError] = useState("");
+  const [pagando, setPagando] = useState(false);
+
+  const cargar = useCallback(async () => {
+    try {
+      setF(await pedir<Ficha>(`/api/clientes?clientId=${encodeURIComponent(id)}`));
+      setError("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, [id]);
+  useEffect(() => { void cargar(); }, [cargar]);
+  useEscape(() => (pagando ? setPagando(false) : volver()));
+
+  const de = (estado: PedidoCuenta["estado_pago"]) => (f?.pedidos ?? []).filter((p) => p.estado_pago === estado);
+  const grupos = [
+    { titulo: "Impagos", lista: de("impago") },
+    { titulo: "Pago parcial", lista: de("parcial") },
+  ];
+  const pagados = de("pagado").reverse();
+
+  return (
+    <div className="space-y-4">
+      <button onClick={volver} className="inline-flex min-h-[48px] items-center gap-2 text-lg font-bold text-[#1a3028]">
+        <IconArrowLeft size={24} /> Clientes
+      </button>
+      {error && (
+        <p className="rounded-2xl bg-red-100 p-4 text-base font-bold text-red-800">
+          {error} <button onClick={() => void cargar()} className="min-h-[44px] underline">Reintentar</button>
+        </p>
+      )}
+      {!f && !error && <IconLoader2 className="mx-auto my-12 animate-spin text-neutral-500" size={36} />}
+
+      {f && (
+        <>
+          <section className="rounded-3xl bg-white p-5">
+            <h1 className="break-words text-xl font-black text-neutral-950">{f.nombre}</h1>
+            {f.telefono && <a href={`tel:${f.telefono}`} className="text-base font-bold text-[#2d4a3e] underline">{formatPhone(f.telefono)}</a>}
+            <p className={`mt-2 text-5xl font-black ${f.saldo > 0 ? "text-red-700" : "text-emerald-700"}`}>{formatARS(Math.abs(f.saldo))}</p>
+            <p className="text-lg font-bold text-neutral-700">{f.saldo > 0 ? "Debe" : f.saldo < 0 ? "A favor del cliente" : "Está al día"}</p>
+            {f.saldo > 0 && (
+              <button onClick={() => setPagando(true)} className="mt-4 min-h-[64px] w-full rounded-2xl bg-emerald-700 text-xl font-black text-white">
+                Registrar pago
+              </button>
+            )}
+          </section>
+
+          {f.diferencia !== 0 && (
+            <p className="rounded-2xl border-2 border-neutral-400 bg-white p-4 text-base font-semibold text-neutral-800">
+              El saldo guardado no coincide con los pedidos y los pagos: hay {formatARS(Math.abs(f.diferencia))}{" "}
+              {f.diferencia > 0 ? "de deuda sin detalle" : "descontados sin un pago registrado"}.
+            </p>
+          )}
+
+          {grupos.map(({ titulo, lista }) => lista.length > 0 && (
+            <section key={titulo}>
+              <h2 className="mb-2 text-xl font-black text-neutral-950">{titulo} ({lista.length})</h2>
+              <ul className="space-y-2">{lista.map((p) => <Pedido key={p.id} p={p} />)}</ul>
+            </section>
+          ))}
+
+          {pagados.length > 0 && (
+            <details className="rounded-2xl bg-white p-4">
+              <summary className="min-h-[44px] cursor-pointer text-xl font-black leading-[44px] text-emerald-800">Pagados ({pagados.length})</summary>
+              <ul className="mt-2 space-y-2">{pagados.map((p) => <Pedido key={p.id} p={p} />)}</ul>
+            </details>
+          )}
+
+          <section className="rounded-2xl bg-white p-4">
+            <h2 className="text-xl font-black text-neutral-950">Pagos recibidos</h2>
+            {f.abonos.length === 0 ? (
+              <p className="mt-2 text-base font-semibold text-neutral-600">Todavía no hay pagos.</p>
+            ) : (
+              <ul className="divide-y divide-neutral-200">
+                {f.abonos.map((a) => (
+                  <li key={a.id} className="flex justify-between gap-3 py-3 text-lg">
+                    <span className="font-semibold text-neutral-700">
+                      {fecha(a.created_at)} · {NOMBRE_METODO[a.payment_method ?? ""] ?? "Otro"}
+                    </span>
+                    <span className="font-black text-emerald-700">{formatARS(a.total)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {pagando && <RegistrarPago ficha={f} cerrar={() => setPagando(false)} listo={() => { setPagando(false); void cargar(); }} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Hoja({ titulo, cerrar, children }: { titulo: string; cerrar: () => void; children: React.ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 sm:items-center" onClick={cerrar}>
+      <div role="dialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()} className="max-h-[95dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 sm:rounded-3xl">
+        <h2 className="mb-4 text-2xl font-black text-neutral-950">{titulo}</h2>
+        {children}
+        <button type="button" onClick={cerrar} className="mt-2 min-h-[52px] w-full text-lg font-bold text-neutral-700">Cerrar</button>
+      </div>
+    </div>
+  );
+}
+
+const CAMPO = "min-h-[60px] w-full rounded-2xl border-2 border-neutral-300 px-4 text-xl font-bold outline-none focus:border-[#1a3028]";
+
+function RegistrarPago({ ficha, cerrar, listo }: { ficha: Ficha; cerrar: () => void; listo: () => void }) {
+  const [monto, setMonto] = useState("");
+  const [metodo, setMetodo] = useState("CASH");
+  const [error, setError] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  const referencia = useRef(crypto.randomUUID()); // el mismo pago nunca se registra dos veces
+
+  // "1.500" y "1500,50" en formato argentino.
+  const valor = Number(monto.replace(/\./g, "").replace(",", "."));
+  const valido = monto.trim() !== "" && Number.isFinite(valor) && valor > 0 && valor <= ficha.saldo;
+
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault();
+    if (!valido) {
+      setError(`Escribí un importe entre $1 y ${formatARS(ficha.saldo)}.`);
+      return;
+    }
+    setGuardando(true);
+    setError("");
+    try {
+      await pedir("/api/clientes/pay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId: ficha.id, amount: valor, method: metodo, reference: referencia.current }),
+      });
+      toast.success(`Pago de ${formatARS(valor)} registrado`);
+      listo();
+    } catch (err) {
+      setError((err as Error).message);
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <Hoja titulo="Registrar pago" cerrar={cerrar}>
+      <form onSubmit={guardar} className="space-y-4">
+        <p className="text-lg font-semibold text-neutral-700">{ficha.nombre} debe <b className="text-red-700">{formatARS(ficha.saldo)}</b></p>
+        <label className="block">
+          <span className="mb-1 block text-lg font-bold">Importe</span>
+          <input autoFocus inputMode="decimal" value={monto} onChange={(e) => { setMonto(e.target.value.replace(/[^\d.,]/g, "")); setError(""); }} className={CAMPO} />
+        </label>
+        <button type="button" onClick={() => { setMonto(String(ficha.saldo).replace(".", ",")); setError(""); }} className="min-h-[52px] w-full rounded-2xl border-2 border-[#2d4a3e] text-lg font-black text-[#2d4a3e]">
+          Paga todo: {formatARS(ficha.saldo)}
+        </button>
+        <div className="grid grid-cols-3 gap-2">
+          {METODOS.map((m) => (
+            <button key={m.id} type="button" aria-pressed={metodo === m.id} onClick={() => setMetodo(m.id)} className={`min-h-[60px] rounded-2xl px-1 text-base font-black ${metodo === m.id ? "bg-[#2d4a3e] text-white" : "bg-neutral-100 text-neutral-800"}`}>
+              {m.label}
+            </button>
+          ))}
+        </div>
+        {error && <p className="rounded-2xl bg-red-100 p-3 text-base font-bold text-red-800">{error}</p>}
+        <button disabled={guardando} className="flex min-h-[64px] w-full items-center justify-center rounded-2xl bg-emerald-700 text-xl font-black text-white disabled:opacity-60">
+          {guardando ? <IconLoader2 className="animate-spin" /> : valido ? `Registrar ${formatARS(valor)}` : "Registrar pago"}
+        </button>
+      </form>
+    </Hoja>
+  );
+}
+
+function AltaCliente({ cerrar, creado }: { cerrar: () => void; creado: (id: string) => void }) {
+  const [nombre, setNombre] = useState("");
+  const [telefono, setTelefono] = useState("");
+  const [error, setError] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  useEscape(cerrar);
+
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault();
+    setGuardando(true);
+    setError("");
+    try {
+      const { id } = await pedir<{ id: string }>("/api/auth/register-phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ full_name: nombre, phone: telefono }),
+      });
+      creado(id);
+    } catch (err) {
+      const m = (err as Error).message;
+      setError(m === "already_exists" ? "Ya hay un cliente con ese teléfono." : m);
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <Hoja titulo="Nuevo cliente" cerrar={cerrar}>
+      <form onSubmit={guardar} className="space-y-4">
+        <label className="block">
+          <span className="mb-1 block text-lg font-bold">Nombre</span>
+          <input autoFocus required value={nombre} onChange={(e) => setNombre(e.target.value)} className={CAMPO} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-lg font-bold">Teléfono</span>
+          <input required type="tel" inputMode="tel" placeholder="223 615 1152" value={telefono} onChange={(e) => setTelefono(e.target.value)} className={CAMPO} />
+        </label>
+        {error && <p className="rounded-2xl bg-red-100 p-3 text-base font-bold text-red-800">{error}</p>}
+        <button disabled={guardando} className="flex min-h-[64px] w-full items-center justify-center rounded-2xl bg-[#2d4a3e] text-xl font-black text-white disabled:opacity-60">
+          {guardando ? <IconLoader2 className="animate-spin" /> : "Guardar"}
+        </button>
+      </form>
+    </Hoja>
+  );
 }

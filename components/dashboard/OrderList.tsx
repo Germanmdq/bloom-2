@@ -1,5 +1,6 @@
 "use client";
 
+import { formatARS } from "@/lib/format";
 import { useCallback, useEffect, useState, useMemo } from "react";
 import { Order } from "@/lib/types";
 import * as XLSX from "xlsx";
@@ -32,9 +33,18 @@ function orderTypeLabel(order: any) {
     return { label: "Web", icon: <IconBuildingStore size={13} /> };
 }
 
-function isOrderPaid(o: Order & { paid?: boolean | null; status?: string | null; payment_method?: string | null }) {
-    if (o.payment_method === "CUENTA_CORRIENTE") return o.paid === true;
-    return Boolean(o.paid) || o.status === 'completed' || o.status === 'paid';
+/** Cuenta corriente: pagado solo si lo cubren los abonos. El resto: solo si está cobrado. */
+function isOrderPaid(o: any) {
+    return o.es_cc ? o.estado_pago === 'pagado' : o.paid === true;
+}
+
+/** Ventas reales: sin abonos, comandas de mesa, cancelados ni pagos online sin terminar. */
+function esVenta(o: any) {
+    return !o.es_abono && !o.es_comanda && !['cancelado', 'pending_payment'].includes(o.status);
+}
+
+function faltaCobrar(o: any) {
+    return o.es_cc && o.estado_pago ? Number(o.falta) || 0 : Number(o.total) || 0;
 }
 
 function isDeliveryOrder(o: Order & { delivery_type?: string | null }) {
@@ -96,7 +106,7 @@ export function OrderList() {
                 console.error("[OrderList] /api/orders/list", res.status, result);
                 return;
             }
-            setOrders(Array.isArray(result.data) ? (result.data as Order[]) : []);
+            setOrders(Array.isArray(result.data) ? (result.data as Order[]).filter(esVenta) : []);
             setFetchError(null);
         } catch (e) {
             console.error(e);
@@ -181,7 +191,7 @@ export function OrderList() {
             return isUnpaid && isRecent;
         });
         
-        const total = unpaid.reduce((s, o) => s + Number(o.total), 0);
+        const total = unpaid.reduce((s, o) => s + faltaCobrar(o), 0);
         return { count: unpaid.length, total };
     }, [orders]);
 
@@ -575,7 +585,7 @@ export function OrderList() {
                                                             </>
                                                         )}
                                                         <span className={`ml-1 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wide ${paid ? "bg-emerald-100 text-emerald-800" : "bg-red-600 text-white shadow-sm shadow-red-600/20"}`}>
-                                                            {paid ? "Pagado" : "Impago"}
+                                                            {paid ? "Pagado" : (o as any).estado_pago === "parcial" ? `Parcial: faltan ${formatARS((o as any).falta)}` : "Impago"}
                                                         </span>
                                                     </p>
                                                 </div>
@@ -617,14 +627,14 @@ export function OrderList() {
                                                         </select>
                                                     </div>
                                                 )}
-                                                <button
+                                                {!(o as any).es_cc && <button
                                                     type="button"
                                                     disabled={togglingId === o.id}
                                                     onClick={(e) => { e.stopPropagation(); void setOrderPaid(o.id, !paid); }}
                                                     className={`inline-flex items-center justify-center gap-1.5 text-xs font-black uppercase px-4 py-2 rounded-2xl transition-all ${paid ? "bg-white border border-red-200 text-red-600 hover:bg-red-50" : "bg-emerald-600 text-white shadow-lg shadow-emerald-700/20 hover:bg-emerald-700"}`}
                                                 >
                                                     {togglingId === o.id ? <IconLoader2 className="animate-spin" size={14} /> : paid ? <><IconAlertCircle size={14} /> Marcar impago</> : <><IconCircleCheck size={14} /> Marcar pagado</>}
-                                                </button>
+                                                </button>}
                                             </div>
                                         </div>
                                     );

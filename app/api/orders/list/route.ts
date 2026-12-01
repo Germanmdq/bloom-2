@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireDashboardAdmin } from "@/lib/dashboard/require-admin-api";
 import { createClient } from "@/lib/supabase/server";
+import { traerTodo } from "@/lib/cuenta-corriente";
 
 /**
  * Lista pedidos para el dashboard.
@@ -42,7 +43,15 @@ export async function GET(req: Request) {
       if (!page || page.length < pageSize) break;
     }
 
-    console.log("[orders/list] total rows fetched:", data?.length);
+    // Un pedido a cuenta está pagado solo si lo cubren los abonos (misma vista que la ficha del cliente).
+    const pagos = await traerTodo<{ id: string; estado_pago: string; falta: number }>((a, b) =>
+      supabase.from("v_cc_pedidos").select("id, estado_pago, falta").gte("created_at", fromDate.toISOString()).order("id").range(a, b),
+    );
+    const porId = new Map(pagos.map((p) => [p.id, p]));
+    for (const o of data) {
+      const p = porId.get(o.id);
+      if (p) Object.assign(o, { estado_pago: p.estado_pago, falta: Number(p.falta) || 0 });
+    }
 
     return NextResponse.json({ data }, { status: 200 });
   } catch (error) {

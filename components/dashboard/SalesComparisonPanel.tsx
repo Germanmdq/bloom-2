@@ -77,11 +77,17 @@ export function SalesComparisonPanel({ comparisonType, onClose }: SalesCompariso
                 supabase
                     .from('orders')
                     .select('total')
+                    .eq('es_abono', false)
+                    .eq('es_comanda', false)
+                    .not('status', 'in', '(cancelado,pending_payment)')
                     .gte('created_at', ranges.todayStart)
                     .lte('created_at', ranges.todayEnd),
                 supabase
                     .from('orders')
                     .select('total')
+                    .eq('es_abono', false)
+                    .eq('es_comanda', false)
+                    .not('status', 'in', '(cancelado,pending_payment)')
                     .gte('created_at', ranges.compareStart)
                     .lte('created_at', ranges.compareEnd),
             ]);

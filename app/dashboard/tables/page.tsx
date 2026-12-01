@@ -223,7 +223,8 @@ export default function TablesPage() {
             const { data } = await supabase
                 .from('orders')
                 .select('id, customer_name, total, order_type, delivery_type, table_id, status')
-                .eq('status', 'pending')
+                .eq('status', 'recibido')
+                .eq('origen', 'web')
                 .order('created_at', { ascending: false })
                 .limit(20);
 
@@ -334,9 +335,13 @@ export default function TablesPage() {
             const { data, error } = await supabase
                 .from('orders')
                 .select('id, table_id, status, total, items, created_at, customer_name, customer_phone, customer_id, order_type, delivery_type, delivery_info, paid, payment_method')
-                .eq('status', 'pending')
+                .eq('origen', 'web')
+                .eq('paid', false)
+                .eq('es_cc', false)
+                .eq('es_comanda', false)
+                .not('status', 'in', '(cancelado,pending_payment)')
                 .order('created_at', { ascending: true })
-                .limit(50);
+                .limit(100);
 
             if (error) {
                 console.error('[TablesPage] Error Fatal 400:', error.message);
@@ -348,8 +353,7 @@ export default function TablesPage() {
             
             // Filtramos por order_type en el cliente si es necesario para evitar el error 400 en el backend
             if (data) {
-                const webOnly = data.filter((o: any) => !o.table_id || o.order_type === 'web');
-                setWebOrders(webOnly as WebOrder[]);
+                setWebOrders(data as WebOrder[]);
             }
         } catch (err: any) {
             console.error('[TablesPage] fetchWebOrders catch:', err.message);
