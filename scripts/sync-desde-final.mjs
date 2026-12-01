@@ -6,7 +6,7 @@
  *                                          → conserva además esa cuenta ADMIN de "bloom nuevo"
  *
  * Usa la sesión de la CLI de Supabase (npx supabase login). No usa ni muestra claves.
- * "bloom final" se lee SIEMPRE con --read-only. Borra TODO lo que haya en "bloom nuevo", sin backup.
+ * "bloom final" se lee SIEMPRE con --read-only. Borra lo que haya en "bloom nuevo", sin backup, salvo reservas, ajustes propios y teléfonos del personal.
  */
 import { spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -76,6 +76,7 @@ try {
 
   if (!revisar) {
     console.log(`\nSe va a BORRAR TODO lo que hay en "bloom nuevo" (${NUEVO}): pedidos, clientes, productos, mesas y usuarios.`);
+    console.log("No se tocan: las reservas, los ajustes de bloom-2 (salvo el plato del día) ni los teléfonos cargados al personal.");
     console.log("Es definitivo y no hay backup. Después se carga la copia de \"bloom final\", que no se modifica.");
     console.log(conservar ? `Se conserva la cuenta ADMIN con teléfono terminado en ${conservar.slice(-4)}.` : "No se conserva ninguna cuenta de \"bloom nuevo\".");
     const rl = createInterface({ input: process.stdin, output: process.stdout });
