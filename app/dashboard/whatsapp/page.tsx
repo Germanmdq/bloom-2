@@ -38,10 +38,10 @@ export default function WhatsAppPOSPage() {
     const getStatusColor = (status: WhatsAppOrderStatus) => {
         switch (status) {
             case 'pendiente': return 'bg-warn-soft text-warn border-warn/40';
-            case 'confirmado': return 'bg-warn-soft text-warn border-warn/40';
-            case 'preparando': return 'bg-warn-soft text-warn border-warn/40';
+            case 'confirmado': return 'bg-brand-soft text-brand border-line-strong';
+            case 'preparando': return 'bg-brand-soft text-brand border-line-strong';
             case 'listo': return 'bg-ok-soft text-ok border-ok/40';
-            case 'entregado': return 'bg-ok-soft text-ok border-ok/40';
+            case 'entregado': return 'bg-gray-100 text-gray-800 border-gray-200';
             case 'cancelado': return 'bg-bad-soft text-bad border-bad/40';
             default: return 'bg-gray-50';
         }

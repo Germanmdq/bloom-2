@@ -71,7 +71,7 @@ export function PhoneInput({ value, onChange, error = false }: PhoneInputProps) 
 
     const borderClass = error
         ? "border-red-300"
-        : "border-neutral-200 focus-within:border-gold";
+        : "border-neutral-200 focus-within:border-[#c9a84c]";
 
     return (
         <div ref={wrapRef} className="space-y-2">
@@ -105,7 +105,7 @@ export function PhoneInput({ value, onChange, error = false }: PhoneInputProps) 
                 />
             </div>
 
-            <p className="text-xs font-medium text-neutral-400 ml-1">
+            <p className="text-[12px] font-medium text-neutral-400 ml-1">
                 Sin el 15 · Ej: <span className="font-bold">{areaCode} 555-1234</span>
             </p>
 
@@ -125,7 +125,7 @@ export function PhoneInput({ value, onChange, error = false }: PhoneInputProps) 
                             }`}
                         >
                             <span className="font-black text-[15px]">{code}</span>
-                            <span className="text-xs font-medium opacity-70">{city}</span>
+                            <span className="text-[11px] font-medium opacity-70">{city}</span>
                         </button>
                     ))}
                 </div>
