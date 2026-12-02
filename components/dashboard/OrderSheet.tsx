@@ -1,5 +1,6 @@
 "use client";
 
+import { EstadoPedidoWeb } from "@/components/dashboard/EstadoPedidoWeb";
 import { Button } from "@/components/base/buttons/button";
 import { InputBase } from "@/components/base/input/input";
 import { NativeSelect } from "@/components/base/select/native-select";
@@ -1755,6 +1756,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                         </div>
                     )}
                 </header>
+                {isWebTable && currentWebOrderId && <EstadoPedidoWeb orderId={currentWebOrderId} />}
 
                 <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
                     {cart.length === 0 ? (
@@ -1914,7 +1916,8 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
         <div className="h-full flex flex-col bg-background-secondary-default overflow-hidden">
 
             {/* ── HEADER: Minimalist & Premium ── */}
-            <div className="px-4 py-3 bg-background-primary-default border-b border-border-table shrink-0 shadow-sm z-20">
+            
+            {isWebTable && currentWebOrderId && <EstadoPedidoWeb orderId={currentWebOrderId} />}<div className="px-4 py-3 bg-background-primary-default border-b border-border-table shrink-0 shadow-sm z-20">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-6">
                         {isWebTable && currentWebOrderId && (

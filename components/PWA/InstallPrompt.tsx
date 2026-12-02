@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import React, { useState } from "react";
 import Image from "next/image";
 import { usePWA } from "./PWAProvider";
@@ -8,8 +9,11 @@ export default function InstallPrompt() {
   const { isInstallable, isInstalled, isIOS, showBanner, promptInstall, dismissBanner } = usePWA();
   const [showIosGuide, setShowIosGuide] = useState(false);
 
-  // Si ya está instalada o no hay evento, no mostrar
-  if (isInstalled) return null;
+  const pathname = usePathname();
+  // Nunca en Ingresar, Mi cuenta ni el panel: solo en la carta y en "Mi pedido", y recién después del primer pedido.
+  const lugar = pathname === "/" || pathname.startsWith("/menu") || pathname.startsWith("/mi-pedido");
+  const yaPidio = typeof window !== "undefined" && (() => { try { return Boolean(localStorage.getItem("bloom_mi_pedido")); } catch { return false; } })();
+  if (isInstalled || !lugar || !yaPidio) return null;
   if (!showBanner && !showIosGuide) return null;
 
   return (

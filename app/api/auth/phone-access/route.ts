@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
   if ((matches?.length ?? 0) > 1) {
     console.error("[phone-access] teléfono repetido en fichas", matches?.map((m) => m.id));
     return NextResponse.json(
-      { error: "Este teléfono figura en más de una cuenta. Comunicate con el local para que te ayuden a entrar." },
+      { error: "Este teléfono está en más de una ficha de cliente, así que no podemos saber cuál es la tuya. Pedile al local que lo corrija (Clientes → Corregir teléfono) y volvé a entrar." },
       { status: 409 },
     );
   }

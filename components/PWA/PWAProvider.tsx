@@ -87,13 +87,19 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
     if ("serviceWorker" in navigator) {
       // Si ya había una versión instalada y toma el control una nueva, se recarga una vez para no seguir con el JS viejo.
       const hadController = Boolean(navigator.serviceWorker.controller);
+      // Nunca en medio de lo que la persona está haciendo: se recarga cuando la app queda de fondo.
       navigator.serviceWorker.addEventListener("controllerchange", () => {
         if (!hadController) return;
         try {
           if (sessionStorage.getItem("bloom_sw_reloaded") === "1") return;
-          sessionStorage.setItem("bloom_sw_reloaded", "1");
         } catch {}
-        window.location.reload();
+        const recargar = () => {
+          if (document.visibilityState !== "hidden") return;
+          document.removeEventListener("visibilitychange", recargar);
+          try { sessionStorage.setItem("bloom_sw_reloaded", "1"); } catch {}
+          window.location.reload();
+        };
+        document.addEventListener("visibilitychange", recargar);
       });
       const registerServiceWorker = () => {
         navigator.serviceWorker

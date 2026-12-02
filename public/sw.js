@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bloom-pwa-v9';
+const CACHE_NAME = 'bloom-pwa-v10';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [

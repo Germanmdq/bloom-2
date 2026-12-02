@@ -364,13 +364,21 @@ export function PedidosSinTomar({ oculto = false }: { oculto?: boolean }) {
             </p>
             <span className="shrink-0 text-base font-semibold text-text-primary">{formatARS(p.total)}</span>
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-2 grid grid-cols-[1fr_1fr_auto] gap-2">
             <Button disabled={ocupado === p.id} onClick={() => void cambiar(p, "tomado")} variant="primary" size="large" type="button">
               {ocupado === p.id ? <IconLoader2 className="size-5 animate-spin" /> : "Aceptar"}
             </Button>
             <Link href="/dashboard/pedidos" className="flex min-h-12 items-center justify-center rounded-xl border border-border-button-default bg-background-primary-default text-base font-medium text-text-primary shadow-xs">
               Ver
             </Link>
+            <button
+              type="button"
+              disabled={ocupado === p.id}
+              onClick={() => { if (window.confirm(`¿Cancelar el pedido ${numeroPedido(p)} de ${etiquetaPedido(p)}?`)) void cambiar(p, "cancelado"); }}
+              className="min-h-12 rounded-xl px-2 text-sm font-semibold text-red-700 hover:bg-red-50"
+            >
+              Cancelar
+            </button>
           </div>
         </div>
       ))}

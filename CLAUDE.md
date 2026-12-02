@@ -97,6 +97,7 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - Login sin contraseña: quien conozca el teléfono de un cliente puede entrar a su cuenta (no hay código por SMS).
 - Migración `supabase/migrations/20261031000000_proveedores_gastos_os.sql` (proveedores, compras, gastos, pagos y registro de la API de Bloom OS): sin ejecutar, espera aprobación.
 - Ya aplicada en "bloom nuevo": `20261202000000_reservas_y_velocidad.sql` (2026-11-30).
+- Ya aplicada en "bloom nuevo": `20260929000000_invoice_capture_qr.sql` (2026-12-02): carga de facturas por QR (Compras).
 - Ya aplicada en "bloom nuevo": `20261204000000_pagos_avisos_y_estados.sql` (2026-12-01): tabla `menu_notifications` y mensajes claros en `cambiar_estado_pedido` (un pago online sin terminar se puede cancelar).
 - Ya aplicada en "bloom nuevo": `20261203000000_numero_de_pedido.sql` (2026-12-01): número corto por día (`orders.numero_dia`).
 - Ya aplicada en "bloom nuevo": `20261201000000_base_unificada.sql` (2026-11-30), con la primera copia verificada.

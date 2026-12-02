@@ -14,7 +14,7 @@ const dolar = (texto) => {
 };
 
 /** Tablas que existen solo en bloom-2 y NO se borran al sincronizar. */
-export const TABLAS_PROPIAS = ["reservations", "menu_notifications"];
+export const TABLAS_PROPIAS = ["reservations", "menu_notifications", "invoice_upload_tokens", "invoice_captures"];
 
 export const SQL_TABLAS = `select json_agg(c.relname order by c.relname) as r from pg_class c
   where c.relnamespace='public'::regnamespace and c.relkind='r'`;

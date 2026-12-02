@@ -20,8 +20,13 @@ export async function POST(req: Request) {
         if (!phoneClean) throw new Error("Teléfono inválido (característica y número, ej. 223 615 1152).");
 
         // El teléfono identifica a la persona: no puede estar ya en otra cuenta (cliente o personal).
-        const { data: taken } = await supabase.from('profiles').select('id').eq('tel_norm', phoneClean).limit(1);
-        if (taken?.length) throw new Error('Ese teléfono ya pertenece a otra cuenta.');
+        const { data: taken } = await supabase.from('profiles').select('full_name, is_customer').eq('tel_norm', phoneClean).limit(5);
+        if (taken?.length) {
+            const quien = taken[0].full_name?.trim() || 'otra persona';
+            return NextResponse.json({ message: taken.some((t) => t.is_customer === false)
+                ? `Ese teléfono ya es de ${quien}, del personal.`
+                : `Ese teléfono está en la ficha del cliente ${quien}. Usá otro teléfono o corregí esa ficha en Clientes.` }, { status: 409 });
+        }
 
         // 1. Crear usuario en Auth. El email es interno (solo lo exige Supabase); se ingresa con teléfono + contraseña.
         const { data: authData, error: authError } = await supabase.auth.admin.createUser({
@@ -49,7 +54,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ success: true });
     } catch (error: any) {
         console.error('Error creating staff:', error);
-        return NextResponse.json({ message: error.message }, { status: 500 });
+        const msg = /already|registered|exists/i.test(error?.message ?? '') ? 'Ya existe una cuenta con ese teléfono.' : (error?.message ?? 'No se pudo crear.');
+        return NextResponse.json({ message: msg }, { status: 500 });
     }
 }
 

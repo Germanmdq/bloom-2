@@ -14,7 +14,9 @@
     "upload:menu-category": "node scripts/upload-menu-category-image.mjs",
     "upload:menu-categories-batch": "node scripts/upload-category-images-batch.mjs",
     "sync:desde-final": "node scripts/sync-desde-final.mjs",
-    "deploy": "node scripts/push-to-github.mjs"
+    "deploy": "node scripts/push-to-github.mjs",
+    "test:e2e": "playwright test",
+    "test:e2e:limpiar": "E2E_DB=1 playwright test --grep @limpiar --pass-with-no-tests"
   },
   "dependencies": {
     "@afipsdk/afip.js": "^1.2.3",
@@ -49,6 +51,7 @@
     "zustand": "^5.0.10"
   },
   "devDependencies": {
+    "@playwright/test": "^1.55.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",
