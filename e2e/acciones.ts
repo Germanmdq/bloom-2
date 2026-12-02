@@ -29,10 +29,18 @@ export async function hacerPedido(page: Page, forma: "retiro" | "delivery" | "me
     if (await dir.isVisible().catch(() => false)) await dir.fill("Calle de prueba 123");
   }
   await page.getByRole("button", { name: new RegExp(`^${medio}`) }).click();
-  const respuesta = page.waitForResponse((r) => r.url().endsWith("/api/orders") && r.request().method() === "POST");
+  // La respuesta se lee al pasar: después la página se va a "Mi pedido" y ya no se puede leer.
+  let listo!: (v: { ok: boolean; cuerpo: any }) => void;
+  const respuesta = new Promise<{ ok: boolean; cuerpo: any }>((r) => (listo = r));
+  await page.route("**/api/orders", async (ruta) => {
+    const r = await ruta.fetch();
+    const texto = await r.text();
+    await ruta.fulfill({ response: r, body: texto });
+    listo({ ok: r.ok(), cuerpo: JSON.parse(texto || "{}") });
+  }, { times: 1 });
   await page.getByRole("button", { name: /Confirmar Pedido/ }).click();
-  const r = await respuesta;
-  const j = await r.json().catch(() => ({}));
-  expect(r.ok(), JSON.stringify(j)).toBe(true);
-  return j.orderId as string;
+  const { ok, cuerpo } = await respuesta;
+  expect(ok, JSON.stringify(cuerpo)).toBe(true);
+  expect(cuerpo.orderId).toBeTruthy();
+  return cuerpo.orderId as string;
 }

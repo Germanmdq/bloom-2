@@ -46,3 +46,6 @@ bloom-desktop/dist/
 
 # exportaciones locales (imágenes, datos): nunca subir
 /export/
+/test-results/
+/playwright-report/
+e2e/.estado-previo.json

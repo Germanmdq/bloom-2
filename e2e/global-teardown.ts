@@ -32,8 +32,11 @@ export default async function globalTeardown() {
         current_order_id = o.current_order_id, updated_at = o.updated_at
       from jsonb_populate_record(null::public.salon_tables, $m$${mesa}$m$::jsonb) o
       where t.id = 37 and t.items::text like '%${NOMBRE_PRUEBA}%';` : ""}
-    ${previo.contador ? `if (select count(*) from public.orders) = ${Number(previo.pedidos)} then
-      update public.contador_pedidos set ultimo = ${Number(previo.contador.ultimo)} where dia = '${previo.contador.dia}'; end if;` : ""}
+    -- Numeración del día: queda en el último número que sigue existiendo (los de prueba ya no están).
+    update public.contador_pedidos c set ultimo = coalesce((select max(o.numero_dia) from public.orders o
+        where o.numero_dia is not null and (o.created_at at time zone 'America/Argentina/Buenos_Aires')::date = c.dia), 0)
+      where c.dia >= current_date - 1;
+    delete from public.contador_pedidos where ultimo = 0 and dia >= current_date - 1;
   end $x$;`, true);
   if (existsSync(archivo)) unlinkSync(archivo);
 }
