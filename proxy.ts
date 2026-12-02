@@ -47,6 +47,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!data?.claims) {
+    if (pathname === "/") return NextResponse.redirect(new URL("/acceso?redirect=/", request.url));
     if (pathname.startsWith("/cuenta")) return NextResponse.redirect(new URL("/acceso?redirect=/cuenta", request.url));
     if (pathname.startsWith("/dashboard")) return NextResponse.redirect(new URL("/acceso?redirect=/dashboard", request.url));
   }
