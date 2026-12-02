@@ -100,9 +100,9 @@ async function circuito(browser: Browser, forma: "retiro" | "delivery") {
   const aviso = duenio.locator("[data-aviso]");
   await expect(aviso).toBeVisible({ timeout: 30_000 });
   const caja = (await aviso.boundingBox())!;
-  expect(caja.width).toBeLessThanOrEqual(561);
+  expect(caja.width).toBeLessThanOrEqual(601);
   expect(caja.y).toBeLessThan(20);
-  expect(Math.abs(caja.x + caja.width / 2 - 720)).toBeLessThan(5);
+  expect(Math.abs(caja.x + caja.width / 2 - (320 + 1440) / 2)).toBeLessThan(5); // centrada sobre el contenido
   await expect(duenio.locator("[data-aviso-fondo]")).toHaveCount(0);
   await duenio.keyboard.press("Escape");
   await expect(aviso).toBeVisible();
@@ -122,11 +122,12 @@ async function circuito(browser: Browser, forma: "retiro" | "delivery") {
   await duenio.goto("/dashboard/pedidos");
   const tarjeta = duenio.locator(`[data-pedido="${id}"]`);
   await expect(tarjeta.getByRole("button", { name: "En preparación" })).toHaveCount(0);
-  await tarjeta.locator("button[aria-expanded]").first().click();
-  await expect(tarjeta).toHaveAttribute("data-abierta", "true");
-  await expect(tarjeta.getByRole("button", { name: "Editar pedido" })).toBeVisible();
-  await tarjeta.locator("button[aria-expanded]").first().click();
-  await expect(tarjeta).toHaveAttribute("data-abierta", "false");
+  await tarjeta.locator("button").first().click();
+  await expect(tarjeta).toHaveAttribute("data-activa", "true");
+  const detalle = duenio.locator(`[data-detalle="${id}"]`);
+  await expect(detalle.getByRole("button", { name: "Editar pedido" })).toBeVisible();
+  await detalle.getByRole("button", { name: "Cerrar detalle" }).click();
+  await expect(detalle).toHaveCount(0);
   const pasos = forma === "delivery"
     ? [["En camino", "Tu pedido va en camino"], ["Entregado", "¡Listo, que lo disfrutes!"]]
     : [["Listo", "Pronto te lo alcanzamos"], ["Entregado", "¡Listo, que lo disfrutes!"]];
@@ -136,7 +137,7 @@ async function circuito(browser: Browser, forma: "retiro" | "delivery") {
   }
   // Cobrar al entregar
   await tarjeta.getByRole("button", { name: "Marcar cobrado" }).click();
-  await tarjeta.getByRole("button", { name: "Efectivo" }).click();
+  await duenio.locator(`[data-detalle="${id}"]`).getByRole("button", { name: "Efectivo" }).click();
   await expect(tarjeta).toHaveCount(0);
   if (hayDB()) {
     const p = pedido(id);

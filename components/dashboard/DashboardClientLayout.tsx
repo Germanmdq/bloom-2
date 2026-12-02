@@ -30,7 +30,7 @@ export function DashboardClientLayout({
   const [comparisonPanel, setComparisonPanel] = useState<ComparisonType | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
-  const sectionTitle = pathname === "/dashboard" ? "Resumen" : pathname.split("/").filter(Boolean).at(-1)?.replaceAll("-", " ") ?? "Dashboard";
+  const sectionTitle = tituloSeccion(pathname);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -68,7 +68,7 @@ export function DashboardClientLayout({
             <button onClick={() => setSidebarOpen(true)} className="rounded-md p-2 text-text-secondary hover:bg-background-secondary-default md:hidden" aria-label="Abrir menú">
               <IconMenu2 size={20} />
             </button>
-            <div className="hidden text-sm font-medium capitalize text-text-secondary sm:block">Panel / <span className="text-text-primary">{sectionTitle}</span></div>
+            <div className="hidden text-sm font-medium text-text-secondary sm:block">Panel / <span className="text-text-primary">{sectionTitle}</span></div>
             <div className="ml-auto hidden w-full max-w-xs items-center gap-2 rounded-md border border-border-table bg-background-primary-default px-3 py-2 text-sm text-text-secondary lg:flex">
               <IconSearch size={16} />
               <span>Buscar en Bloom...</span>
@@ -92,4 +92,19 @@ export function DashboardClientLayout({
     </div>
     </PedidosWebProvider>
   );
+}
+
+/** Nombre de cada pantalla en el encabezado ("Panel / Mesas"), siempre en castellano. */
+const TITULOS: Record<string, string> = {
+  pedidos: "Pedidos web", tables: "Mesas", reservations: "Reservas", orders: "Ventas", products: "Menú",
+  "compras-y-stock": "Compras y stock", clientes: "Clientes", customers: "Clientes", staff: "Personal",
+  reports: "Reporte diario", kitchen: "Cocina", whatsapp: "WhatsApp", qr: "QR de mesas", settings: "Ajustes",
+  password: "Mi contraseña", inventory: "Inventario", "history-stock": "Historial de stock", empanadas: "Empanadas",
+};
+function tituloSeccion(pathname: string) {
+  if (pathname === "/dashboard") return "Resumen";
+  const partes = pathname.split("/").filter(Boolean).slice(1);
+  for (let i = partes.length - 1; i >= 0; i--) if (TITULOS[partes[i]]) return TITULOS[partes[i]];
+  const ultimo = partes.at(-1)?.replaceAll("-", " ") ?? "";
+  return ultimo.charAt(0).toUpperCase() + ultimo.slice(1);
 }

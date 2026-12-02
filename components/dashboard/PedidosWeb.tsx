@@ -5,7 +5,6 @@ import { etiquetaPedido, numeroPedido } from "@/lib/orders/etiqueta";
 import { enVivo } from "@/lib/supabase/en-vivo";
 import { useRouter } from "next/navigation";
 import { irAPestana, pestanaDe } from "@/lib/orders/pestana";
-import { EditorPedido } from "./EditorPedido";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { IconBellRinging, IconLoader2, IconShoppingBag, IconVolumeOff } from "@tabler/icons-react";
 import { toast } from "sonner";
@@ -222,130 +221,16 @@ export function PedidosWebProvider({ children }: { children: React.ReactNode }) 
   );
 }
 
-const MEDIO: Record<string, string> = { CASH: "efectivo", CARD: "tarjeta", BANK_TRANSFER: "transferencia", MERCADO_PAGO: "Mercado Pago", SANTANDER_RIO: "Santander", GETNET: "Getnet" };
+const MEDIO: Record<string, string> = { CASH: "Efectivo", CARD: "Tarjeta", BANK_TRANSFER: "Transferencia", MERCADO_PAGO: "Mercado Pago", SANTANDER_RIO: "Santander", GETNET: "Getnet" };
 
 /** Estado del pago en palabras: va aparte del estado del pedido. */
 export function textoPago(p: PedidoWeb): string {
-  if (p.status === "pending_payment") return "Esperando el pago con Mercado Pago";
+  const medio = MEDIO[p.payment_method ?? ""];
+  if (p.status === "pending_payment") return "Esperando el pago · Mercado Pago";
   if (p.es_comanda) return "Se cobra al cerrar la mesa";
   if (p.es_cc) return "A cuenta corriente";
-  if (p.paid) return `Cobrado${MEDIO[p.payment_method ?? ""] ? ` (${MEDIO[p.payment_method ?? ""]})` : ""}`;
-  const medio = p.payment_method === "CARD" ? "tarjeta" : "efectivo";
-  return `Sin cobrar: paga con ${medio} ${esDelivery(p) ? "al recibir" : p.table_id ? "en la mesa" : "al retirar"}`;
-}
-
-const hora = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : "");
-const MEDIO_LARGO: Record<string, string> = { CASH: "Efectivo", CARD: "Tarjeta", BANK_TRANSFER: "Transferencia", MERCADO_PAGO: "Mercado Pago", SANTANDER_RIO: "Santander", GETNET: "Getnet", CUENTA_CORRIENTE: "Cuenta corriente" };
-
-/**
- * Tarjeta de pedido compacta: cerrada ocupa una o dos líneas, con un solo botón (la próxima acción).
- * Un clic la despliega en el lugar con todo el pedido, el historial y "Editar pedido" / "Cancelar pedido".
- */
-export function PedidoWebCard({ pedido: p }: { pedido: PedidoWeb }) {
-  const { cambiar, cobrar, ocupado } = usePedidosWeb();
-  const [abierta, setAbierta] = useState(false);
-  const [cancelando, setCancelando] = useState(false);
-  const [cobrando, setCobrando] = useState(false);
-  const [editando, setEditando] = useState(false);
-  const estado = normalizarEstado(p.status) as EstadoPedido;
-  const esperaPago = p.status === "pending_payment";
-  const paso = esperaPago ? null : siguientePaso(p.status, esDelivery(p));
-  const nuevo = estado === "recibido";
-  const puedeCobrar = !p.paid && !p.es_cc && !p.es_comanda && !esperaPago && p.status !== "cancelado";
-  const espera = ocupado === p.id;
-  const items = (Array.isArray(p.items) ? p.items : []).filter((i) => !i?.is_meta && i?.id !== "meta-customer");
-  const cobrado = p.paid || p.es_cc;
-  // Una sola acción: el paso siguiente; entregado y sin cobrar, "Marcar cobrado".
-  const accion = paso ? { texto: paso.boton, hacer: () => void cambiar(p, paso.estado) } : puedeCobrar ? { texto: "Marcar cobrado", hacer: () => { setAbierta(true); setCobrando(true); } } : null;
-  const chip = (texto: string, clase: string) => <span className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${clase}`}>{texto}</span>;
-
-  return (
-    <article data-pedido={p.id} data-abierta={abierta} className={`min-w-0 rounded-xl border bg-background-primary-default shadow-xs ${nuevo ? "border-red-400" : "border-border-table"}`}>
-      <div className="flex items-center gap-2 p-2.5">
-        <button type="button" onClick={() => setAbierta((v) => !v)} aria-expanded={abierta} className="min-w-0 flex-1 text-left">
-          <p className="truncate text-base font-semibold text-text-primary">
-            {numeroPedido(p)} · {etiquetaPedido(p)} <span className="font-medium text-text-secondary">· {hora(p.created_at)}</span>
-          </p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-1">
-            {chip(esperaPago ? "Sin pagar" : ESTADO_LABEL[estado], nuevo ? "bg-red-100 text-red-800" : "bg-background-secondary-default text-text-primary")}
-            {chip(esperaPago ? "Mercado Pago" : p.es_comanda ? "Se cobra en la mesa" : p.es_cc ? "A cuenta" : p.paid ? "Cobrado" : "Sin cobrar", cobrado ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900")}
-            <span className="ml-1 text-sm font-semibold text-text-primary">{formatARS(p.total)}</span>
-          </p>
-        </button>
-        {accion && (
-          <Button type="button" variant={nuevo || accion.texto === "Marcar cobrado" ? "primary" : "secondary"} size="large" disabled={espera} onClick={accion.hacer} className="shrink-0 !min-h-11 !px-3 text-sm">
-            {espera ? <IconLoader2 className="size-5 animate-spin" /> : accion.texto}
-          </Button>
-        )}
-      </div>
-
-      {abierta && (
-        <div className="space-y-3 border-t border-border-table p-3 text-base">
-          <ul className="space-y-1">
-            {items.map((i, n) => (
-              <li key={n} className="flex justify-between gap-3">
-                <span className="min-w-0 break-words text-text-primary">
-                  {Number(i.quantity) || 1}× {i.name}
-                  {(i.observations || i.notes) && <span className="block text-sm text-amber-800">{i.observations || i.notes}</span>}
-                </span>
-                <span className="shrink-0 text-text-secondary">{formatARS((Number(i.price) || 0) * (Number(i.quantity) || 1))}</span>
-              </li>
-            ))}
-          </ul>
-          {p.payment_notes && <p className="text-text-secondary"><strong>Nota:</strong> {p.payment_notes}</p>}
-          {esDelivery(p) && p.delivery_info && <p className="text-text-primary">📍 {p.delivery_info}</p>}
-          {p.customer_phone && <a href={`tel:${p.customer_phone}`} className="inline-flex min-h-11 items-center font-semibold text-accent-700 underline">Llamar: {p.customer_phone}</a>}
-          <p className="text-text-secondary">
-            <strong>Pago:</strong> {textoPago(p)}{p.payment_method && MEDIO_LARGO[p.payment_method] ? ` · elegido: ${MEDIO_LARGO[p.payment_method]}` : ""}
-            {Number(p.diferencia_cobro) ? ` · por la edición: ${Number(p.diferencia_cobro) > 0 ? "falta cobrar" : "hay que devolver"} ${formatARS(Math.abs(Number(p.diferencia_cobro)))}` : ""}
-          </p>
-          {p.estados_hora && (
-            <ol className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-text-secondary">
-              {Object.entries(p.estados_hora).sort((a, b) => a[1].localeCompare(b[1])).map(([e, h]) => (
-                <li key={e}>{ESTADO_LABEL[normalizarEstado(e) as EstadoPedido] ?? e} {hora(h)}</li>
-              ))}
-              {(p.ediciones ?? []).map((e, n) => <li key={`e${n}`}>Editado {hora(e.en)}</li>)}
-            </ol>
-          )}
-
-          {cobrando && (
-            <div className="rounded-xl border border-border-table p-2">
-              <p className="mb-2 font-semibold text-text-primary">¿Cómo pagó?</p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {([["CASH", "Efectivo"], ["CARD", "Tarjeta"], ["BANK_TRANSFER", "Transferencia"], ["MERCADO_PAGO", "Mercado Pago"]] as const).map(([medio, label]) => (
-                  <Button key={medio} disabled={espera} onClick={() => void cobrar(p, { payment_method: medio }).then(() => setCobrando(false))} variant="secondary" size="large" type="button">{label}</Button>
-                ))}
-              </div>
-              {p.customer_id && (
-                <Button disabled={espera} onClick={() => void cobrar(p, { cuenta_corriente: true }).then(() => setCobrando(false))} variant="secondary" size="large" type="button" className="mt-2 w-full">A cuenta corriente</Button>
-              )}
-            </div>
-          )}
-
-          {cancelando ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-red-50 p-2">
-              <span className="font-semibold text-red-800">¿Cancelar este pedido?</span>
-              <Button onClick={() => setCancelando(false)} variant="secondary" size="large" type="button">No</Button>
-              <Button disabled={espera} onClick={() => void cambiar(p, "cancelado").then(() => setCancelando(false))} variant="danger" size="large" type="button">Sí, cancelar</Button>
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {puedeCobrar && !cobrando && accion?.texto !== "Marcar cobrado" && (
-                <Button type="button" variant="secondary" size="large" onClick={() => setCobrando(true)}>Marcar cobrado</Button>
-              )}
-              {p.status !== "cancelado" && (
-                <Button type="button" variant="secondary" size="large" onClick={() => setEditando(true)}>Editar pedido</Button>
-              )}
-              {(paso || esperaPago) && (
-                <Button type="button" variant="secondary" size="large" onClick={() => setCancelando(true)} className="text-red-700">Cancelar pedido</Button>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-      {editando && <EditorPedido pedido={p} cerrar={() => setEditando(false)} />}
-    </article>
-  );
+  if (p.paid) return medio ? `Cobrado · ${medio}` : "Cobrado";
+  return `Sin cobrar · ${medio ?? "Efectivo"} ${esDelivery(p) ? "al recibir" : p.table_id ? "en la mesa" : "al retirar"}`;
 }
 
 /** Título y texto de la notificación del sistema de un pedido nuevo (misma etiqueta que el push: no se duplican). */
@@ -420,31 +305,32 @@ export function PedidosSinTomar() {
 
   // Banda arriba, sin fondo: el resto de la pantalla sigue usable (el contenedor no recibe clics).
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[300] flex justify-center sm:top-2 sm:px-3" data-aviso-banda>
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-[300] flex justify-center sm:top-2 sm:px-3 md:left-80" data-aviso-banda>
       <div
         ref={banda}
         role="alert"
         aria-labelledby="aviso-pedido-titulo"
         data-aviso={p.id}
-        className="pointer-events-auto w-full overflow-hidden bg-background-primary-default shadow-dropdown ring-2 ring-red-500 sm:max-w-[560px] sm:rounded-2xl"
+        className="pointer-events-auto w-full overflow-hidden bg-background-primary-default shadow-dropdown ring-2 ring-red-500 sm:max-w-[600px] sm:rounded-2xl"
       >
         <div className="flex max-h-[90px] items-center gap-2 px-3 py-2">
           <IconBellRinging size={22} className="shrink-0 animate-pulse text-red-600" />
           <div className="min-w-0 flex-1">
-            <p id="aviso-pedido-titulo" className="flex min-w-0 gap-1 text-base font-semibold text-text-primary">
-              <span className="truncate"><span className="hidden sm:inline">Pedido nuevo </span><span className="sm:hidden">Nuevo </span>{numeroPedido(p)} · {etiquetaPedido(p)}</span>
-              <span className="shrink-0">· {formatARS(p.total)}</span>
+            {/* Compu y tablet: una línea. Celular: número y total arriba; tipo, nombre y "1 de N" abajo. */}
+            <p id="aviso-pedido-titulo" className="flex min-w-0 gap-1 text-[15px] font-semibold text-text-primary">
+              <span className="hidden truncate sm:inline">Pedido nuevo {numeroPedido(p)} · {etiquetaPedido(p)}</span>
+              <span className="whitespace-nowrap sm:hidden">Nuevo {numeroPedido(p)}</span>
+              <span className="shrink-0 whitespace-nowrap">· {formatARS(p.total)}</span>
             </p>
-            {(sinTomar.length > 1 || bloqueado) && (
-              <p className="truncate text-xs font-semibold text-text-secondary">
-                {sinTomar.length > 1 && <span data-aviso-cuenta>1 de {sinTomar.length} pedidos nuevos</span>}
-                {bloqueado && (
-                  <button type="button" onClick={() => soundAlerts.playOrderAlert()} className="ml-2 inline-flex items-center gap-1 text-amber-800 underline">
-                    <IconVolumeOff size={14} /> activar sonido
-                  </button>
-                )}
-              </p>
-            )}
+            <p className="truncate text-xs font-semibold text-text-secondary">
+              <span className="sm:hidden">{etiquetaPedido(p)}{sinTomar.length > 1 ? " · " : ""}</span>
+              {sinTomar.length > 1 && <span data-aviso-cuenta>1 de {sinTomar.length}<span className="hidden sm:inline"> pedidos nuevos</span></span>}
+              {bloqueado && (
+                <button type="button" onClick={() => soundAlerts.playOrderAlert()} className="ml-2 inline-flex items-center gap-1 text-amber-800 underline">
+                  <IconVolumeOff size={14} /> activar sonido
+                </button>
+              )}
+            </p>
           </div>
           <Button type="button" variant="secondary" size="large" onClick={() => setDetalle((v) => !v)} className="shrink-0 !min-h-11 !px-3" aria-expanded={detalle}>
             {detalle ? "Ocultar" : "Ver"}
@@ -467,7 +353,7 @@ export function PedidosSinTomar() {
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-text-secondary">{textoPago(p)} · {new Date(p.created_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}</p>
+            <p className="mt-2 text-text-secondary">{textoPago(p)} · {new Date(p.created_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</p>
             {p.customer_phone && <a className="font-semibold text-accent-700 underline" href={`tel:${p.customer_phone}`}>{p.customer_phone}</a>}
             {p.payment_notes && <p className="text-text-primary"><strong>Nota:</strong> {p.payment_notes}</p>}
           </div>
