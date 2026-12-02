@@ -20,13 +20,9 @@ export async function POST(req: Request) {
         if (!phoneClean) throw new Error("Teléfono inválido (característica y número, ej. 223 615 1152).");
 
         // El teléfono identifica a la persona: no puede estar ya en otra cuenta (cliente o personal).
-        const { data: taken } = await supabase.from('profiles').select('full_name, is_customer').eq('tel_norm', phoneClean).limit(5);
-        if (taken?.length) {
-            const quien = taken[0].full_name?.trim() || 'otra persona';
-            return NextResponse.json({ message: taken.some((t) => t.is_customer === false)
-                ? `Ese teléfono ya es de ${quien}, del personal.`
-                : `Ese teléfono está en la ficha del cliente ${quien}. Usá otro teléfono o corregí esa ficha en Clientes.` }, { status: 409 });
-        }
+        // El personal tiene prioridad sobre fichas de clientes con el mismo número; dos del personal, no.
+        const { data: taken } = await supabase.from('profiles').select('full_name').eq('tel_norm', phoneClean).eq('is_customer', false).limit(1);
+        if (taken?.length) return NextResponse.json({ message: `Ese teléfono ya es de ${taken[0].full_name?.trim() || 'otra persona'}, del personal.` }, { status: 409 });
 
         // 1. Crear usuario en Auth. El email es interno (solo lo exige Supabase); se ingresa con teléfono + contraseña.
         const { data: authData, error: authError } = await supabase.auth.admin.createUser({
@@ -59,21 +55,39 @@ export async function POST(req: Request) {
     }
 }
 
-/** Teléfono de alguien del personal: con él (y su contraseña de siempre) entra en /acceso. */
+/** Teléfono y/o contraseña de alguien del personal (solo encargados). Con ellos entra en /acceso. */
 export async function PATCH(req: Request) {
     if (!(await requireManager())) return NextResponse.json({ message: 'No autorizado' }, { status: 403 });
-    const { id, phone } = await req.json().catch(() => ({}));
-    const phoneClean = normalizePhone(String(phone ?? ''));
-    if (typeof id !== 'string' || !phoneClean) {
-        return NextResponse.json({ message: 'Teléfono inválido (característica y número, ej. 223 615 1152).' }, { status: 400 });
-    }
-    const supabase = await createSessionClient();
-    const { data: taken, error: takenError } = await supabase.from('profiles').select('id').eq('tel_norm', phoneClean).eq('is_customer', false).neq('id', id).limit(1);
-    if (takenError) return NextResponse.json({ message: 'No se pudo revisar el teléfono.' }, { status: 500 });
-    if (taken.length) return NextResponse.json({ message: 'Ese teléfono ya es de otra persona del equipo.' }, { status: 409 });
+    const { id, phone, password } = await req.json().catch(() => ({}));
+    if (typeof id !== 'string' || !id) return NextResponse.json({ message: 'Falta la persona.' }, { status: 400 });
+    if (phone === undefined && password === undefined) return NextResponse.json({ message: 'No hay nada para cambiar.' }, { status: 400 });
 
-    const { data, error } = await supabase.from('profiles').update({ phone: phoneClean }).eq('id', id).eq('is_customer', false).select('id');
-    if (error || !data.length) return NextResponse.json({ message: 'No se pudo guardar el teléfono.' }, { status: 500 });
+    const supabase = await createSessionClient();
+    const { data: persona } = await supabase.from('profiles').select('id').eq('id', id).eq('is_customer', false).maybeSingle();
+    if (!persona) return NextResponse.json({ message: 'Esa persona no es del personal.' }, { status: 404 });
+
+    if (phone !== undefined) {
+        const phoneClean = normalizePhone(String(phone ?? ''));
+        if (!phoneClean) return NextResponse.json({ message: 'Teléfono inválido (característica y número, ej. 223 615 1152).' }, { status: 400 });
+        // El teléfono del personal tiene prioridad sobre fichas de clientes (pueden quedar fichas viejas con el mismo número);
+        // lo que no puede pasar es que dos personas del personal compartan teléfono.
+        const { data: taken, error: takenError } = await supabase.from('profiles').select('full_name').eq('tel_norm', phoneClean).eq('is_customer', false).neq('id', id).limit(1);
+        if (takenError) return NextResponse.json({ message: 'No se pudo revisar el teléfono.' }, { status: 500 });
+        if (taken.length) return NextResponse.json({ message: `Ese teléfono ya es de ${taken[0].full_name?.trim() || 'otra persona del equipo'}.` }, { status: 409 });
+        const { data, error } = await supabase.from('profiles').update({ phone: phoneClean }).eq('id', id).eq('is_customer', false).select('id');
+        if (error || !data.length) return NextResponse.json({ message: 'No se pudo guardar el teléfono.' }, { status: 500 });
+    }
+
+    if (password !== undefined) {
+        if (typeof password !== 'string' || password.length < 10) return NextResponse.json({ message: 'La contraseña debe tener al menos 10 caracteres.' }, { status: 400 });
+        if (!process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) return NextResponse.json({ message: 'El servidor no está configurado.' }, { status: 503 });
+        const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+        const { error } = await admin.auth.admin.updateUserById(id, { password });
+        if (error) {
+            console.error('[staff] contraseña', error.message);
+            return NextResponse.json({ message: 'No se pudo cambiar la contraseña.' }, { status: 500 });
+        }
+    }
     return NextResponse.json({ success: true });
 }
 

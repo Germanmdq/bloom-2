@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+/*
+ * ⛔ NO CORRER. ARCHIVADO EL 2026-12-02.
+ * Desde el 2/12/2026 "bloom nuevo" es la base de PRODUCCIÓN con ventas reales. Este script BORRA todo "bloom nuevo"
+ * y lo reemplaza con "bloom final": perdería las ventas, clientes y saldos reales. Queda solo como referencia.
+ */
 /**
  * npm run sync:desde-final                 → copia completa "bloom final" → "bloom nuevo" (pide escribir SI)
  * npm run sync:desde-final -- --revisar    → solo compara y lista saldos que no cuadran; no escribe nada
@@ -14,6 +19,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { copiar, SQL_NO_CUADRAN, SQL_RESUMEN } from "./sync-core.mjs";
+
+console.error("⛔ Archivado: no se corre. \"bloom nuevo\" es producción y nada la reemplaza.");
+process.exit(1);
 
 const FINAL = "elvifblvjvcbwabhrlco"; // base del local: solo lectura, siempre
 const NUEVO = "zcgctaqzqcpqopforttc"; // base de bloom-2: única que se escribe

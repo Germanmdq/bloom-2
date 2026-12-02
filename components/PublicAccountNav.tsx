@@ -5,7 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { motion, AnimatePresence } from "framer-motion";
-import { IconUser, IconChevronDown, IconLogout, IconSettings } from "@tabler/icons-react";
+import { IconUser, IconChevronDown, IconSettings } from "@tabler/icons-react";
 
 type Props = {
   className?: string;
@@ -84,18 +84,6 @@ export function PublicAccountNav({ className = "", onAfterNavigate, tone = "defa
                     <IconSettings size={14} className="text-text-secondary" />
                     Ver mi cuenta
                 </Link>
-                <div className="h-px bg-background-secondary-default mx-3 my-1" />
-                <button
-                onClick={async () => { 
-                    setIsOpen(false);
-                    await supabase.auth.signOut(); 
-                    onAfterNavigate?.(); 
-                }}
-                className="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-sm font-semibold text-red-500 hover:bg-red-50 transition-colors"
-                >
-                    <IconLogout size={14} />
-                    Cerrar sesión
-                </button>
             </motion.div>
           )}
         </AnimatePresence>

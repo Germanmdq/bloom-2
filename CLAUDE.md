@@ -8,18 +8,11 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - Variables para los avisos push: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY` (sin ellas, "Mi pedido" funciona igual con la pantalla en vivo).
 - No migramos a Cloudflare.
 
-## Sistema nuevo y sistema viejo
-- **Nuevo (el único que se trabaja):** este repo, Vercel `bloom-2`, base "bloom nuevo" (`zcgctaqzqcpqopforttc`).
-- **Viejo (NO SE TOCA):** repo `Germanmdq/bloom`, Vercel `bloom` (https://bloom-khaki-rho.vercel.app), base "bloom final" (`elvifblvjvcbwabhrlco`). Es el que usa hoy el local. A esa base solo se le hacen lecturas (`--read-only`): cero escrituras, reglas o migraciones. No usar `supabase db dump` ahí (puede crear un rol).
-- Plan: aplicar la migración en "bloom nuevo" → `npm run sync:desde-final` → probar → desplegar → repetir la sincronización con el local cerrado, justo antes de empezar a usar bloom-2.
-
-## Sincronización desde "bloom final"
-- `npm run sync:desde-final`: **borra todo** "bloom nuevo" (usuarios incluidos, sin backup) y carga la copia completa. Pide escribir `SI`. No correrlo sin un "SI" explícito del dueño en ese momento, y **nunca después de empezar a usar bloom-2** (borraría los pedidos reales).
-- **No borra:** las reservas (`TABLAS_PROPIAS`), los ajustes de bloom-2 (salvo el plato del día, que viene de "bloom final") ni los teléfonos cargados al personal. Una tabla propia nueva se agrega a `TABLAS_PROPIAS`.
-- `-- --revisar`: compara las dos bases y lista los saldos que no cuadran; no escribe nada.
-- `-- --conservar-admin=TELÉFONO`: conserva además esa cuenta ADMIN de "bloom nuevo".
-- Lee "bloom final" en una sola consulta y reemplaza en una sola operación verificada: si algo no coincide, se deshace todo. Usa la sesión de la CLI de Supabase. Durante la carga pausa los triggers de las tablas de `public` y comprueba que vuelvan a quedar activos.
-- Convierte los estados viejos (`estado_original` guarda el anterior). Los pedidos copiados quedan con `origen = 'local'`.
+## Producción
+- **"bloom nuevo" (`zcgctaqzqcpqopforttc`) es la base de PRODUCCIÓN desde el 2/12/2026 a las 9 (ventas reales). Nada la reemplaza ni la borra.** Solo cambios aditivos, con aprobación del dueño, en una transacción verificada.
+- La sincronización desde "bloom final" está archivada en `scripts/_archivado/` y no se corre nunca (borraba todo "bloom nuevo").
+- Otros scripts viejos de `scripts/` (semillas, migración de proyecto, limpieza, rotar contraseñas, crear admins) se escribieron antes de producción: no correrlos sin revisar qué escriben y sin aprobación.
+- **Sistema viejo (NO SE TOCA):** repo `Germanmdq/bloom`, Vercel `bloom` (https://bloom-khaki-rho.vercel.app), base "bloom final" (`elvifblvjvcbwabhrlco`). A esa base solo se le hacen lecturas (`--read-only`). No usar `supabase db dump` ahí (puede crear un rol).
 
 ## Estados del pedido
 - `recibido → tomado → en_preparacion → listo` (`en_camino` si es delivery) `→ entregado`, más `cancelado`. `pending_payment` es técnico: pago online sin terminar. Todo en `lib/orders/estados.ts`; la base los valida.
@@ -41,7 +34,9 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - **Nombres de pedidos:** siempre con `lib/orders/etiqueta.ts` ("Mesa 7", "Retiro · Ana", "Delivery · Ana") y `#numero_dia`. Los ids internos nunca se muestran. Mesas reales: `lib/mesas.ts`.
 - **Tiempo real:** todo canal se abre con `enVivo()` (`lib/supabase/en-vivo.ts`), que pone la sesión antes de suscribirse. El cliente usa `usePedidoEnVivo`.
 - **Pago y estado van por separado.** Web en efectivo o tarjeta: `payment_method` CASH o CARD, `paid=false`, sigue el circuito normal y se cobra al entregar ("Marcar cobrado" en Pedidos web, `/api/orders/paid`). A cuenta corriente: `cuenta_corriente=true` (necesita cliente). Solo Mercado Pago sin confirmar queda en `pending_payment`: no va a cocina y se puede cancelar.
-- **Personal:** se ingresa con teléfono y contraseña; los errores dicen qué pasó ("Contraseña incorrecta", "Ese teléfono no es del personal"). Las contraseñas usan `PasswordInput` (ojito, sin mayúscula ni corrección automática).
+- **Sesión:** dura hasta "Cerrar sesión" (al final de Mi cuenta, con confirmación; es la única salida). `proxy.ts` vuelve a escribir la cookie con 400 días en cada pantalla, porque Safari recorta a 7 días las que escribe la página. En iPhone, la app instalada tiene su propia sesión: se entra una vez ahí.
+- **Saldo del cliente:** si no debe, Mi cuenta no muestra nada de la cuenta corriente; si debe, "Tenés un saldo de $X" (mismo `profiles.balance` que el panel).
+- **Personal:** se ingresa con teléfono y contraseña; el teléfono de una cuenta del personal tiene prioridad sobre fichas de clientes con el mismo número (dos del personal no pueden compartirlo). En Personal se cargan teléfono y contraseña de cada uno; los errores dicen qué pasó ("Contraseña incorrecta", "Ese teléfono no es del personal"). Las contraseñas usan `PasswordInput` (ojito, sin mayúscula ni corrección automática).
 - **Pago online:** solo para llevar y solo si está configurado en el servidor (`lib/payments/disponible.ts`). Un pedido sin pagar no va a cocina; entra cuando se aprueba el pago (`lib/orders/comanda.ts`).
 - Celular primero: lo esencial sin scroll, textos grandes y botones obvios.
 - **Deuda:** el cliente la ve solo en `/cuenta` → "Mi cuenta corriente", con tono neutro ("Saldo pendiente: $X"). En el panel, "Total adeudado" va solo en Clientes y en Informes. Nada de etiquetas de deuda en mesas ni POS.
@@ -74,7 +69,7 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - Una sola entrada: `/acceso`. Un solo campo de teléfono: si es del personal, pide la contraseña; si es cliente, entra directo. No se pregunta nada más hasta cerrar sesión. El teléfono del personal se carga en Dashboard → Personal. Es personal quien tiene `is_customer = false`: los clientes también tienen un `role` guardado.
 - Los teléfonos se comparan por `profiles.tel_norm`. Si está repetido, no se entra a ninguna cuenta: hay que hablar con el local.
 - Clientes entran sin contraseña; el staff (ADMIN, MANAGER, WAITER, KITCHEN) entra con contraseña (`/api/auth/staff-login`).
-- Admin: teléfono 2236151152 (existe solo en "bloom nuevo": la sincronización la borra, salvo con `--conservar-admin`). La contraseña se cambia en `/dashboard/password`.
+- Admin: teléfono 2236151152. La contraseña se cambia en `/dashboard/password`.
 
 ## No tocar
 - Colores verde, amarillo y rojo de las tarjetas de mesas (`app/dashboard/tables/page.tsx`).
@@ -91,7 +86,6 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - En paralelo se evalúa Cloudflare OS en `~/Proyectos/bloom-os` como capa de consultas y operación sobre Bloom. Bloom sigue siendo el sistema principal.
 
 ## Pendientes
-- Falta la sincronización final (con el local cerrado, justo antes de empezar a usar bloom-2).
 - Definir la modalidad de los productos dudosos (`~/Documents/bloom-2-revisar/productos-modalidad.md`).
 - Teléfonos de clientes repetidos o incompletos: revisarlos a mano antes de abrir (no se corrigen solos).
 - Login sin contraseña: quien conozca el teléfono de un cliente puede entrar a su cuenta (no hay código por SMS).

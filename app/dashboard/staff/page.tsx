@@ -19,6 +19,8 @@ export default function StaffPage() {
     const [isAddingDelivery, setIsAddingDelivery] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [deleteId, setDeleteId] = useState<string | null>(null);
+    const [editando, setEditando] = useState<{ id: string; nombre: string; phone: string; original: string; password: string } | null>(null);
+    const [guardando, setGuardando] = useState(false);
     const [newStaff, setNewStaff] = useState({ phone: "", fullName: "", role: "WAITER", password: "" });
     const [newDelivery, setNewDelivery] = useState({ name: "" });
 
@@ -28,6 +30,7 @@ export default function StaffPage() {
         setIsAdding(false);
         setIsAddingDelivery(false);
         setDeleteId(null);
+        setEditando(null);
     });
 
     useEffect(() => {
@@ -88,18 +91,25 @@ export default function StaffPage() {
         setLoading(false);
     }
 
-    async function cambiarTelefono(profile: { id: string; full_name?: string | null; phone?: string | null }) {
-        const phone = window.prompt(`Teléfono de ${profile.full_name || "esta persona"} (sin 0 ni 15). Con él entra en /acceso:`, profile.phone ?? "");
-        if (!phone?.trim()) return;
-        setError("");
+    async function guardarAcceso(e: React.FormEvent) {
+        e.preventDefault();
+        if (!editando) return;
+        const cambios: Record<string, string> = {};
+        if (editando.phone.trim() !== (editando.original ?? "")) cambios.phone = editando.phone;
+        if (editando.password) cambios.password = editando.password;
+        if (!Object.keys(cambios).length) { setEditando(null); return; }
+        setGuardando(true);
+        setError(null);
         const res = await fetch('/api/staff', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: profile.id, phone }),
+            body: JSON.stringify({ id: editando.id, ...cambios }),
         }).catch(() => null);
         const out = await res?.json().catch(() => null);
-        if (!res?.ok) setError(out?.message || "No se pudo guardar el teléfono.");
-        else fetchEverything();
+        setGuardando(false);
+        if (!res?.ok) { setError(out?.message || "No se pudo guardar."); return; }
+        setEditando(null);
+        fetchEverything();
     }
 
     async function confirmDelete() {
@@ -175,8 +185,8 @@ export default function StaffPage() {
                                 <div className="flex items-center gap-2 text-text-secondary mb-8 lowercase">
                                     <IconMail size={12} />
                                     <span className="text-xs font-semibold tracking-tight">{profile.phone || "Sin teléfono"}</span>
-                                    <button onClick={() => void cambiarTelefono(profile)} className="min-h-[44px] px-2 text-sm font-semibold text-accent-700 underline">
-                                        {profile.phone ? "Cambiar" : "Agregar"}
+                                    <button onClick={() => { setError(null); setEditando({ id: profile.id, nombre: profile.full_name || "esta persona", phone: profile.phone ?? "", original: profile.phone ?? "", password: "" }); }} className="min-h-[44px] px-2 text-sm font-semibold text-accent-700 underline">
+                                        Teléfono y contraseña
                                     </button>
                                 </div>
 
@@ -202,6 +212,28 @@ export default function StaffPage() {
                             <div className="absolute top-[-20%] right-[-10%] w-40 h-40 bg-background-secondary-default rounded-full blur-3xl opacity-50 group-hover:opacity-100 transition-opacity" />
                         </motion.div>
                     ))}
+                </div>
+            )}
+
+            {/* TELÉFONO Y CONTRASEÑA DE UN EMPLEADO */}
+            {editando && (
+                <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center">
+                    <form onSubmit={guardarAcceso} role="dialog" aria-modal="true" aria-label="Teléfono y contraseña" className="w-full max-w-md space-y-4 rounded-2xl bg-background-primary-default p-6 shadow-dropdown">
+                        <h3 className="text-xl font-semibold text-text-primary">Acceso de {editando.nombre}</h3>
+                        <label className="block">
+                            <span className="mb-1 block text-sm font-semibold text-text-secondary">Teléfono (sin 0 ni 15). Con él entra en /acceso</span>
+                            <InputBase type="tel" inputMode="tel" autoComplete="off" value={editando.phone} onChange={(e) => setEditando({ ...editando, phone: e.target.value })} placeholder="223 615 1152" size="large" fieldClassName="w-full" />
+                        </label>
+                        <label className="block">
+                            <span className="mb-1 block text-sm font-semibold text-text-secondary">Contraseña nueva (dejala vacía para no cambiarla; mínimo 10)</span>
+                            <PasswordInput autoComplete="new-password" minLength={10} value={editando.password} onChange={(e) => setEditando({ ...editando, password: e.target.value })} fieldClassName="w-full" />
+                        </label>
+                        {error && <p className="rounded-xl bg-red-50 p-3 text-base font-semibold text-red-700">{error}</p>}
+                        <div className="grid grid-cols-2 gap-2">
+                            <Button type="button" variant="secondary" size="large" onClick={() => setEditando(null)}>Cancelar</Button>
+                            <Button type="submit" variant="primary" size="large" disabled={guardando}>{guardando ? "Guardando…" : "Guardar"}</Button>
+                        </div>
+                    </form>
                 </div>
             )}
 

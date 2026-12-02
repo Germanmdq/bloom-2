@@ -13,7 +13,6 @@
     "upload:fachada": "node scripts/upload-fachada-to-supabase.mjs",
     "upload:menu-category": "node scripts/upload-menu-category-image.mjs",
     "upload:menu-categories-batch": "node scripts/upload-category-images-batch.mjs",
-    "sync:desde-final": "node scripts/sync-desde-final.mjs",
     "deploy": "node scripts/push-to-github.mjs",
     "test:e2e": "playwright test",
     "test:e2e:limpiar": "E2E_DB=1 playwright test --grep @limpiar --pass-with-no-tests"

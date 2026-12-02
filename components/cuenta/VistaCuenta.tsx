@@ -79,28 +79,26 @@ export function VistaCuenta({ cuenta, activo, pago, datos }: {
         )}
       </section>
 
-      <section className="glass-card p-4">
-        <h2 className={TITULO}>Mi cuenta corriente</h2>
-        <p className="mt-0.5 text-xl font-semibold text-text-primary">
-          {cuenta.balance > 0 ? `Saldo pendiente: ${money(cuenta.balance)}` : "Al día"}
-        </p>
-        {cuenta.balance < 0 && <p className="text-base font-semibold text-text-secondary">Saldo a favor: {money(-cuenta.balance)}</p>}
-        {(cuenta.movements.length > 0 || (cuenta.balance > 0 && pago)) && (
+      {/* Si no debe nada, no se muestra nada de la cuenta corriente. Mismo saldo que el panel (profiles.balance). */}
+      {cuenta.balance > 0 && (
+        <section className="glass-card p-4" data-saldo>
+          <h2 className={TITULO}>Mi cuenta corriente</h2>
+          <p className="mt-0.5 text-xl font-semibold text-text-primary">Tenés un saldo de {money(cuenta.balance)}</p>
           <details>
             <summary className={`${ENLACE} cursor-pointer leading-[44px]`}>Ver detalle</summary>
-            {cuenta.balance > 0 && pago}
+            {pago}
             <ul className="divide-y divide-border-table">
               {cuenta.movements.map((m) => (
                 <li key={m.id} className="flex items-center justify-between gap-3 py-2 text-base">
                   <span className="font-medium text-text-secondary">{fecha(m.date)}</span>
-                  <span className="min-w-0 flex-1 font-semibold text-text-primary">{m.detail}</span>
+                  <span className="min-w-0 flex-1 font-semibold text-text-primary">{m.type === "pago" ? "Abono" : "Pedido a cuenta"}</span>
                   <span className="shrink-0 font-semibold text-text-primary">{m.type === "pago" ? "−" : "+"} {money(m.amount)}</span>
                 </li>
               ))}
             </ul>
           </details>
-        )}
-      </section>
+        </section>
+      )}
 
       <section className="glass-card p-4">
         <h2 className={TITULO}>Mis datos</h2>

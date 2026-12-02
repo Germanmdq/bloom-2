@@ -59,6 +59,17 @@ test("todas las pantallas del panel abren rápido y sin errores", async ({ page 
   expect(errores).toEqual([]);
 });
 
+test("Personal: teléfono y contraseña de cada empleado, con ojito (sin guardar)", async ({ page }) => {
+  await entrarComoStaff(page);
+  await page.goto("/dashboard/staff");
+  await page.getByRole("button", { name: "Teléfono y contraseña" }).first().click();
+  const dialogo = page.getByRole("dialog", { name: "Teléfono y contraseña" });
+  await expect(dialogo.getByPlaceholder("223 615 1152")).toBeVisible();
+  await expect(dialogo.getByRole("button", { name: "Mostrar contraseña" })).toBeVisible();
+  await dialogo.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dialogo).toHaveCount(0);
+});
+
 test("clientes: ficha, 'Ver como lo ve el cliente' y registrar pago visibles", async ({ page }) => {
   await entrarComoStaff(page);
   await page.goto("/dashboard/clientes");

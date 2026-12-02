@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
-import { supabaseSessionCookieOptions } from "@/lib/supabase/cookie-options";
+import { esCookieDeSesion, supabaseSessionCookieOptions } from "@/lib/supabase/cookie-options";
 
 export async function proxy(request: NextRequest) {
   // API de Bloom OS: se autentica con token propio; no necesita sesión de Supabase.
@@ -31,6 +31,17 @@ export async function proxy(request: NextRequest) {
   // El rol lo controlan app/dashboard/layout.tsx, cada API y las reglas RLS de la base.
   const { data } = await supabase.auth.getClaims();
   const { pathname } = request.nextUrl;
+
+  // Safari (también la app instalada en iPhone) le pone 7 días a las cookies que escribe la página. Al abrir
+  // una pantalla, el servidor vuelve a escribir la sesión con 400 días: así dura hasta que toque "Cerrar sesión".
+  if (data?.claims && request.headers.get("sec-fetch-dest") === "document") {
+    const yaEscritas = new Set(response.cookies.getAll().map((c) => c.name));
+    for (const c of request.cookies.getAll()) {
+      if (esCookieDeSesion(c.name) && !yaEscritas.has(c.name)) {
+        response.cookies.set(c.name, c.value, { ...supabaseSessionCookieOptions });
+      }
+    }
+  }
 
   if (!data?.claims) {
     if (pathname.startsWith("/cuenta")) return NextResponse.redirect(new URL("/acceso?redirect=/cuenta", request.url));

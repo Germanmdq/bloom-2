@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { chromium, expect, test } from "@playwright/test";
 import { entrarComoCliente, hacerPedido } from "./acciones";
-import { cambiarEstado, hayDB, NOMBRE_PRUEBA, pedido, telefonoPrueba } from "./db";
+import { cambiarEstado, hayDB, NOMBRE_PRUEBA, pedido, sql, telefonoPrueba } from "./db";
 
 /**
  * Cliente en el celular: alta, pedidos de las tres formas, "Mi cuenta" en vivo, datos y salir.
@@ -53,16 +53,74 @@ for (const forma of ["retiro", "delivery", "mesa"] as const) {
   });
 }
 
-test("Mi cuenta: editar datos y salir; al volver entra sin contraseña", async ({ page }) => {
+test("Mi cuenta: editar datos y la cuenta corriente solo aparece si debe", async ({ page }) => {
   await entrarComoCliente(page, TEL);
   await page.goto("/cuenta");
+  await expect(page.locator("[data-saldo]")).toHaveCount(0);
+  await expect(page.getByText(/Al día|Sin saldo pendiente|Mi cuenta corriente/)).toHaveCount(0);
   await page.getByRole("button", { name: "Editar" }).click();
   await page.getByLabel(/Dirección/).fill("Calle de prueba 456");
   await page.getByRole("button", { name: /GUARDAR/i }).click();
   await page.waitForURL((u) => u.pathname === "/menu");
   await page.goto("/cuenta");
   await expect(page.getByText("Calle de prueba 456")).toBeVisible();
-  await page.getByRole("button", { name: /Salir/ }).click();
-  await page.waitForURL(/\/acceso/);
+  // Con una deuda (pedido a cuenta de prueba de $1.234): aparece la card con el mismo saldo que ve el panel.
+  sql(`insert into public.orders (customer_id, customer_name, items, total, status, paid, cuenta_corriente, origen, order_type)
+       select id, '${NOMBRE_PRUEBA}', '[]'::jsonb, 1234, 'entregado', false, true, 'local', 'LOCAL' from public.profiles
+       where tel_norm = '${TEL}' and full_name like '${NOMBRE_PRUEBA}%' and is_customer`, true);
+  await page.reload();
+  await expect(page.locator("[data-saldo]")).toContainText("Tenés un saldo de $1.234");
+  await page.locator("[data-saldo] summary").click();
+  await expect(page.locator("[data-saldo]")).toContainText("Pedido a cuenta");
+});
+
+test("la sesión sigue al cerrar y reabrir el navegador, y con el acceso vencido", async ({ browser }, info) => {
+  const dir = info.outputPath("perfil");
+  const abrir = () => chromium.launchPersistentContext(dir, { channel: "chrome", headless: true, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: info.project.use.baseURL });
+  let ctx = await abrir();
+  await entrarComoCliente(ctx.pages()[0] ?? (await ctx.newPage()), TEL);
+  await ctx.close();
+  ctx = await abrir();
+  let p = ctx.pages()[0] ?? (await ctx.newPage());
+  await p.goto("/cuenta");
+  await expect(p).toHaveURL(/\/cuenta/);
+  // La cookie la vuelve a escribir el servidor con vencimiento largo (Safari recorta a 7 días las que escribe la página).
+  const sesion = (await ctx.cookies()).filter((c) => /^sb-.*-auth-token/.test(c.name));
+  expect(sesion.length).toBeGreaterThan(0);
+  for (const c of sesion) expect((c.expires * 1000 - Date.now()) / 864e5).toBeGreaterThan(300);
+  // Simula que pasó más de una hora: el acceso vence y se renueva solo.
+  const valor = sesion.sort((a, b) => a.name.localeCompare(b.name)).map((c) => c.value).join("");
+  const ses = JSON.parse(Buffer.from(valor.replace(/^base64-/, ""), "base64url").toString());
+  ses.expires_at = Math.floor(Date.now() / 1000) - 60;
+  const nuevo = "base64-" + Buffer.from(JSON.stringify(ses)).toString("base64url");
+  await ctx.clearCookies({ name: /^sb-.*auth-token/ });
+  const base = sesion[0];
+  const partes = nuevo.match(/.{1,3180}/g)!;
+  await ctx.addCookies(partes.length === 1
+    ? [{ ...base, name: base.name.replace(/\.\d+$/, ""), value: nuevo }]
+    : partes.map((v, i) => ({ ...base, name: base.name.replace(/\.\d+$/, "") + "." + i, value: v })));
+  await p.goto("/cuenta");
+  await expect(p).toHaveURL(/\/cuenta/);
+  await ctx.close();
+  ctx = await abrir();
+  p = ctx.pages()[0] ?? (await ctx.newPage());
+  await p.goto("/cuenta");
+  await expect(p).toHaveURL(/\/cuenta/);
+  await ctx.close();
+  void browser;
+});
+
+test("Cerrar sesión: está al final de Mi cuenta, pide confirmación y deja afuera", async ({ page }) => {
   await entrarComoCliente(page, TEL);
+  await page.goto("/cuenta");
+  await expect(page.getByRole("button", { name: /Salir/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await page.getByRole("button", { name: "No" }).click();
+  await expect(page).toHaveURL(/\/cuenta/);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await page.getByRole("button", { name: "Sí, cerrar sesión" }).click();
+  await page.waitForURL(/\/acceso/);
+  await page.goto("/cuenta");
+  await expect(page).toHaveURL(/\/acceso/);
+  await entrarComoCliente(page, TEL); // vuelve a entrar solo con el teléfono
 });

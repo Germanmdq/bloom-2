@@ -1,3 +1,8 @@
+/*
+ * ⛔ NO CORRER. ARCHIVADO EL 2026-12-02.
+ * Desde el 2/12/2026 "bloom nuevo" es la base de PRODUCCIÓN con ventas reales. Este script BORRA todo "bloom nuevo"
+ * y lo reemplaza con "bloom final": perdería las ventas, clientes y saldos reales. Queda solo como referencia.
+ */
 /**
  * Lógica de la copia "bloom final" → "bloom nuevo", separada de la conexión para poder probarla.
  * `leer(sql)`     → filas de "bloom final" (siempre solo lectura)

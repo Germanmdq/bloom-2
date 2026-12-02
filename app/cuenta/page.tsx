@@ -24,6 +24,7 @@ export default function CuentaPage() {
   const [error, setError] = useState("");
   const [form, setForm] = useState({ fullName: "", phone: "", address: "" });
   const [editando, setEditando] = useState(false);
+  const [confirmarSalida, setConfirmarSalida] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [payMode, setPayMode] = useState<"total" | "parcial">("total");
@@ -153,9 +154,7 @@ export default function CuentaPage() {
           <Link href="/menu" className="inline-flex items-center gap-2 text-sm font-semibold" style={{ color: GREEN }}>
             <IconArrowLeft size={18} /> Volver al menú
           </Link>
-          <button type="button" onClick={logout} className="inline-flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
-            <IconLogout size={18} /> Salir
-          </button>
+
         </div>
       </header>
 
@@ -229,6 +228,22 @@ export default function CuentaPage() {
           )}
         />
 
+        <section className="pt-4">
+          {confirmarSalida ? (
+            <div className="glass-card p-4">
+              <p className="text-base font-semibold text-text-primary">¿Cerrar la sesión en este teléfono?</p>
+              <p className="mt-1 text-sm text-text-secondary">Para volver a entrar vas a tener que escribir tu teléfono.</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Button type="button" variant="secondary" size="large" onClick={() => setConfirmarSalida(false)}>No</Button>
+                <Button type="button" variant="danger" size="large" onClick={() => void logout()}>Sí, cerrar sesión</Button>
+              </div>
+            </div>
+          ) : (
+            <Button type="button" variant="secondary" size="large" leadingIcon={IconLogout} onClick={() => setConfirmarSalida(true)} className="w-full">
+              Cerrar sesión
+            </Button>
+          )}
+        </section>
       </main>
     </div>
   );
