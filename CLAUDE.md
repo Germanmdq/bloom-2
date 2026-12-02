@@ -33,8 +33,10 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - Informes: función `resumen_ventas`. Los abonos no son ventas.
 
 ## Diseño
-- Se mantiene la interfaz Bloom de siempre (el dueño rechazó el rediseño del 2026-11-30 con shadcn/ui: no volver a proponerlo). Clientes: `app/bloom-ui.css` y `app/menu/menu-pwa.css`. Panel: `app/dashboard/dashboard.css`. Las pantallas nuevas usan esos mismos estilos.
-- **Referencia visual: commit `6855347`.** No se inventa diseño. Inicio, encabezado y barra de abajo son los de ese commit: los dos botones (TAKE AWAY / SALÓN), el video solo en su propio bloque (nunca detrás de los botones) y el plato del día. Sin "Ver Menú Completo".
+- **Interfaz: BoardUI** (elegida por el dueño el 2026-12-01; reemplaza la referencia visual `6855347`). Solo la parte gratuita (MIT), nada de BoardUI Pro. Versión, licencia y cambios propios en `styles/boardui/README.md`. No usar su CLI.
+- Colores y letra: variables de `styles/boardui` (por ejemplo, `bg-background-primary-default`, `text-text-primary`). Acento: verde de Bloom (`app/globals.css`). Componentes en `components/base`; botones y campos con `size="large"` (48 px). `Button` usa `type="button"`: en un formulario hay que poner `type="submit"`.
+- Estilos propios: `app/bloom-ui.css`, `app/menu/menu-pwa.css` y `app/dashboard/dashboard.css`, siempre dentro de `@layer components`, para que no tapen las clases ni los colores de las mesas.
+- **Inicio (disposición fija):** los dos botones (TAKE AWAY / SALÓN), el video solo en su propio bloque (nunca detrás de los botones) y el plato del día. Sin "Ver Menú Completo".
 - **Mi cuenta** (`components/cuenta/VistaCuenta.tsx`) son 4 cards: pedido en curso, mis pedidos, cuenta corriente y mis datos. Es la misma pantalla que "Ver como lo ve el cliente".
 - **Nombres de pedidos:** siempre con `lib/orders/etiqueta.ts` ("Mesa 7", "Retiro · Ana", "Delivery · Ana") y `#numero_dia`. Los ids internos nunca se muestran. Mesas reales: `lib/mesas.ts`.
 - **Tiempo real:** todo canal se abre con `enVivo()` (`lib/supabase/en-vivo.ts`), que pone la sesión antes de suscribirse. El cliente usa `usePedidoEnVivo`.

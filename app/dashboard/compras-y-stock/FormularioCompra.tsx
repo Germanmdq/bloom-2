@@ -1,5 +1,8 @@
 "use client";
 
+import { NativeSelect } from "@/components/base/select/native-select";
+import { InputBase } from "@/components/base/input/input";
+import { Button } from "@/components/base/buttons/button";
 import { useState } from "react";
 import { useInsumosByProveedor, useRegistrarCompra, useCreateInsumo } from "@/lib/hooks/use-compras-stock";
 import { IconShoppingCart, IconFileInvoice, IconCash, IconCreditCard, IconPlus, IconX, IconCheck, IconSearch, IconBuildingStore } from "@tabler/icons-react";
@@ -123,13 +126,13 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
         <section className="mb-10">
             {!open ? (
                 <div className="flex flex-col gap-3 sm:flex-row">
-                <button onClick={() => setOpen(true)} className="flex-1 p-8 rounded-[2rem] border-2 border-dashed border-gray-200 hover:border-black hover:bg-black hover:text-white transition-all group flex items-center justify-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-gray-100 group-hover:bg-white/20 flex items-center justify-center transition-all">
-                        <IconShoppingCart size={28} className="text-gray-400 group-hover:text-white" />
+                <button onClick={() => setOpen(true)} className="flex-1 p-8 rounded-2xl border-2 border-dashed border-border-table hover:border-accent-600 hover:bg-accent-600 hover:text-white transition-all group flex items-center justify-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-background-secondary-default group-hover:bg-white/20 flex items-center justify-center transition-all">
+                        <IconShoppingCart size={28} className="text-text-secondary group-hover:text-white" />
                     </div>
                     <div className="text-left">
-                        <p className="font-black text-lg uppercase tracking-tight">Registrar Compra</p>
-                        <p className="text-[10px] font-bold uppercase tracking-widest opacity-60">Cargar factura de proveedor</p>
+                        <p className="font-semibold text-lg tracking-tight">Registrar Compra</p>
+                        <p className="text-xs font-semibold opacity-60">Cargar factura de proveedor</p>
                     </div>
                 </button>
                 <div className="flex items-center justify-center"><InvoiceCaptureQr /></div>
@@ -138,29 +141,29 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-white rounded-[2.5rem] border border-gray-100 shadow-xl p-8 md:p-10"
+                    className="bg-background-primary-default rounded-2xl border border-border-table shadow-xl p-8 md:p-10"
                 >
                     <div className="flex items-center justify-between mb-8">
                         <div>
-                            <h2 className="text-2xl font-black uppercase tracking-tight">Nueva Compra</h2>
-                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Formulario transaccional</p>
+                            <h2 className="text-2xl font-semibold tracking-tight">Nueva Compra</h2>
+                            <p className="text-xs font-semibold text-text-secondary ">Formulario transaccional</p>
                         </div>
-                        <div className="flex items-center gap-2"><InvoiceCaptureQr /><button onClick={() => setOpen(false)} className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center hover:bg-red-50 hover:text-red-500 transition-all"><IconX size={18} /></button></div>
+                        <div className="flex items-center gap-2"><InvoiceCaptureQr /><button onClick={() => setOpen(false)} className="w-10 h-10 rounded-xl bg-background-secondary-default flex items-center justify-center hover:bg-red-50 hover:text-red-500 transition-all"><IconX size={18} /></button></div>
                     </div>
 
                     {/* Cabecera */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 p-6 rounded-2xl bg-gray-50/80 border border-gray-100">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 p-6 rounded-2xl bg-background-secondary-default/80 border border-border-table">
                         <div>
-                            <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Proveedor *</label>
+                            <label className="block text-xs font-semibold text-text-secondary mb-2">Proveedor *</label>
                             <div className="flex gap-2">
-                                <select value={proveedorId} onChange={e => handleSelectProveedor(e.target.value)} className="flex-1 h-12 px-4 rounded-xl bg-white border-transparent font-bold outline-none appearance-none cursor-pointer">
+                                <NativeSelect value={proveedorId} onChange={e => handleSelectProveedor(e.target.value)} className="flex-1">
                                     <option value="">Seleccionar...</option>
                                     {proveedores.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-                                </select>
+                                </NativeSelect>
                                 <button 
                                     type="button"
                                     onClick={() => window.dispatchEvent(new CustomEvent('open-provider-modal'))}
-                                    className="w-12 h-12 rounded-xl bg-white flex items-center justify-center text-gray-400 hover:bg-black hover:text-white transition-all shadow-sm"
+                                    className="w-12 h-12 rounded-xl bg-background-primary-default flex items-center justify-center text-text-secondary hover:bg-accent-600 hover:text-white transition-all shadow-sm"
                                     title="Nuevo Proveedor"
                                 >
                                     <IconPlus size={18} />
@@ -168,27 +171,27 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
                             </div>
                         </div>
                         <div>
-                            <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Nro Factura</label>
-                            <input type="text" value={numFactura} onChange={e => setNumFactura(e.target.value)} placeholder="Ej: 0001-00012345" className="w-full h-12 px-4 rounded-xl bg-white border-transparent font-bold outline-none" />
+                            <label className="block text-xs font-semibold text-text-secondary mb-2">Nro Factura</label>
+                            <InputBase type="text" value={numFactura} onChange={e => setNumFactura(e.target.value)} placeholder="Ej: 0001-00012345" size="large" fieldClassName="w-full" />
                         </div>
                         <div>
-                            <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">CUIT (opcional)</label>
-                            <input type="text" value={cuit} onChange={e => setCuit(e.target.value)} placeholder="20-12345678-9" className="w-full h-12 px-4 rounded-xl bg-white border-transparent font-bold outline-none" />
+                            <label className="block text-xs font-semibold text-text-secondary mb-2">CUIT (opcional)</label>
+                            <InputBase type="text" value={cuit} onChange={e => setCuit(e.target.value)} placeholder="20-12345678-9" size="large" fieldClassName="w-full" />
                         </div>
                     </div>
 
                     {/* Método de Pago */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-                        <button onClick={() => setMetodoPago('efectivo')} className={`h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 transition-all border-2 ${metodoPago === 'efectivo' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-gray-100 bg-white text-gray-400'}`}>
+                        <button onClick={() => setMetodoPago('efectivo')} className={`h-14 rounded-2xl font-semibold text-xs flex items-center justify-center gap-2 transition-all border-2 ${metodoPago === 'efectivo' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-border-table bg-background-primary-default text-text-secondary'}`}>
                             <IconCash size={16} /> Efectivo
                         </button>
-                        <button onClick={() => setMetodoPago('mercado_pago')} className={`h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 transition-all border-2 ${metodoPago === 'mercado_pago' ? 'border-sky-500 bg-sky-50 text-sky-700' : 'border-gray-100 bg-white text-gray-400'}`}>
+                        <button onClick={() => setMetodoPago('mercado_pago')} className={`h-14 rounded-2xl font-semibold text-xs flex items-center justify-center gap-2 transition-all border-2 ${metodoPago === 'mercado_pago' ? 'border-sky-500 bg-sky-50 text-sky-700' : 'border-border-table bg-background-primary-default text-text-secondary'}`}>
                             <IconCreditCard size={16} /> Mercado Pago
                         </button>
-                        <button onClick={() => setMetodoPago('transferencia')} className={`h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 transition-all border-2 ${metodoPago === 'transferencia' ? 'border-purple-500 bg-purple-50 text-purple-700' : 'border-gray-100 bg-white text-gray-400'}`}>
+                        <button onClick={() => setMetodoPago('transferencia')} className={`h-14 rounded-2xl font-semibold text-xs flex items-center justify-center gap-2 transition-all border-2 ${metodoPago === 'transferencia' ? 'border-purple-500 bg-purple-50 text-purple-700' : 'border-border-table bg-background-primary-default text-text-secondary'}`}>
                             <IconBuildingStore size={16} /> Santander
                         </button>
-                        <button onClick={() => setMetodoPago('cuenta_corriente')} className={`h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 transition-all border-2 ${metodoPago === 'cuenta_corriente' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-100 bg-white text-gray-400'}`}>
+                        <button onClick={() => setMetodoPago('cuenta_corriente')} className={`h-14 rounded-2xl font-semibold text-xs flex items-center justify-center gap-2 transition-all border-2 ${metodoPago === 'cuenta_corriente' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-border-table bg-background-primary-default text-text-secondary'}`}>
                             <IconFileInvoice size={16} /> Cta. Cte.
                         </button>
                     </div>
@@ -197,8 +200,8 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
                     {proveedorId && (
                         <>
                             <div className="relative mb-4">
-                                <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={18} />
-                                <input
+                                <IconSearch className="pointer-events-none absolute z-10 left-4 top-1/2 -translate-y-1/2 text-text-tertiary" size={18} />
+                                <InputBase
                                     type="text"
                                     value={searchInsumo}
                                     onChange={e => setSearchInsumo(e.target.value)}
@@ -213,26 +216,26 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
                                         }, 200);
                                     }}
                                     placeholder="Buscar o agregar insumo..."
-                                    className="w-full h-12 pl-12 pr-4 rounded-xl bg-gray-50 border-transparent font-bold outline-none text-sm"
+                                    size="large" fieldClassName="w-full pl-12"
                                 />
                                 {searchInsumo !== "" && (
-                                    <div className="absolute z-50 w-full mt-1 bg-white rounded-xl shadow-2xl max-h-48 overflow-y-auto border border-gray-100 p-2">
+                                    <div className="absolute z-50 w-full mt-1 bg-background-primary-default rounded-xl shadow-dropdown max-h-48 overflow-y-auto border border-border-table p-2">
                                         {filteredInsumos.map((ins: any) => (
-                                            <div key={ins.id} onMouseDown={() => addItem(ins)} className="p-3 hover:bg-gray-50 rounded-lg cursor-pointer flex justify-between items-center">
-                                                <span className="font-bold text-sm">{ins.nombre}</span>
-                                                <span className="text-[10px] text-gray-400 font-black uppercase">{ins.unidad}</span>
+                                            <div key={ins.id} onMouseDown={() => addItem(ins)} className="p-3 hover:bg-background-secondary-default rounded-lg cursor-pointer flex justify-between items-center">
+                                                <span className="font-semibold text-sm">{ins.nombre}</span>
+                                                <span className="text-xs text-text-secondary font-semibold ">{ins.unidad}</span>
                                             </div>
                                         ))}
                                         {searchInsumo.trim().length > 0 && (
                                             <div onMouseDown={handleCrearInsumo} className="p-3 mt-1 bg-emerald-50 hover:bg-emerald-100 rounded-lg cursor-pointer text-center border border-dashed border-emerald-200">
-                                                <span className="text-[10px] font-black text-emerald-700 uppercase tracking-widest">
+                                                <span className="text-xs font-semibold text-emerald-700 ">
                                                     <IconPlus size={12} className="inline mr-1" /> Crear &quot;{searchInsumo.trim()}&quot;
                                                 </span>
                                             </div>
                                         )}
                                         {searchInsumo === " " && filteredInsumos.length === 0 && (
                                             <div className="p-3 text-center">
-                                                <span className="text-xs font-bold text-gray-400">No hay insumos creados para este proveedor. Escribí para crear uno.</span>
+                                                <span className="text-xs font-semibold text-text-secondary">No hay insumos creados para este proveedor. Escribí para crear uno.</span>
                                             </div>
                                         )}
                                     </div>
@@ -242,18 +245,18 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
                             {items.length > 0 && (
                                 <div className="space-y-3 mb-8">
                                     {items.map((item, idx) => (
-                                        <div key={item.insumo_id} className="grid grid-cols-12 gap-3 items-center bg-gray-50/50 p-4 rounded-xl">
+                                        <div key={item.insumo_id} className="grid grid-cols-12 gap-3 items-center bg-background-secondary-default/50 p-4 rounded-xl">
                                             <div className="col-span-5 md:col-span-6">
-                                                <p className="font-black text-sm text-gray-900">{item.nombre}</p>
-                                                <p className="text-[9px] font-bold text-gray-400 uppercase">{item.unidad}</p>
+                                                <p className="font-semibold text-sm text-text-primary">{item.nombre}</p>
+                                                <p className="text-xs font-semibold text-text-secondary ">{item.unidad}</p>
                                             </div>
                                             <div className="col-span-3 md:col-span-2 relative">
-                                                <label className="absolute -top-3 left-0 w-full text-center text-[8px] font-black text-gray-400 uppercase tracking-widest">CANTIDAD</label>
-                                                <input type="number" step="0.01" value={item.cantidad} onChange={e => updateItem(idx, 'cantidad', e.target.value)} placeholder="Cant" className="w-full h-10 px-3 mt-1 rounded-lg bg-white font-bold text-sm outline-none text-center" />
+                                                <label className="absolute -top-3 left-0 w-full text-center text-xs font-semibold text-text-secondary ">CANTIDAD</label>
+                                                <InputBase type="number" step="0.01" value={item.cantidad} onChange={e => updateItem(idx, 'cantidad', e.target.value)} placeholder="Cant" size="large" fieldClassName="w-full mt-1" className="text-center" />
                                             </div>
                                             <div className="col-span-3 md:col-span-3 relative">
-                                                <label className="absolute -top-3 left-0 w-full text-center text-[8px] font-black text-gray-400 uppercase tracking-widest">PRECIO UNIDAD</label>
-                                                <input type="number" step="0.01" value={item.precio_unitario} onChange={e => updateItem(idx, 'precio_unitario', e.target.value)} placeholder="$/u" className="w-full h-10 px-3 mt-1 rounded-lg bg-white font-bold text-sm outline-none text-center" />
+                                                <label className="absolute -top-3 left-0 w-full text-center text-xs font-semibold text-text-secondary ">PRECIO UNIDAD</label>
+                                                <InputBase type="number" step="0.01" value={item.precio_unitario} onChange={e => updateItem(idx, 'precio_unitario', e.target.value)} placeholder="$/u" size="large" fieldClassName="w-full mt-1" className="text-center" />
                                             </div>
                                             <div className="col-span-1 pt-1">
                                                 <button onClick={() => removeItem(idx)} className="w-8 h-8 rounded-lg flex items-center justify-center text-red-400 hover:bg-red-50">
@@ -266,27 +269,27 @@ export function FormularioCompra({ proveedores }: { proveedores: Proveedor[] }) 
                             )}
 
                             {items.length === 0 && (
-                                <div className="mb-8 p-6 rounded-xl bg-gray-50 text-center">
-                                    <p className="text-sm font-bold text-gray-400">Buscá y agregá insumos de {proveedorSeleccionado?.nombre}</p>
+                                <div className="mb-8 p-6 rounded-xl bg-background-secondary-default text-center">
+                                    <p className="text-sm font-semibold text-text-secondary">Buscá y agregá insumos de {proveedorSeleccionado?.nombre}</p>
                                 </div>
                             )}
                         </>
                     )}
 
                     {/* Footer */}
-                    <div className="flex items-center justify-between pt-6 border-t border-gray-100">
+                    <div className="flex items-center justify-between pt-6 border-t border-border-table">
                         <div>
-                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Compra</p>
-                            <p className="text-3xl font-black text-gray-900">${total.toLocaleString('es-AR')}</p>
+                            <p className="text-xs font-semibold text-text-secondary ">Total Compra</p>
+                            <p className="text-3xl font-semibold text-text-primary">${total.toLocaleString('es-AR')}</p>
                         </div>
-                        <button
+                        <Button
                             onClick={handleSubmit}
                             disabled={!proveedorId || items.length === 0 || registrarCompra.isPending}
-                            className="h-14 px-10 rounded-2xl bg-black text-white font-black text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none flex items-center gap-3 shadow-xl"
+                            variant="primary" size="large" type="submit"
                         >
                             <IconCheck size={18} />
                             {registrarCompra.isPending ? 'Procesando...' : 'Confirmar Compra'}
-                        </button>
+                        </Button>
                     </div>
                 </motion.div>
             )}

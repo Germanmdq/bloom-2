@@ -1,24 +1,44 @@
 @import "tailwindcss";
+@import "../styles/boardui/theme.css";
+@import "../styles/boardui/typography.css";
+
+/* BoardUI oscurece con la clase .dark; Bloom usa siempre el modo claro. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Acento de BoardUI = verde inglés de Bloom */
+@theme {
+  --color-accent-50: #eef4f0;
+  --color-accent-100: #d4e4dc;
+  --color-accent-200: #a8c9b8;
+  --color-accent-300: #7aab92;
+  --color-accent-400: #528a6f;
+  --color-accent-500: #3d6b52;
+  --color-accent-600: #2d4a3e;
+  --color-accent-700: #243d32;
+  --color-accent-800: #1a3028;
+  --color-accent-900: #142620;
+  --color-accent-950: #0c1813;
+}
 
 @theme {
   /* Bloom logo — oliva (#7A765A) + crema (#F2F0E6) */
-  --color-bloom-50: #f8f7f3;
-  --color-bloom-100: #eceae0;
-  --color-bloom-200: #ddd8c8;
-  --color-bloom-300: #c4c0aa;
-  --color-bloom-400: #a39a7f;
-  --color-bloom-500: #8a8368;
-  --color-bloom-600: #7a765a;
-  --color-bloom-700: #5f5c46;
-  --color-bloom-800: #4a4838;
-  --color-bloom-900: #3d3b2f;
+  --color-bloom-50: var(--color-accent-50);
+  --color-bloom-100: var(--color-accent-50);
+  --color-bloom-200: var(--color-neutral-200);
+  --color-bloom-300: var(--color-neutral-300);
+  --color-bloom-400: var(--color-neutral-400);
+  --color-bloom-500: var(--color-accent-500);
+  --color-bloom-600: var(--color-accent-600);
+  --color-bloom-700: var(--color-accent-700);
+  --color-bloom-800: var(--color-accent-800);
+  --color-bloom-900: var(--color-accent-900);
 
-  --color-bloom-cream: #f2f0e6;
-  --color-bloom-page: #f7f5ef;
+  --color-bloom-cream: var(--color-neutral-100);
+  --color-bloom-page: var(--color-neutral-100);
 
   /* Acento cálido (reemplaza amarillo/naranja puro) */
-  --color-bloom-gold: #c4b896;
-  --color-bloom-gold-dark: #a89868;
+  --color-bloom-gold: var(--color-accent-200);
+  --color-bloom-gold-dark: var(--color-accent-500);
 
   /* Local — verde inglés (fachada / identidad del salón) */
   --color-english-50: #eef4f0;
@@ -66,10 +86,10 @@
   --color-dark-800: #1f2937;
   --color-dark-900: #111827;
 
-  --color-chocolate: #4a4838;
-  --color-piedra: #2c2a24;
-  --color-crema: #f2f0e6;
-  --color-gris: #7a736e;
+  --color-chocolate: var(--color-accent-600);
+  --color-piedra: var(--color-neutral-950);
+  --color-crema: var(--color-neutral-100);
+  --color-gris: var(--color-neutral-500);
 
   /* Loaded once in app/layout.tsx (next/font Inter → --font-inter on <html>) */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
@@ -220,8 +240,8 @@
 
 body {
   font-family: var(--font-sans);
-  background-color: var(--color-bloom-page);
-  color: var(--color-piedra);
+  background-color: var(--color-background-secondary-default);
+  color: var(--color-text-primary);
   -webkit-font-smoothing: antialiased;
 }
 

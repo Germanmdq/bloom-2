@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/base/buttons/button";
 import { arsFormatter } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { motion, useDragControls, PanInfo } from "framer-motion";
@@ -149,28 +150,28 @@ export default function OptionSheet({
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={{ top: 0, bottom: 0.7 }}
         onDragEnd={handleDragEnd}
-        className="relative w-full max-w-lg bg-white rounded-t-[28px] shadow-2xl max-h-[92vh] flex flex-col z-[160]"
+        className="relative w-full max-w-lg bg-background-primary-default rounded-t-2xl shadow-dropdown max-h-[92vh] flex flex-col z-[160]"
       >
         {/* Zona para arrastrar hacia abajo */}
         <div
           onPointerDown={(e) => dragControls.start(e)}
-          className="pt-2.5 pb-3 px-5 cursor-grab touch-none select-none border-b border-[#c4b896]/20"
+          className="pt-2.5 pb-3 px-5 cursor-grab touch-none select-none border-b border-border-table/20"
         >
           <div className="w-10 h-1.5 rounded-full bg-[#d9d4c2] mx-auto mb-3" />
           <div className="flex items-center gap-3">
             <div className="flex-1 min-w-0">
               {categoryName && (
-                <small className="text-[10px] font-bold uppercase tracking-widest text-[#7a765a]">
+                <small className="text-xs font-semibold text-text-secondary">
                   {categoryName}
                 </small>
               )}
-              <h2 className="font-extrabold text-xl text-[#4b4e38] leading-tight truncate">{item.name}</h2>
+              <h2 className="font-semibold text-xl text-text-primary leading-tight truncate">{item.name}</h2>
             </div>
             <button
               type="button"
               onClick={onClose}
               onPointerDown={(e) => e.stopPropagation()}
-              className="w-9 h-9 rounded-full bg-[#f2f0e6] text-[#4b4e38] flex items-center justify-center shrink-0"
+              className="w-9 h-9 rounded-full bg-background-secondary-default text-text-primary flex items-center justify-center shrink-0"
               aria-label="Cerrar"
             >
               <X size={18} />
@@ -183,16 +184,16 @@ export default function OptionSheet({
             <img
               src={image || FALLBACK_IMAGE}
               alt=""
-              className="w-20 h-20 rounded-2xl object-cover bg-[#edeae0] shrink-0"
+              className="w-20 h-20 rounded-2xl object-cover bg-background-secondary-default shrink-0"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = FALLBACK_IMAGE;
               }}
             />
             <div className="min-w-0">
               {item.description && (
-                <p className="text-[13px] text-[#6b6756] leading-relaxed">{item.description}</p>
+                <p className="text-[13px] text-text-secondary leading-relaxed">{item.description}</p>
               )}
-              <span className="block mt-1 font-extrabold text-lg text-[#4b4e38]">
+              <span className="block mt-1 font-semibold text-lg text-text-primary">
                 {variant || item.variants.length === 1
                   ? formatCurrency(unitPrice)
                   : `Desde ${formatCurrency(item.price)}`}
@@ -249,10 +250,10 @@ export default function OptionSheet({
                       key={choice}
                       type="button"
                       onClick={() => togglePick(choice)}
-                      className={`min-h-11 rounded-xl border-2 px-2.5 py-2.5 text-left text-xs font-bold leading-tight transition-all duration-150 ${
+                      className={`min-h-11 rounded-xl border-2 px-2.5 py-2.5 text-left text-xs font-semibold leading-tight transition-all duration-150 ${
                         active
-                          ? "border-[#56715e] bg-[#56715e] text-[#f5e8ca] shadow-[0_5px_14px_rgba(86,113,94,0.30)]"
-                          : "border-[#b7c6b9] bg-[#fffdf8] text-[#365342] shadow-[0_2px_7px_rgba(54,83,66,0.10)] hover:border-[#56715e] hover:bg-[#f4f8f4] hover:shadow-[0_4px_10px_rgba(86,113,94,0.18)]"
+                          ? "border-[#56715e] bg-[#56715e] text-white shadow-[0_5px_14px_rgba(86,113,94,0.30)]"
+                          : "border-[#b7c6b9] bg-background-primary-default text-[#365342] shadow-[0_2px_7px_rgba(54,83,66,0.10)] hover:border-[#56715e] hover:bg-[#f4f8f4] hover:shadow-[0_4px_10px_rgba(86,113,94,0.18)]"
                       }`}
                     >
                       {choice}
@@ -264,22 +265,22 @@ export default function OptionSheet({
           )}
 
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#7a765a]">Cantidad</span>
-            <div className="flex items-center gap-3 bg-[#f2f0e6] px-3 py-1.5 rounded-full border border-[#c4b896]/30">
+            <span className="text-xs font-semibold text-text-secondary">Cantidad</span>
+            <div className="flex items-center gap-3 bg-background-secondary-default px-3 py-1.5 rounded-full border border-border-table/30">
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 disabled={quantity <= 1}
-                className="p-1 rounded-full text-[#4b4e38] disabled:opacity-30"
+                className="p-1 rounded-full text-text-primary disabled:opacity-30"
                 aria-label="Disminuir cantidad"
               >
                 <Minus size={16} />
               </button>
-              <span className="font-bold text-sm min-w-[20px] text-center text-[#4b4e38]">{quantity}</span>
+              <span className="font-semibold text-sm min-w-[20px] text-center text-text-primary">{quantity}</span>
               <button
                 type="button"
                 onClick={() => setQuantity((q) => q + 1)}
-                className="p-1 rounded-full text-[#4b4e38]"
+                className="p-1 rounded-full text-text-primary"
                 aria-label="Aumentar cantidad"
               >
                 <Plus size={16} />
@@ -288,11 +289,11 @@ export default function OptionSheet({
           </div>
         </div>
 
-        <div className="px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[#c4b896]/20 bg-white">
-          <button type="button" onClick={handleAdd} className="primary-action !mt-0">
+        <div className="px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-border-table/20 bg-background-primary-default">
+          <Button type="button" onClick={handleAdd} variant="primary" size="large">
             <ShoppingBag size={20} />
             <span>Agregar al pedido · {formatCurrency(unitPrice * quantity)}</span>
-          </button>
+          </Button>
         </div>
       </motion.div>
     </div>
@@ -302,7 +303,7 @@ export default function OptionSheet({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="text-xs font-black uppercase tracking-wider text-[#4b4e38] mb-2">{title}</h3>
+      <h3 className="text-xs font-semibold text-text-primary mb-2">{title}</h3>
       {children}
     </section>
   );
@@ -328,10 +329,10 @@ function ChoiceButtons({
             key={choice}
             type="button"
             onClick={() => onChange(index)}
-            className={`min-h-11 rounded-xl border-2 px-2.5 py-2.5 text-left text-xs font-bold leading-tight transition-all duration-150 ${
+            className={`min-h-11 rounded-xl border-2 px-2.5 py-2.5 text-left text-xs font-semibold leading-tight transition-all duration-150 ${
               active
-                ? "border-[#56715e] bg-[#56715e] text-[#f5e8ca] shadow-[0_5px_14px_rgba(86,113,94,0.30)]"
-                : "border-[#b7c6b9] bg-[#fffdf8] text-[#365342] shadow-[0_2px_7px_rgba(54,83,66,0.10)] hover:border-[#56715e] hover:bg-[#f4f8f4] hover:shadow-[0_4px_10px_rgba(86,113,94,0.18)]"
+                ? "border-[#56715e] bg-[#56715e] text-white shadow-[0_5px_14px_rgba(86,113,94,0.30)]"
+                : "border-[#b7c6b9] bg-background-primary-default text-[#365342] shadow-[0_2px_7px_rgba(54,83,66,0.10)] hover:border-[#56715e] hover:bg-[#f4f8f4] hover:shadow-[0_4px_10px_rgba(86,113,94,0.18)]"
             }`}
             aria-pressed={active}
           >

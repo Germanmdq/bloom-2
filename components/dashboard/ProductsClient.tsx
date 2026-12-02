@@ -1,4 +1,7 @@
 "use client";
+import { Button } from "@/components/base/buttons/button";
+import { InputBase } from "@/components/base/input/input";
+import { NativeSelect } from "@/components/base/select/native-select";
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { AnimatePresence } from "framer-motion";
@@ -122,25 +125,25 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
         <div className="pb-20">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
                 <div>
-                    <h2 className="text-4xl font-black tracking-tight text-gray-900">Menú</h2>
-                    <p className="text-gray-500 font-medium">Gestiona productos y precios</p>
+                    <h2 className="text-4xl font-semibold tracking-tight text-text-primary">Menú</h2>
+                    <p className="text-text-secondary font-medium">Gestiona productos y precios</p>
                 </div>
                 <div className="flex gap-3">
-                    <button
+                    <Button
                         onClick={() => setIsAddingCategory(true)}
-                        className="bg-gray-100 px-5 py-3 rounded-2xl font-bold flex items-center gap-2"
+                        variant="secondary" size="large" type="submit"
                     >
                         <IconTag size={18} /> Categorías
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                         onClick={() => {
                             setCurrentProduct({ id: "", name: "", description: "", price: "", category_id: categories[0]?.id });
                             setIsEditing(true);
                         }}
-                        className="bg-black text-white px-6 py-3 rounded-2xl font-bold flex items-center gap-2 shadow-xl"
+                        variant="primary" size="large" type="submit"
                     >
                         <IconPlus size={20} /> Nuevo Item
-                    </button>
+                    </Button>
                 </div>
             </div>
 
@@ -149,13 +152,13 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
                     <div
                         key={category.id}
                         onClick={() => setSelectedCategory(category.name)}
-                        className="cursor-pointer bg-white rounded-[2.5rem] p-8 shadow-sm hover:shadow-xl transition-all border border-gray-50 flex justify-between items-center"
+                        className="cursor-pointer bg-background-primary-default rounded-2xl p-8 shadow-sm hover:shadow-xl transition-all border border-border-table flex justify-between items-center"
                     >
                         <div>
-                            <h3 className="text-2xl font-black">{formatName(category.name)}</h3>
-                            <span className="text-xs text-gray-400 font-bold uppercase">{category.count} Items</span>
+                            <h3 className="text-2xl font-semibold">{formatName(category.name)}</h3>
+                            <span className="text-xs text-text-secondary font-semibold ">{category.count} Items</span>
                         </div>
-                        <IconChevronRight className="text-gray-300" />
+                        <IconChevronRight className="text-text-tertiary" />
                     </div>
                 ))}
             </div>
@@ -163,20 +166,20 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
             {/* Category Modal */}
             <AnimatePresence>
                 {selectedCategory && (
-                    <div className="fixed inset-0 z-40 flex items-center justify-center p-6 bg-black/10 backdrop-blur-md">
-                        <div className="bg-white p-10 rounded-[3.5rem] shadow-2xl w-full max-w-7xl max-h-[90vh] overflow-y-auto">
+                    <div className="fixed inset-0 z-40 flex items-center justify-center p-6 bg-black/10 ">
+                        <div className="bg-background-primary-default p-10 rounded-2xl shadow-dropdown w-full max-w-7xl max-h-[90vh] overflow-y-auto">
                             <div className="flex justify-between items-center mb-10">
-                                <h3 className="text-4xl font-black">{formatName(selectedCategory)}</h3>
+                                <h3 className="text-4xl font-semibold">{formatName(selectedCategory)}</h3>
                                 <div className="flex gap-4">
                                     <button
                                         onClick={() => setIsQuickPricing(!isQuickPricing)}
-                                        className={`px-6 py-3 rounded-2xl font-bold ${isQuickPricing ? 'bg-green-500 text-white' : 'bg-gray-100'}`}
+                                        className={`px-6 py-3 rounded-2xl font-semibold ${isQuickPricing ? 'bg-green-500 text-white' : 'bg-background-secondary-default'}`}
                                     >
                                         {isQuickPricing ? "Guardando..." : "Editar Precios"}
                                     </button>
                                     <button
                                         onClick={() => { setSelectedCategory(null); setIsQuickPricing(false); }}
-                                        className="p-3 bg-gray-100 rounded-full"
+                                        className="p-3 bg-background-secondary-default rounded-full"
                                     >
                                         <IconX />
                                     </button>
@@ -184,44 +187,44 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                                 {productsByCategory[selectedCategory]?.map((product: any) => (
-                                    <div key={product.id} className="bg-gray-50/50 p-6 rounded-[2rem] border border-gray-100">
+                                    <div key={product.id} className="bg-background-secondary-default/50 p-6 rounded-2xl border border-border-table">
                                         <div className="flex justify-between items-start mb-2">
-                                            <h4 className="font-bold flex-1 pr-2">{formatName(product.name)}</h4>
+                                            <h4 className="font-semibold flex-1 pr-2">{formatName(product.name)}</h4>
                                             {!isQuickPricing ? (
-                                                <span className="font-black text-sm shrink-0">${product.price?.toLocaleString('es-AR')}</span>
+                                                <span className="font-semibold text-sm shrink-0">${product.price?.toLocaleString('es-AR')}</span>
                                             ) : (
-                                                <input
+                                                <InputBase
                                                     type="number"
                                                     defaultValue={product.price}
                                                     onBlur={(e) => handleUpdatePrice(product.id, e.target.value)}
-                                                    className="w-24 bg-white border rounded-lg px-2 py-1 text-sm font-bold outline-none focus:border-black"
+                                                    size="large"
                                                 />
                                             )}
                                         </div>
-                                        <p className="text-xs text-gray-400 italic mb-4">{product.description}</p>
-                                        <div className="mt-auto pt-4 border-t border-gray-100/50 flex items-center justify-between">
+                                        <p className="text-xs text-text-secondary italic mb-4">{product.description}</p>
+                                        <div className="mt-auto pt-4 border-t border-border-table/50 flex items-center justify-between">
                                             <div className="flex items-center gap-1.5 bg-orange-50 text-orange-600 px-2.5 py-1 rounded-lg">
                                                 <IconFlame size={12} className="animate-pulse" />
-                                                <span className="text-[10px] font-black uppercase tracking-tight">
+                                                <span className="text-xs font-semibold tracking-tight">
                                                     {product.total_vendidos || 0} vendidos
                                                 </span>
                                             </div>
                                             <div className="flex gap-1">
-                                                <button
+                                                <Button
                                                     onClick={() => {
                                                         setCurrentProduct({ ...product, price: String(product.price), raw_product_id: product.raw_product_id || "" });
                                                         setIsEditing(true);
                                                     }}
-                                                    className="p-2 rounded-xl bg-white border border-gray-200 hover:bg-black hover:text-white transition-all"
+                                                    variant="secondary" size="large" type="submit"
                                                 >
                                                     <IconEdit size={14} />
-                                                </button>
-                                                <button
+                                                </Button>
+                                                <Button
                                                     onClick={() => handleDelete(product.id)}
-                                                    className="p-2 rounded-xl bg-white border border-gray-200 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all"
+                                                    variant="secondary" size="large" type="submit"
                                                 >
                                                     <IconTrash size={14} />
-                                                </button>
+                                                </Button>
                                             </div>
                                         </div>
                                     </div>
@@ -234,42 +237,42 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
 
             {/* New Product Modal */}
             {isEditing && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md">
-                    <div className="bg-white p-10 rounded-[3rem] w-full max-w-md shadow-2xl">
-                        <h3 className="text-2xl font-black mb-6">{currentProduct.id ? "Editar Producto" : "Nuevo Producto"}</h3>
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 ">
+                    <div className="bg-background-primary-default p-10 rounded-2xl w-full max-w-md shadow-dropdown">
+                        <h3 className="text-2xl font-semibold mb-6">{currentProduct.id ? "Editar Producto" : "Nuevo Producto"}</h3>
                         <form onSubmit={handleSave} className="space-y-4">
-                            <input
+                            <InputBase
                                 type="text" required placeholder="Nombre"
                                 value={currentProduct.name}
                                 onChange={e => setCurrentProduct({ ...currentProduct, name: e.target.value })}
-                                className="w-full bg-gray-50 p-4 rounded-2xl outline-none font-bold"
+                                size="large" fieldClassName="w-full"
                             />
-                            <input
+                            <InputBase
                                 type="text" placeholder="Descripción"
                                 value={currentProduct.description}
                                 onChange={e => setCurrentProduct({ ...currentProduct, description: e.target.value })}
-                                className="w-full bg-gray-50 p-4 rounded-2xl outline-none font-bold"
+                                size="large" fieldClassName="w-full"
                             />
-                            <input
+                            <InputBase
                                 type="number" required placeholder="Precio"
                                 value={currentProduct.price}
                                 onChange={e => setCurrentProduct({ ...currentProduct, price: e.target.value })}
-                                className="w-full bg-gray-50 p-4 rounded-2xl outline-none font-bold"
+                                size="large" fieldClassName="w-full"
                             />
-                            <select
+                            <NativeSelect
                                 value={currentProduct.category_id}
                                 onChange={e => setCurrentProduct({ ...currentProduct, category_id: e.target.value })}
-                                className="w-full bg-gray-50 p-4 rounded-2xl outline-none font-bold"
+                                className="w-full"
                             >
                                 {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                            </select>
+                            </NativeSelect>
                             
                             <div className="space-y-1.5 px-1">
-                                <label className="text-[10px] font-black uppercase text-gray-400 ml-1">Vincular para descontar Stock</label>
-                                <select
+                                <label className="text-xs font-semibold text-text-secondary ml-1">Vincular para descontar Stock</label>
+                                <NativeSelect
                                     value={currentProduct.raw_product_id || ""}
                                     onChange={e => setCurrentProduct({ ...currentProduct, raw_product_id: e.target.value })}
-                                    className="w-full bg-gray-50 p-4 rounded-2xl outline-none font-bold text-sm appearance-none cursor-pointer"
+                                    className="w-full"
                                 >
                                     <option value="">No descuenta stock automáticamente</option>
                                     {rawProducts.map((rp: any) => (
@@ -277,16 +280,16 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
                                             {rp.name} (Stock: {rp.current_stock} {rp.unit})
                                         </option>
                                     ))}
-                                </select>
+                                </NativeSelect>
                             </div>
                             {saveError && (
-                                <p className="text-sm font-bold text-red-600 bg-red-50 rounded-2xl px-4 py-3">{saveError}</p>
+                                <p className="text-sm font-semibold text-red-600 bg-red-50 rounded-2xl px-4 py-3">{saveError}</p>
                             )}
                             <div className="flex gap-3">
-                                <button type="button" onClick={() => { setIsEditing(false); setSaveError(null); }} className="flex-1 py-4 bg-gray-100 rounded-2xl font-bold">Cancelar</button>
-                                <button type="submit" disabled={loading} className="flex-1 py-4 bg-black text-white rounded-2xl font-black">
+                                <Button type="button" onClick={() => { setIsEditing(false); setSaveError(null); }} variant="secondary" size="large" className="flex-1">Cancelar</Button>
+                                <Button type="submit" disabled={loading} variant="primary" size="large" className="flex-1">
                                     {loading ? "Guardando..." : "Guardar"}
-                                </button>
+                                </Button>
                             </div>
                         </form>
                     </div>
@@ -295,18 +298,18 @@ export default function ProductsClient({ initialProducts, initialCategories, raw
 
             {/* Add Category Modal */}
             {isAddingCategory && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md">
-                    <div className="bg-white p-10 rounded-[3rem] w-full max-w-sm shadow-2xl">
-                        <h3 className="text-2xl font-black mb-6">Nueva Categoría</h3>
-                        <input
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 ">
+                    <div className="bg-background-primary-default p-10 rounded-2xl w-full max-w-sm shadow-dropdown">
+                        <h3 className="text-2xl font-semibold mb-6">Nueva Categoría</h3>
+                        <InputBase
                             type="text" placeholder="Nombre de categoría"
                             value={newCategoryName}
                             onChange={e => setNewCategoryName(e.target.value)}
-                            className="w-full bg-gray-50 p-4 rounded-2xl outline-none font-bold mb-4"
+                            size="large" fieldClassName="w-full mb-4"
                         />
                         <div className="flex gap-3">
-                            <button onClick={() => setIsAddingCategory(false)} className="flex-1 py-4 bg-gray-100 rounded-2xl font-bold">Cancelar</button>
-                            <button onClick={handleAddCategory} className="flex-1 py-4 bg-black text-white rounded-2xl font-black">Guardar</button>
+                            <Button onClick={() => setIsAddingCategory(false)} variant="secondary" size="large" type="submit" className="flex-1">Cancelar</Button>
+                            <Button onClick={handleAddCategory} variant="primary" size="large" type="submit" className="flex-1">Guardar</Button>
                         </div>
                     </div>
                 </div>

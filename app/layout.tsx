@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Poppins } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import "./bloom-ui.css";
 import Providers from "./providers";
@@ -13,13 +13,7 @@ const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
   display: "swap",
-});
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-poppins",
-  display: "swap",
+  axes: ["opsz"],
 });
 
 export const metadata: Metadata = {
@@ -61,8 +55,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`${inter.variable} ${poppins.variable}`} suppressHydrationWarning>
-      <body className="antialiased text-neutral-900 bg-[#fffdf8]" suppressHydrationWarning>
+    <html lang="es" className={inter.variable} suppressHydrationWarning>
+      <body className="font-sans text-text-primary bg-background-secondary-default antialiased" suppressHydrationWarning>
         <Providers>
           {children}
         </Providers>

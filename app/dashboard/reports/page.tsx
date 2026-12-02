@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@/components/base/buttons/button";
+import { NativeSelect } from "@/components/base/select/native-select";
+import { InputBase } from "@/components/base/input/input";
 import { etiquetaPedido, numeroPedido } from "@/lib/orders/etiqueta";
 import { leerResumen, ResumenNegocio, SummaryCard, type Resumen } from "@/components/dashboard/ResumenNegocio";
 import { rangoPeriodo, type Periodo } from "@/lib/fechas";
@@ -346,23 +349,23 @@ export default function ReportsPage() {
             <header className="flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-8 mb-8 md:mb-16">
                 <div>
                     <div className="flex items-center gap-3 mb-2">
-                        <div className="w-10 h-10 bg-black rounded-xl flex items-center justify-center">
-                            <IconChartPie className="text-[#FFD60A]" size={20} />
+                        <div className="w-10 h-10 bg-accent-600 rounded-xl flex items-center justify-center">
+                            <IconChartPie className="text-accent-200" size={20} />
                         </div>
-                        <h1 className="text-3xl md:text-4xl font-black tracking-tight text-gray-900">Reporte Diario</h1>
+                        <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-text-primary">Reporte Diario</h1>
                     </div>
-                    <p className="text-sm font-bold text-gray-400 uppercase tracking-[0.2em] ml-1">Estatus del negocio en tiempo real</p>
+                    <p className="text-sm font-semibold text-text-secondary ml-1">Estatus del negocio en tiempo real</p>
                 </div>
                 
-                <div className="flex bg-gray-100/80 backdrop-blur-xl p-1 rounded-2xl border border-gray-200">
+                <div className="flex bg-background-secondary-default/80 backdrop-blur-xl p-1 rounded-2xl border border-border-table">
                     {(['hoy', 'semana', 'mes'] as Periodo[]).map((tf) => (
                         <button
                             key={tf}
                             onClick={() => setTimeframe(tf)}
-                            className={`flex-1 md:flex-none px-5 md:px-8 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${
+                            className={`flex-1 md:flex-none px-5 md:px-8 py-2.5 rounded-xl font-semibold text-xs transition-all ${
                                 timeframe === tf 
-                                ? 'bg-white text-black shadow-sm border border-gray-100' 
-                                : 'text-gray-400 hover:text-gray-600'
+                                ? 'bg-background-primary-default text-text-primary shadow-sm border border-border-table' 
+                                : 'text-text-secondary hover:text-text-secondary'
                             }`}
                         >
                             {tf === 'hoy' ? 'Hoy' : tf === 'semana' ? 'Semana' : 'Mes'}
@@ -373,43 +376,43 @@ export default function ReportsPage() {
 
             {loading ? (
                 <div className="flex flex-col items-center justify-center py-40 gap-4">
-                    <IconLoader2 className="animate-spin text-gray-200" size={64} />
-                    <p className="text-gray-400 font-bold uppercase tracking-[0.2em] text-xs">Sincronizando datos...</p>
+                    <IconLoader2 className="animate-spin text-text-tertiary" size={64} />
+                    <p className="text-text-secondary font-semibold text-xs">Sincronizando datos...</p>
                 </div>
             ) : (
                 <div className="space-y-6 md:space-y-12">
                     {/* La caja es del día: con otro período la diferencia no tiene sentido */}
                     {timeframe === 'hoy' && <>
                     {/* APERTURA DE CAJA */}
-                    <div className="bg-white rounded-[2rem] md:rounded-[2.5rem] p-5 md:p-8 shadow-sm border border-gray-100">
+                    <div className="bg-background-primary-default rounded-2xl md:rounded-2xl p-5 md:p-8 shadow-sm border border-border-table">
                         <div className="flex items-center justify-between mb-6">
                             <div>
-                                <h3 className="text-lg font-black text-gray-900 uppercase tracking-tight">Apertura de Caja</h3>
-                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Dinero disponible al inicio del día</p>
+                                <h3 className="text-lg font-semibold text-text-primary tracking-tight">Apertura de Caja</h3>
+                                <p className="text-xs font-semibold text-text-secondary mt-0.5">Dinero disponible al inicio del día</p>
                             </div>
-                            <button onClick={() => { setAperturaForm({ efectivo: apertura?.efectivo?.toString() || '', mercadoPago: apertura?.mercadoPago?.toString() || '', santander: apertura?.santander?.toString() || '' }); setEditingApertura(true); }} className="bg-black text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-gray-800 transition-all">
+                            <Button onClick={() => { setAperturaForm({ efectivo: apertura?.efectivo?.toString() || '', mercadoPago: apertura?.mercadoPago?.toString() || '', santander: apertura?.santander?.toString() || '' }); setEditingApertura(true); }} variant="primary" size="large" type="submit">
                                 {apertura ? 'Editar' : 'Registrar'}
-                            </button>
+                            </Button>
                         </div>
                         {apertura ? (
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                                <div className="bg-emerald-50 rounded-2xl p-5 border border-emerald-100"><p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-1">Efectivo</p><p className="text-2xl font-black text-emerald-700">${apertura.efectivo.toLocaleString('es-AR')}</p></div>
-                                <div className="bg-sky-50 rounded-2xl p-5 border border-sky-100"><p className="text-[10px] font-black text-sky-500 uppercase tracking-widest mb-1">Mercado Pago</p><p className="text-2xl font-black text-sky-700">${apertura.mercadoPago.toLocaleString('es-AR')}</p></div>
-                                <div className="bg-red-50 rounded-2xl p-5 border border-red-100"><p className="text-[10px] font-black text-red-500 uppercase tracking-widest mb-1">Santander Río</p><p className="text-2xl font-black text-red-700">${apertura.santander.toLocaleString('es-AR')}</p></div>
+                                <div className="bg-emerald-50 rounded-2xl p-5 border border-emerald-100"><p className="text-xs font-semibold text-emerald-500 mb-1">Efectivo</p><p className="text-2xl font-semibold text-emerald-700">${apertura.efectivo.toLocaleString('es-AR')}</p></div>
+                                <div className="bg-sky-50 rounded-2xl p-5 border border-sky-100"><p className="text-xs font-semibold text-sky-500 mb-1">Mercado Pago</p><p className="text-2xl font-semibold text-sky-700">${apertura.mercadoPago.toLocaleString('es-AR')}</p></div>
+                                <div className="bg-red-50 rounded-2xl p-5 border border-red-100"><p className="text-xs font-semibold text-red-500 mb-1">Santander Río</p><p className="text-2xl font-semibold text-red-700">${apertura.santander.toLocaleString('es-AR')}</p></div>
                             </div>
                         ) : (
-                            <p className="text-gray-400 font-bold text-sm">No registrada para hoy. Hacé clic en Registrar para ingresar el dinero en caja.</p>
+                            <p className="text-text-secondary font-semibold text-sm">No registrada para hoy. Hacé clic en Registrar para ingresar el dinero en caja.</p>
                         )}
                     </div>
 
                     {/* RENDICION DE CAJA (ARQUEO) */}
-                    <div className="bg-white rounded-[2rem] md:rounded-[2.5rem] p-5 md:p-8 shadow-sm border border-gray-100">
+                    <div className="bg-background-primary-default rounded-2xl md:rounded-2xl p-5 md:p-8 shadow-sm border border-border-table">
                         <div className="flex items-center justify-between mb-6">
                             <div>
-                                <h3 className="text-lg font-black text-gray-900 uppercase tracking-tight">Rendición de Caja</h3>
-                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Control de cierre y arqueo de efectivo</p>
+                                <h3 className="text-lg font-semibold text-text-primary tracking-tight">Rendición de Caja</h3>
+                                <p className="text-xs font-semibold text-text-secondary mt-0.5">Control de cierre y arqueo de efectivo</p>
                             </div>
-                            <button 
+                            <Button 
                                 onClick={() => { 
                                     setRendicionForm({ 
                                         efectivoReal: rendicion?.efectivoReal?.toString() || '',
@@ -418,10 +421,10 @@ export default function ReportsPage() {
                                     }); 
                                     setEditingRendicion(true); 
                                 }} 
-                                className="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-500/10"
+                                variant="primary" size="large" type="submit"
                             >
                                 {rendicion ? 'Ver Rendición' : 'Rendir Caja'}
-                            </button>
+                            </Button>
                         </div>
                         {rendicion ? (
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -432,10 +435,10 @@ export default function ReportsPage() {
                                     : 'bg-red-50 border-red-100 text-red-700'
                                 }`}>
                                     <div className="flex justify-between items-start mb-2">
-                                        <p className="text-[10px] font-black uppercase tracking-widest opacity-70">Dif. Efectivo</p>
-                                        <p className="text-xs font-black">${rendicion.efectivoReal.toLocaleString('es-AR')}</p>
+                                        <p className="text-xs font-semibold opacity-70">Dif. Efectivo</p>
+                                        <p className="text-xs font-semibold">${rendicion.efectivoReal.toLocaleString('es-AR')}</p>
                                     </div>
-                                    <p className="text-2xl font-black">
+                                    <p className="text-2xl font-semibold">
                                         ${(rendicion.efectivoReal - ((apertura?.efectivo || 0) + stats.cash - (stats.totalExpenses + stats.totalPurchases))).toLocaleString('es-AR')}
                                     </p>
                                 </div>
@@ -446,10 +449,10 @@ export default function ReportsPage() {
                                     : 'bg-red-50 border-red-100 text-red-700'
                                 }`}>
                                     <div className="flex justify-between items-start mb-2">
-                                        <p className="text-[10px] font-black uppercase tracking-widest opacity-70">Dif. Mercado Pago</p>
-                                        <p className="text-xs font-black">${rendicion.mercadoPagoReal.toLocaleString('es-AR')}</p>
+                                        <p className="text-xs font-semibold opacity-70">Dif. Mercado Pago</p>
+                                        <p className="text-xs font-semibold">${rendicion.mercadoPagoReal.toLocaleString('es-AR')}</p>
                                     </div>
-                                    <p className="text-2xl font-black">
+                                    <p className="text-2xl font-semibold">
                                         ${(rendicion.mercadoPagoReal - ((apertura?.mercadoPago || 0) + stats.mercadoPago)).toLocaleString('es-AR')}
                                     </p>
                                 </div>
@@ -460,16 +463,16 @@ export default function ReportsPage() {
                                     : 'bg-red-50 border-red-100 text-red-700'
                                 }`}>
                                     <div className="flex justify-between items-start mb-2">
-                                        <p className="text-[10px] font-black uppercase tracking-widest opacity-70">Dif. Santander</p>
-                                        <p className="text-xs font-black">${rendicion.santanderReal.toLocaleString('es-AR')}</p>
+                                        <p className="text-xs font-semibold opacity-70">Dif. Santander</p>
+                                        <p className="text-xs font-semibold">${rendicion.santanderReal.toLocaleString('es-AR')}</p>
                                     </div>
-                                    <p className="text-2xl font-black">
+                                    <p className="text-2xl font-semibold">
                                         ${(rendicion.santanderReal - ((apertura?.santander || 0) + stats.santanderRio)).toLocaleString('es-AR')}
                                     </p>
                                 </div>
                             </div>
                         ) : (
-                            <p className="text-gray-400 font-bold text-sm">Cierre de caja no realizado. Hacé clic en Rendir Caja al finalizar la jornada.</p>
+                            <p className="text-text-secondary font-semibold text-sm">Cierre de caja no realizado. Hacé clic en Rendir Caja al finalizar la jornada.</p>
                         )}
                     </div>
 
@@ -513,11 +516,11 @@ export default function ReportsPage() {
                     {/* Main Analytics Grid */}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                         {/* Breakdown Chart-like area */}
-                        <div className="lg:col-span-2 bg-white rounded-[2rem] md:rounded-[3rem] p-5 md:p-10 shadow-sm border border-gray-100">
+                        <div className="lg:col-span-2 bg-background-primary-default rounded-2xl md:rounded-2xl p-5 md:p-10 shadow-sm border border-border-table">
                             <div className="flex items-center justify-between mb-6 md:mb-12">
-                                <h3 className="text-xl font-black text-gray-900 tracking-tight uppercase">Medios de Pago</h3>
-                                <button onClick={fetchReports} className="p-2 hover:bg-gray-50 rounded-full transition-colors">
-                                    <IconRefresh size={18} className="text-gray-300" />
+                                <h3 className="text-xl font-semibold text-text-primary tracking-tight ">Medios de Pago</h3>
+                                <button onClick={fetchReports} className="p-2 hover:bg-background-secondary-default rounded-full transition-colors">
+                                    <IconRefresh size={18} className="text-text-tertiary" />
                                 </button>
                             </div>
 
@@ -530,33 +533,33 @@ export default function ReportsPage() {
                         </div>
 
                         {/* Profitability Column */}
-                        <div className="bg-white rounded-[2rem] md:rounded-[3rem] p-5 md:p-10 shadow-sm border border-gray-100 flex flex-col">
-                            <h3 className="text-xl font-black text-gray-900 tracking-tight uppercase mb-10">Rentabilidad</h3>
+                        <div className="bg-background-primary-default rounded-2xl md:rounded-2xl p-5 md:p-10 shadow-sm border border-border-table flex flex-col">
+                            <h3 className="text-xl font-semibold text-text-primary tracking-tight mb-10">Rentabilidad</h3>
                             <div className="space-y-8 flex-1">
                                 <div className="flex justify-between items-center group">
-                                    <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Ingresos</span>
-                                    <span className="text-lg font-black text-gray-900 flex items-center gap-2"><IconArrowUpRight size={16} className="text-emerald-500" /> ${stats.totalSales.toLocaleString('es-AR')}</span>
+                                    <span className="text-xs font-semibold text-text-secondary ">Ingresos</span>
+                                    <span className="text-lg font-semibold text-text-primary flex items-center gap-2"><IconArrowUpRight size={16} className="text-emerald-500" /> ${stats.totalSales.toLocaleString('es-AR')}</span>
                                 </div>
                                 <div className="flex justify-between items-center group">
-                                    <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Egresos</span>
-                                    <span className="text-lg font-bold text-red-500 flex items-center gap-2"><IconArrowDownRight size={16} className="text-red-500" /> -${(stats.totalExpenses + stats.totalPurchases).toLocaleString('es-AR')}</span>
+                                    <span className="text-xs font-semibold text-text-secondary ">Egresos</span>
+                                    <span className="text-lg font-semibold text-red-500 flex items-center gap-2"><IconArrowDownRight size={16} className="text-red-500" /> -${(stats.totalExpenses + stats.totalPurchases).toLocaleString('es-AR')}</span>
                                 </div>
-                                <div className="h-px bg-gray-50" />
-                                <div className="flex justify-between items-center py-4 rounded-3xl bg-gray-50/50 px-6">
-                                    <span className="text-xs font-black text-gray-900 uppercase tracking-widest">Margen</span>
-                                    <span className={`text-2xl font-black ${stats.netBalance >= 0 ? "text-emerald-600" : "text-red-600"}`}>
+                                <div className="h-px bg-background-secondary-default" />
+                                <div className="flex justify-between items-center py-4 rounded-2xl bg-background-secondary-default/50 px-6">
+                                    <span className="text-xs font-semibold text-text-primary ">Margen</span>
+                                    <span className={`text-2xl font-semibold ${stats.netBalance >= 0 ? "text-emerald-600" : "text-red-600"}`}>
                                         {stats.totalSales > 0 ? ((stats.netBalance / stats.totalSales) * 100).toFixed(1) : 0}%
                                     </span>
                                 </div>
                             </div>
                             
                             <div className="mt-8">
-                                <p className="text-[10px] font-black text-gray-300 uppercase tracking-[0.2em] mb-4">Meta Diaria: $250.000</p>
-                                <div className="h-4 w-full bg-gray-100 rounded-full overflow-hidden p-1">
+                                <p className="text-xs font-semibold text-text-tertiary mb-4">Meta Diaria: $250.000</p>
+                                <div className="h-4 w-full bg-background-secondary-default rounded-full overflow-hidden p-1">
                                     <motion.div 
                                         initial={{ width: 0 }} 
                                         animate={{ width: `${Math.min(100, (stats.totalSales / 250000) * 100)}%` }} 
-                                        className="h-full bg-black rounded-full" 
+                                        className="h-full bg-accent-600 rounded-full" 
                                     />
                                 </div>
                             </div>
@@ -569,13 +572,13 @@ export default function ReportsPage() {
                             <div className="w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center text-orange-500">
                                 <IconShoppingBag size={20} />
                             </div>
-                            <h3 className="text-xl font-black text-gray-900 tracking-tight uppercase">Unidades Vendidas</h3>
+                            <h3 className="text-xl font-semibold text-text-primary tracking-tight ">Unidades Vendidas</h3>
                         </div>
 
                         {Object.keys(stats.productsByCategory).length === 0 ? (
-                            <div className="bg-white p-10 md:p-20 rounded-[2rem] md:rounded-[3rem] border border-gray-100 text-center">
+                            <div className="bg-background-primary-default p-10 md:p-20 rounded-2xl md:rounded-2xl border border-border-table text-center">
                                 <IconPackage size={40} className="mx-auto text-gray-100 mb-4" />
-                                <p className="text-gray-400 font-bold uppercase tracking-widest text-xs">No hay ventas registradas</p>
+                                <p className="text-text-secondary font-semibold text-xs">No hay ventas registradas</p>
                             </div>
                         ) : (
                             <div className="space-y-4 pb-20">
@@ -595,24 +598,24 @@ export default function ReportsPage() {
                                                 key={category}
                                                 initial={{ opacity: 0, y: 10 }}
                                                 animate={{ opacity: 1, y: 0 }}
-                                                className="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden"
+                                                className="bg-background-primary-default rounded-2xl shadow-sm border border-border-table overflow-hidden"
                                             >
                                                 <button
                                                     type="button"
                                                     onClick={() => setOpenProductCategories(prev => ({ ...prev, [category]: !isOpen }))}
-                                                    className="w-full px-6 py-5 flex items-center justify-between gap-4 text-left hover:bg-gray-50 transition-colors"
+                                                    className="w-full px-6 py-5 flex items-center justify-between gap-4 text-left hover:bg-background-secondary-default transition-colors"
                                                 >
                                                     <div className="min-w-0">
-                                                        <h4 className="text-base font-black text-gray-900 uppercase tracking-tight truncate">{category}</h4>
-                                                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                                        <h4 className="text-base font-semibold text-text-primary tracking-tight truncate">{category}</h4>
+                                                        <p className="text-xs font-semibold text-text-secondary ">
                                                             {sortedItems.length} producto{sortedItems.length === 1 ? "" : "s"}
                                                         </p>
                                                     </div>
                                                     <div className="flex items-center gap-3 shrink-0">
-                                                        <span className="bg-gray-100 text-gray-900 px-3 py-1.5 rounded-full text-[10px] font-black">
+                                                        <span className="bg-background-secondary-default text-text-primary px-3 py-1.5 rounded-full text-xs font-semibold">
                                                             {total} U.
                                                         </span>
-                                                        <IconChevronDown className={`text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} size={20} />
+                                                        <IconChevronDown className={`text-text-secondary transition-transform ${isOpen ? "rotate-180" : ""}`} size={20} />
                                                     </div>
                                                 </button>
 
@@ -625,11 +628,11 @@ export default function ReportsPage() {
                                                             className="overflow-hidden"
                                                         >
                                                             <div className="px-6 pb-5">
-                                                                <div className="rounded-2xl bg-gray-50/70 border border-gray-100 divide-y divide-gray-100">
+                                                                <div className="rounded-2xl bg-background-secondary-default/70 border border-border-table divide-y divide-border-table">
                                                                     {sortedItems.map(([name, qty]) => (
                                                                         <div key={name} className="flex justify-between items-center gap-4 px-4 py-3">
-                                                                            <span className="text-sm font-bold text-gray-600 truncate">{name}</span>
-                                                                            <span className="font-black text-gray-950 text-sm shrink-0">x{qty}</span>
+                                                                            <span className="text-sm font-semibold text-text-secondary truncate">{name}</span>
+                                                                            <span className="font-semibold text-text-primary text-sm shrink-0">x{qty}</span>
                                                                         </div>
                                                                     ))}
                                                                 </div>
@@ -646,48 +649,48 @@ export default function ReportsPage() {
 
                     {/* ── HISTORIAL DE ÓRDENES ── */}
                     <div className="w-full">
-                        <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm overflow-hidden">
+                        <div className="bg-background-primary-default rounded-2xl border border-border-table shadow-sm overflow-hidden">
                             <div className="p-5 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                                 <button
                                     type="button"
                                     onClick={() => setShowOrdersHistory(v => !v)}
                                     className="flex items-center gap-3 text-left"
                                 >
-                                    <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center text-[#FFD60A]">
+                                    <div className="w-10 h-10 bg-accent-700 rounded-xl flex items-center justify-center text-accent-200">
                                         <IconReceipt size={20} />
                                     </div>
                                     <div>
-                                        <h3 className="text-xl font-black text-gray-900 tracking-tight uppercase">Historial de Órdenes</h3>
-                                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                                        <h3 className="text-xl font-semibold text-text-primary tracking-tight ">Historial de Órdenes</h3>
+                                        <p className="text-xs font-semibold text-text-secondary ">
                                             {visibleReportOrders.length} de {stats.orders.length} órdenes · Reimprimir ticket o emitir factura
                                         </p>
                                     </div>
-                                    <IconChevronDown className={`text-gray-400 transition-transform ${showOrdersHistory ? "rotate-180" : ""}`} size={22} />
+                                    <IconChevronDown className={`text-text-secondary transition-transform ${showOrdersHistory ? "rotate-180" : ""}`} size={22} />
                                 </button>
 
                                 <div className="flex flex-col gap-3 sm:flex-row xl:w-[34rem]">
-                                    <select
+                                    <NativeSelect
                                         value={ordersMethodFilter}
                                         onChange={e => {
                                             setOrdersMethodFilter(e.target.value);
                                             setShowOrdersHistory(true);
                                         }}
-                                        className="h-12 rounded-2xl border border-gray-100 bg-gray-50 px-4 text-xs font-black uppercase tracking-widest text-gray-700 outline-none focus:border-gray-300"
+                                        
                                     >
                                         <option value="ALL">Todos</option>
                                         <option value="CASH">Efectivo</option>
                                         <option value="MERCADO_PAGO">Mercado Pago</option>
                                         <option value="SANTANDER_RIO">Santander</option>
                                         <option value="CUENTA_CORRIENTE">Cuenta corriente</option>
-                                    </select>
-                                    <input
+                                    </NativeSelect>
+                                    <InputBase
                                         value={ordersSearch}
                                         onChange={e => {
                                             setOrdersSearch(e.target.value);
                                             setShowOrdersHistory(true);
                                         }}
                                         placeholder="Buscar cliente, mesa o producto..."
-                                        className="h-12 flex-1 rounded-2xl border border-gray-100 bg-gray-50 px-4 text-sm font-bold outline-none focus:border-gray-300"
+                                        size="large" fieldClassName="flex-1"
                                     />
                                 </div>
                             </div>
@@ -696,14 +699,14 @@ export default function ReportsPage() {
                                 {showOrdersHistory && (
                                     <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
                                         {stats.orders.length === 0 ? (
-                                            <div className="p-20 border-t border-gray-100 text-center">
+                                            <div className="p-20 border-t border-border-table text-center">
                                                 <IconReceipt size={40} className="mx-auto text-gray-100 mb-4" />
-                                                <p className="text-gray-400 font-bold uppercase tracking-widest text-xs">No hay órdenes registradas</p>
+                                                <p className="text-text-secondary font-semibold text-xs">No hay órdenes registradas</p>
                                             </div>
                                         ) : visibleReportOrders.length === 0 ? (
-                                            <div className="p-16 border-t border-gray-100 text-center">
+                                            <div className="p-16 border-t border-border-table text-center">
                                                 <IconReceipt size={36} className="mx-auto text-gray-100 mb-4" />
-                                                <p className="text-gray-400 font-bold uppercase tracking-widest text-xs">No hay coincidencias</p>
+                                                <p className="text-text-secondary font-semibold text-xs">No hay coincidencias</p>
                                             </div>
                                         ) : (
                                             <div className="space-y-3 p-5 pt-0 max-h-[42rem] overflow-y-auto">
@@ -723,49 +726,49 @@ export default function ReportsPage() {
                                             key={order.id}
                                             initial={{ opacity: 0, y: 5 }}
                                             animate={{ opacity: 1, y: 0 }}
-                                            className="bg-gray-50/70 rounded-[2rem] p-6 border border-gray-100 hover:border-gray-200 transition-all"
+                                            className="bg-background-secondary-default/70 rounded-2xl p-6 border border-border-table hover:border-border-table transition-all"
                                         >
                                             <div className="flex items-start justify-between gap-4">
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex items-center gap-2 mb-2">
-                                                        <span className="text-xs font-black text-gray-900 uppercase tracking-tight">
+                                                        <span className="text-xs font-semibold text-text-primary tracking-tight">
                                                             {numeroPedido(order)} {etiquetaPedido(order)}
                                                         </span>
-                                                        <span className="text-[10px] font-bold text-gray-400">
+                                                        <span className="text-xs font-semibold text-text-secondary">
                                                             {dateLabel} {timeLabel}
                                                         </span>
-                                                        <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${
+                                                        <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${
                                                             order.payment_method === 'CASH' ? 'bg-emerald-50 text-emerald-600' :
                                                             order.payment_method === 'MERCADO_PAGO' ? 'bg-sky-50 text-sky-600' :
                                                             order.payment_method === 'SANTANDER_RIO' || order.payment_method === 'BANK_TRANSFER' ? 'bg-red-50 text-red-600' :
-                                                            'bg-gray-100 text-gray-500'
+                                                            'bg-background-secondary-default text-text-secondary'
                                                         }`}>
                                                             {PAYMENT_LABELS[order.payment_method] || order.payment_method}
                                                         </span>
                                                         {hasFactura && (
-                                                            <span className="px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-green-50 text-green-600 border border-green-100">
+                                                            <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-green-50 text-green-600 border border-green-100">
                                                                 Facturada
                                                             </span>
                                                         )}
                                                     </div>
                                                     <div className="flex flex-wrap gap-1 mb-1">
                                                         {items.filter((i: any) => i.id !== 'meta-customer').slice(0, 6).map((item: any, idx: number) => (
-                                                            <span key={idx} className="text-[10px] font-bold bg-gray-50 text-gray-600 px-2 py-0.5 rounded-full">
+                                                            <span key={idx} className="text-xs font-semibold bg-background-secondary-default text-text-secondary px-2 py-0.5 rounded-full">
                                                                 {item.quantity > 1 ? `x${item.quantity} ` : ''}{item.name}
                                                             </span>
                                                         ))}
                                                         {items.length > 6 && (
-                                                            <span className="text-[10px] font-bold text-gray-400">+{items.length - 6} más</span>
+                                                            <span className="text-xs font-semibold text-text-secondary">+{items.length - 6} más</span>
                                                         )}
                                                     </div>
                                                 </div>
 
                                                 <div className="flex items-center gap-3 shrink-0">
-                                                    <p className="text-xl font-black text-gray-900 tracking-tighter">${Number(order.total).toLocaleString('es-AR')}</p>
+                                                    <p className="text-xl font-semibold text-text-primary tracking-tight">${Number(order.total).toLocaleString('es-AR')}</p>
                                                     <div className="flex gap-1.5">
                                                         <button
                                                             onClick={() => handleReprintTicket(order)}
-                                                            className="w-10 h-10 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-gray-900 hover:text-white transition-all active:scale-90"
+                                                            className="w-10 h-10 rounded-xl bg-background-secondary-default flex items-center justify-center text-text-secondary hover:bg-accent-700 hover:text-white transition-all active:scale-90"
                                                             title="Reimprimir Ticket"
                                                         >
                                                             <IconPrinter size={18} />
@@ -802,29 +805,29 @@ export default function ReportsPage() {
             <AnimatePresence>
                 {drillMethod && (
                     <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-4">
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setDrillMethod(null)} />
-                        <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} className="relative bg-white rounded-[2rem] w-full max-w-lg max-h-[80vh] flex flex-col shadow-2xl overflow-hidden">
-                            <div className="flex items-center justify-between p-6 border-b border-gray-100">
+                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/50 " onClick={() => setDrillMethod(null)} />
+                        <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} className="relative bg-background-primary-default rounded-2xl w-full max-w-lg max-h-[80vh] flex flex-col shadow-dropdown overflow-hidden">
+                            <div className="flex items-center justify-between p-6 border-b border-border-table">
                                 <div>
-                                    <h3 className="text-lg font-black text-gray-900 uppercase">{drillMethod === 'CASH' ? 'Efectivo' : drillMethod === 'MERCADO_PAGO' ? 'Mercado Pago' : drillMethod === 'SANTANDER_RIO' ? 'Santander Río' : drillMethod}</h3>
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{drillOrders.length} operaciones</p>
+                                    <h3 className="text-lg font-semibold text-text-primary ">{drillMethod === 'CASH' ? 'Efectivo' : drillMethod === 'MERCADO_PAGO' ? 'Mercado Pago' : drillMethod === 'SANTANDER_RIO' ? 'Santander Río' : drillMethod}</h3>
+                                    <p className="text-xs font-semibold text-text-secondary ">{drillOrders.length} operaciones</p>
                                 </div>
-                                <button onClick={() => setDrillMethod(null)} className="w-9 h-9 bg-gray-100 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-200">✕</button>
+                                <button onClick={() => setDrillMethod(null)} className="w-9 h-9 bg-background-secondary-default rounded-full flex items-center justify-center text-text-secondary hover:bg-background-tertiary-default">✕</button>
                             </div>
-                            <div className="overflow-y-auto flex-1 divide-y divide-gray-50">
+                            <div className="overflow-y-auto flex-1 divide-y divide-border-table">
                                 {drillOrders.length === 0 ? (
-                                    <p className="text-center text-gray-400 font-bold py-12 text-sm">Sin operaciones</p>
+                                    <p className="text-center text-text-secondary font-semibold py-12 text-sm">Sin operaciones</p>
                                 ) : drillOrders.map((order: any) => (
                                     <div key={order.id} className="p-5">
                                         <div className="flex items-center justify-between mb-2">
-                                            <span className="text-xs font-black text-gray-500 uppercase tracking-widest">
+                                            <span className="text-xs font-semibold text-text-secondary ">
                                                 {numeroPedido(order)} {etiquetaPedido(order)}
                                             </span>
-                                            <span className="text-base font-black text-gray-900">${Number(order.total).toLocaleString('es-AR')}</span>
+                                            <span className="text-base font-semibold text-text-primary">${Number(order.total).toLocaleString('es-AR')}</span>
                                         </div>
                                         <div className="flex flex-wrap gap-1">
                                             {(order.items as any[] || []).map((item: any, idx: number) => (
-                                                <span key={idx} className="text-[10px] font-bold bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+                                                <span key={idx} className="text-xs font-semibold bg-background-secondary-default text-text-secondary px-2 py-0.5 rounded-full">
                                                     {item.quantity > 1 ? `x${item.quantity} ` : ''}{item.name}
                                                 </span>
                                             ))}
@@ -841,17 +844,17 @@ export default function ReportsPage() {
             <AnimatePresence>
                 {editingApertura && (
                     <div className="fixed inset-0 z-[200] flex items-center justify-center p-6">
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setEditingApertura(false)} />
-                        <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="relative bg-white rounded-[2rem] p-8 w-full max-w-sm shadow-2xl">
-                            <h3 className="text-xl font-black mb-6">Apertura de Caja</h3>
+                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/40 " onClick={() => setEditingApertura(false)} />
+                        <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="relative bg-background-primary-default rounded-2xl p-8 w-full max-w-sm shadow-dropdown">
+                            <h3 className="text-xl font-semibold mb-6">Apertura de Caja</h3>
                             <div className="space-y-4 mb-6">
-                                <div><label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Efectivo ($)</label><input type="number" value={aperturaForm.efectivo} onChange={e => setAperturaForm(f => ({ ...f, efectivo: e.target.value }))} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" placeholder="0" /></div>
-                                <div><label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Mercado Pago ($)</label><input type="number" value={aperturaForm.mercadoPago} onChange={e => setAperturaForm(f => ({ ...f, mercadoPago: e.target.value }))} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" placeholder="0" /></div>
-                                <div><label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Santander Río ($)</label><input type="number" value={aperturaForm.santander} onChange={e => setAperturaForm(f => ({ ...f, santander: e.target.value }))} className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none" placeholder="0" /></div>
+                                <div><label className="block text-xs font-semibold text-text-secondary mb-1">Efectivo ($)</label><InputBase type="number" value={aperturaForm.efectivo} onChange={e => setAperturaForm(f => ({ ...f, efectivo: e.target.value }))} size="large" fieldClassName="w-full" placeholder="0" /></div>
+                                <div><label className="block text-xs font-semibold text-text-secondary mb-1">Mercado Pago ($)</label><InputBase type="number" value={aperturaForm.mercadoPago} onChange={e => setAperturaForm(f => ({ ...f, mercadoPago: e.target.value }))} size="large" fieldClassName="w-full" placeholder="0" /></div>
+                                <div><label className="block text-xs font-semibold text-text-secondary mb-1">Santander Río ($)</label><InputBase type="number" value={aperturaForm.santander} onChange={e => setAperturaForm(f => ({ ...f, santander: e.target.value }))} size="large" fieldClassName="w-full" placeholder="0" /></div>
                             </div>
                             <div className="flex gap-3">
-                                <button onClick={() => setEditingApertura(false)} className="flex-1 h-12 rounded-xl bg-gray-100 font-black text-gray-400 text-xs uppercase">Cancelar</button>
-                                <button onClick={saveApertura} className="flex-[2] h-12 rounded-xl bg-black text-white font-black text-xs uppercase">Guardar</button>
+                                <Button onClick={() => setEditingApertura(false)} variant="secondary" size="large" type="submit" className="flex-1">Cancelar</Button>
+                                <Button onClick={saveApertura} variant="primary" size="large" type="submit" className="flex-[2]">Guardar</Button>
                             </div>
                         </motion.div>
                     </div>
@@ -862,29 +865,29 @@ export default function ReportsPage() {
             <AnimatePresence>
                 {editingRendicion && (
                     <div className="fixed inset-0 z-[200] flex items-center justify-center p-6">
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setEditingRendicion(false)} />
-                        <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="relative bg-white rounded-[3rem] p-8 w-full max-w-2xl shadow-2xl border border-white/20 max-h-[90vh] overflow-y-auto">
-                            <h3 className="text-2xl font-black mb-2 uppercase tracking-tight text-gray-900">Rendición de Caja</h3>
-                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-8">Arqueo de efectivo y billeteras al cierre</p>
+                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/40 " onClick={() => setEditingRendicion(false)} />
+                        <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="relative bg-background-primary-default rounded-2xl p-8 w-full max-w-2xl shadow-dropdown border border-white/20 max-h-[90vh] overflow-y-auto">
+                            <h3 className="text-2xl font-semibold mb-2 tracking-tight text-text-primary">Rendición de Caja</h3>
+                            <p className="text-xs font-semibold text-text-secondary mb-8">Arqueo de efectivo y billeteras al cierre</p>
                             
                             <div className="space-y-8 mb-10">
                                 {/* EFECTIVO SECTION */}
-                                <div className="bg-gray-50 p-6 rounded-3xl border border-gray-100">
+                                <div className="bg-background-secondary-default p-6 rounded-2xl border border-border-table">
                                     <div className="flex justify-between items-center mb-4">
-                                        <h4 className="text-sm font-black uppercase tracking-widest text-gray-900">💵 Efectivo</h4>
+                                        <h4 className="text-sm font-semibold text-text-primary">💵 Efectivo</h4>
                                         <div className="text-right">
-                                            <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Esperado</p>
-                                            <p className="text-xl font-black text-gray-900">${((apertura?.efectivo || 0) + stats.cash - (stats.totalExpenses + stats.totalPurchases)).toLocaleString('es-AR')}</p>
+                                            <p className="text-xs font-semibold text-text-secondary ">Esperado</p>
+                                            <p className="text-xl font-semibold text-text-primary">${((apertura?.efectivo || 0) + stats.cash - (stats.totalExpenses + stats.totalPurchases)).toLocaleString('es-AR')}</p>
                                         </div>
                                     </div>
                                     <div className="flex gap-4 items-center">
                                         <div className="flex-1">
-                                            <p className="text-[9px] text-gray-400 uppercase font-black mb-1">Físico Contado</p>
-                                            <input 
+                                            <p className="text-xs text-text-secondary font-semibold mb-1">Físico Contado</p>
+                                            <InputBase 
                                                 type="number" 
                                                 value={rendicionForm.efectivoReal} 
                                                 onChange={e => setRendicionForm(f => ({...f, efectivoReal: e.target.value}))} 
-                                                className="w-full h-14 px-4 rounded-xl bg-white border border-gray-200 focus:ring-2 ring-emerald-500/20 font-black text-xl text-gray-900 outline-none" 
+                                                size="large" fieldClassName="w-full" 
                                                 placeholder="0" 
                                             />
                                         </div>
@@ -893,30 +896,30 @@ export default function ReportsPage() {
                                                 (parseFloat(rendicionForm.efectivoReal) - ((apertura?.efectivo || 0) + stats.cash - (stats.totalExpenses + stats.totalPurchases))) >= 0
                                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-red-50 text-red-700 border-red-100'
                                             }`}>
-                                                <p className="text-[9px] font-black uppercase tracking-widest mb-0.5">Dif.</p>
-                                                <p className="text-lg font-black">${(parseFloat(rendicionForm.efectivoReal) - ((apertura?.efectivo || 0) + stats.cash - (stats.totalExpenses + stats.totalPurchases))).toLocaleString('es-AR')}</p>
+                                                <p className="text-xs font-semibold mb-0.5">Dif.</p>
+                                                <p className="text-lg font-semibold">${(parseFloat(rendicionForm.efectivoReal) - ((apertura?.efectivo || 0) + stats.cash - (stats.totalExpenses + stats.totalPurchases))).toLocaleString('es-AR')}</p>
                                             </div>
                                         )}
                                     </div>
                                 </div>
 
                                 {/* MERCADO PAGO SECTION */}
-                                <div className="bg-sky-50/50 p-6 rounded-3xl border border-sky-100/50">
+                                <div className="bg-sky-50/50 p-6 rounded-2xl border border-sky-100/50">
                                     <div className="flex justify-between items-center mb-4">
-                                        <h4 className="text-sm font-black uppercase tracking-widest text-sky-900">📱 Mercado Pago</h4>
+                                        <h4 className="text-sm font-semibold text-sky-900">📱 Mercado Pago</h4>
                                         <div className="text-right">
-                                            <p className="text-[9px] font-black text-sky-400 uppercase tracking-widest">Esperado</p>
-                                            <p className="text-xl font-black text-sky-900">${((apertura?.mercadoPago || 0) + stats.mercadoPago).toLocaleString('es-AR')}</p>
+                                            <p className="text-xs font-semibold text-sky-400 ">Esperado</p>
+                                            <p className="text-xl font-semibold text-sky-900">${((apertura?.mercadoPago || 0) + stats.mercadoPago).toLocaleString('es-AR')}</p>
                                         </div>
                                     </div>
                                     <div className="flex gap-4 items-center">
                                         <div className="flex-1">
-                                            <p className="text-[9px] text-sky-500 uppercase font-black mb-1">Monto en App</p>
-                                            <input 
+                                            <p className="text-xs text-sky-500 font-semibold mb-1">Monto en App</p>
+                                            <InputBase 
                                                 type="number" 
                                                 value={rendicionForm.mercadoPagoReal} 
                                                 onChange={e => setRendicionForm(f => ({...f, mercadoPagoReal: e.target.value}))} 
-                                                className="w-full h-14 px-4 rounded-xl bg-white border border-sky-200 focus:ring-2 ring-sky-500/20 font-black text-xl text-sky-900 outline-none" 
+                                                size="large" fieldClassName="w-full" 
                                                 placeholder="0" 
                                             />
                                         </div>
@@ -925,30 +928,30 @@ export default function ReportsPage() {
                                                 (parseFloat(rendicionForm.mercadoPagoReal) - ((apertura?.mercadoPago || 0) + stats.mercadoPago)) >= 0
                                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-red-50 text-red-700 border-red-100'
                                             }`}>
-                                                <p className="text-[9px] font-black uppercase tracking-widest mb-0.5">Dif.</p>
-                                                <p className="text-lg font-black">${(parseFloat(rendicionForm.mercadoPagoReal) - ((apertura?.mercadoPago || 0) + stats.mercadoPago)).toLocaleString('es-AR')}</p>
+                                                <p className="text-xs font-semibold mb-0.5">Dif.</p>
+                                                <p className="text-lg font-semibold">${(parseFloat(rendicionForm.mercadoPagoReal) - ((apertura?.mercadoPago || 0) + stats.mercadoPago)).toLocaleString('es-AR')}</p>
                                             </div>
                                         )}
                                     </div>
                                 </div>
 
                                 {/* SANTANDER SECTION */}
-                                <div className="bg-red-50/50 p-6 rounded-3xl border border-red-100/50">
+                                <div className="bg-red-50/50 p-6 rounded-2xl border border-red-100/50">
                                     <div className="flex justify-between items-center mb-4">
-                                        <h4 className="text-sm font-black uppercase tracking-widest text-red-900">🏦 Santander</h4>
+                                        <h4 className="text-sm font-semibold text-red-900">🏦 Santander</h4>
                                         <div className="text-right">
-                                            <p className="text-[9px] font-black text-red-400 uppercase tracking-widest">Esperado</p>
-                                            <p className="text-xl font-black text-red-900">${((apertura?.santander || 0) + stats.santanderRio).toLocaleString('es-AR')}</p>
+                                            <p className="text-xs font-semibold text-red-400 ">Esperado</p>
+                                            <p className="text-xl font-semibold text-red-900">${((apertura?.santander || 0) + stats.santanderRio).toLocaleString('es-AR')}</p>
                                         </div>
                                     </div>
                                     <div className="flex gap-4 items-center">
                                         <div className="flex-1">
-                                            <p className="text-[9px] text-red-500 uppercase font-black mb-1">Monto en Cuenta</p>
-                                            <input 
+                                            <p className="text-xs text-red-500 font-semibold mb-1">Monto en Cuenta</p>
+                                            <InputBase 
                                                 type="number" 
                                                 value={rendicionForm.santanderReal} 
                                                 onChange={e => setRendicionForm(f => ({...f, santanderReal: e.target.value}))} 
-                                                className="w-full h-14 px-4 rounded-xl bg-white border border-red-200 focus:ring-2 ring-red-500/20 font-black text-xl text-red-900 outline-none" 
+                                                size="large" fieldClassName="w-full" 
                                                 placeholder="0" 
                                             />
                                         </div>
@@ -957,8 +960,8 @@ export default function ReportsPage() {
                                                 (parseFloat(rendicionForm.santanderReal) - ((apertura?.santander || 0) + stats.santanderRio)) >= 0
                                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-red-50 text-red-700 border-red-100'
                                             }`}>
-                                                <p className="text-[9px] font-black uppercase tracking-widest mb-0.5">Dif.</p>
-                                                <p className="text-lg font-black">${(parseFloat(rendicionForm.santanderReal) - ((apertura?.santander || 0) + stats.santanderRio)).toLocaleString('es-AR')}</p>
+                                                <p className="text-xs font-semibold mb-0.5">Dif.</p>
+                                                <p className="text-lg font-semibold">${(parseFloat(rendicionForm.santanderReal) - ((apertura?.santander || 0) + stats.santanderRio)).toLocaleString('es-AR')}</p>
                                             </div>
                                         )}
                                     </div>
@@ -967,8 +970,8 @@ export default function ReportsPage() {
                             </div>
 
                             <div className="flex gap-4">
-                                <button onClick={() => setEditingRendicion(false)} className="flex-1 h-14 rounded-2xl bg-gray-100 font-black text-gray-400 text-xs uppercase tracking-widest">Cerrar</button>
-                                <button onClick={saveRendicion} className="flex-[2] h-14 rounded-2xl bg-black text-white font-black text-xs uppercase tracking-widest shadow-xl shadow-black/10">Guardar Cierre</button>
+                                <Button onClick={() => setEditingRendicion(false)} variant="secondary" size="large" type="submit" className="flex-1">Cerrar</Button>
+                                <Button onClick={saveRendicion} variant="primary" size="large" type="submit" className="flex-[2]">Guardar Cierre</Button>
                             </div>
                         </motion.div>
                     </div>
@@ -1013,8 +1016,8 @@ export default function ReportsPage() {
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.9 }}
-                            className={`pointer-events-auto px-8 py-5 rounded-2xl shadow-2xl font-black text-sm ${
-                                reprintFeedback.type === 'success' ? 'bg-gray-900 text-white' : 'bg-white text-red-500 border border-red-100'
+                            className={`pointer-events-auto px-8 py-5 rounded-2xl shadow-dropdown font-semibold text-sm ${
+                                reprintFeedback.type === 'success' ? 'bg-accent-700 text-white' : 'bg-background-primary-default text-red-500 border border-red-100'
                             }`}
                         >
                             {reprintFeedback.message}
@@ -1037,15 +1040,15 @@ function PaymentRow({ label, amount, percentage, icon: Icon, color, textColor, b
                         <Icon size={22} />
                     </div>
                     <div>
-                        <p className="text-xs font-black uppercase tracking-widest text-gray-900 leading-none">{label}</p>
-                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1.5">{percentage.toFixed(1)}% de los ingresos</p>
+                        <p className="text-xs font-semibold text-text-primary leading-none">{label}</p>
+                        <p className="text-xs font-semibold text-text-secondary mt-1.5">{percentage.toFixed(1)}% de los ingresos</p>
                     </div>
                 </div>
                 <div className="text-right">
-                    <p className="text-2xl font-black text-gray-900 tracking-tighter">${amount.toLocaleString('es-AR')}</p>
+                    <p className="text-2xl font-semibold text-text-primary tracking-tight">${amount.toLocaleString('es-AR')}</p>
                 </div>
             </div>
-            <div className="h-2 w-full bg-gray-50 rounded-full overflow-hidden">
+            <div className="h-2 w-full bg-background-secondary-default rounded-full overflow-hidden">
                 <motion.div initial={{ width: 0 }} animate={{ width: `${percentage}%` }} className={`h-full ${color} shadow-sm`} />
             </div>
         </div>

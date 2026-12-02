@@ -1,3 +1,4 @@
+import { Button } from "@/components/base/buttons/button";
 import React, { useState, useEffect, useMemo } from "react";
 import { IconX, IconCheck, IconPlus, IconMinus } from "@tabler/icons-react";
 
@@ -416,12 +417,12 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
     if (!isOpen || !product) return null;
 
     return (
-        <div className="fixed inset-0 z-[200] bg-black/60 flex items-end sm:items-center justify-center backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg max-h-[95vh] flex flex-col shadow-2xl overflow-hidden">
-                <div className="px-5 pt-5 pb-4 border-b border-gray-100 flex justify-between items-start">
+        <div className="fixed inset-0 z-[200] bg-black/60 flex items-end sm:items-center justify-center animate-in fade-in duration-200">
+            <div className="bg-background-primary-default rounded-t-3xl sm:rounded-2xl w-full sm:max-w-lg max-h-[95vh] flex flex-col shadow-dropdown overflow-hidden">
+                <div className="px-5 pt-5 pb-4 border-b border-border-table flex justify-between items-start">
                     <div>
-                        <h2 className="text-xl font-black text-gray-900 leading-tight">{product.name}</h2>
-                        <p className="text-gray-400 text-sm mt-0.5">
+                        <h2 className="text-xl font-semibold text-text-primary leading-tight">{product.name}</h2>
+                        <p className="text-text-secondary text-sm mt-0.5">
                             {onAddAndCheckout ? "Personalizá y elegí cómo recibir" : "Personalizá tu pedido"}
                         </p>
                     </div>
@@ -431,7 +432,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                             reset();
                             onClose();
                         }}
-                        className="p-2 bg-gray-100 rounded-full text-gray-400 hover:text-gray-900 shrink-0 ml-3"
+                        className="p-2 bg-background-secondary-default rounded-full text-text-secondary hover:text-text-primary shrink-0 ml-3"
                     >
                         <IconX size={20} />
                     </button>
@@ -441,11 +442,11 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                     {variantGroups.map((group) => (
                         <div key={group.id}>
                             <div className="flex items-center justify-between mb-3 gap-2">
-                                <h3 className="font-black text-gray-800 text-sm uppercase tracking-wide flex items-center gap-2">
+                                <h3 className="font-semibold text-text-primary text-sm flex items-center gap-2">
                                     {group.name}
                                     {isGroupSatisfied(group) && <IconCheck size={15} className="text-green-500 shrink-0" strokeWidth={3} />}
                                 </h3>
-                                <span className="text-xs font-bold bg-gray-100 text-gray-500 px-2 py-0.5 rounded-md shrink-0">
+                                <span className="text-xs font-semibold bg-background-secondary-default text-text-secondary px-2 py-0.5 rounded-md shrink-0">
                                     {group.selectionMode === "quantity"
                                         ? `${sumGroupQuantities(group.id, quantitySelections)} / ${group.max}`
                                         : group.max === 1
@@ -455,18 +456,18 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                             </div>
 
                             {group.selectionMode === "quantity" ? (
-                                <div className="rounded-xl border-2 border-gray-100 overflow-hidden divide-y divide-gray-100">
+                                <div className="rounded-xl border-2 border-border-table overflow-hidden divide-y divide-border-table">
                                     {group.options.map((option) => {
                                         const count = (quantitySelections[group.id] || {})[option.name] || 0;
                                         return (
                                             <div
                                                 key={option.name}
-                                                className="flex items-center justify-between gap-3 px-3 py-2.5 bg-gray-50/80"
+                                                className="flex items-center justify-between gap-3 px-3 py-2.5 bg-background-secondary-default/80"
                                             >
                                                 <div className="min-w-0">
-                                                    <span className="font-bold text-sm text-gray-800 block">{option.name}</span>
+                                                    <span className="font-semibold text-sm text-text-primary block">{option.name}</span>
                                                     {option.price ? (
-                                                        <span className="text-xs text-gray-400">+${option.price.toLocaleString('es-AR')} c/u</span>
+                                                        <span className="text-xs text-text-secondary">+${option.price.toLocaleString('es-AR')} c/u</span>
                                                     ) : null}
                                                 </div>
                                                 <div className="flex items-center gap-2 shrink-0">
@@ -474,12 +475,12 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                                         type="button"
                                                         aria-label={`Menos ${option.name}`}
                                                         onClick={() => adjustQuantity(group, option.name, -1)}
-                                                        className="w-9 h-9 rounded-lg bg-white border-2 border-gray-200 flex items-center justify-center text-gray-700 hover:border-bloom-300 active:scale-95 transition-all disabled:opacity-40"
+                                                        className="w-9 h-9 rounded-lg bg-background-primary-default border-2 border-border-table flex items-center justify-center text-text-secondary hover:border-bloom-300 active:scale-95 transition-all disabled:opacity-40"
                                                         disabled={count <= 0}
                                                     >
                                                         <IconMinus size={16} strokeWidth={2.5} />
                                                     </button>
-                                                    <span className="w-7 text-center font-black text-gray-900 tabular-nums">{count}</span>
+                                                    <span className="w-7 text-center font-semibold text-text-primary tabular-nums">{count}</span>
                                                     <button
                                                         type="button"
                                                         aria-label={`Más ${option.name}`}
@@ -503,11 +504,11 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                                 key={option.name}
                                                 type="button"
                                                 onClick={() => toggleOption(group.id, option, group)}
-                                                className={`p-3 rounded-xl border-2 text-left text-sm transition-all flex justify-between items-center relative overflow-hidden ${isSelected ? "border-bloom-500 bg-bloom-50 text-bloom-700" : "border-gray-100 bg-gray-50 text-gray-700 hover:border-bloom-200"}`}
+                                                className={`p-3 rounded-xl border-2 text-left text-sm transition-all flex justify-between items-center relative overflow-hidden ${isSelected ? "border-bloom-500 bg-bloom-50 text-bloom-700" : "border-border-table bg-background-secondary-default text-text-secondary hover:border-bloom-200"}`}
                                             >
                                                 {isSelected && <div className="absolute left-0 top-0 bottom-0 w-1 bg-bloom-500" />}
-                                                <span className="font-bold">{option.name}</span>
-                                                {option.price ? <span className="text-xs text-gray-400">+${option.price.toLocaleString('es-AR')}</span> : null}
+                                                <span className="font-semibold">{option.name}</span>
+                                                {option.price ? <span className="text-xs text-text-secondary">+${option.price.toLocaleString('es-AR')}</span> : null}
                                             </button>
                                         );
                                     })}
@@ -517,21 +518,21 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                     ))}
 
                     <div>
-                        <h3 className="font-black text-gray-700 text-sm uppercase tracking-wide mb-2">
-                            📝 Observaciones <span className="text-gray-300 font-normal normal-case">(opcional)</span>
+                        <h3 className="font-semibold text-text-secondary text-sm mb-2">
+                            📝 Observaciones <span className="text-text-tertiary font-normal normal-case">(opcional)</span>
                         </h3>
                         <textarea
                             value={observations}
                             onChange={(e) => setObservations(e.target.value)}
                             placeholder="Ej: sin cebolla, bien cocido, sin sal…"
                             rows={2}
-                            className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 text-gray-800 placeholder:text-gray-300 focus:outline-none focus:border-bloom-300 resize-none text-sm font-medium"
+                            className="w-full border-2 border-border-table rounded-xl px-4 py-3 text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-bloom-300 resize-none text-sm font-medium"
                         />
                     </div>
 
                     {onAddAndCheckout && (
-                        <div className="space-y-4 border-t border-gray-100 pt-4">
-                            <h3 className="font-black text-gray-800 text-sm uppercase tracking-wide">¿Cómo recibís el pedido?</h3>
+                        <div className="space-y-4 border-t border-border-table pt-4">
+                            <h3 className="font-semibold text-text-primary text-sm ">¿Cómo recibís el pedido?</h3>
 
                             <div className="grid grid-cols-2 gap-2">
                                 {[
@@ -542,7 +543,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                         key={t.id}
                                         type="button"
                                         onClick={() => setCi({ type: t.id })}
-                                        className={`py-2.5 rounded-xl font-bold text-xs transition-all ${ci.type === t.id ? "bg-bloom-600 text-white shadow-md" : "bg-gray-100 text-gray-500"}`}
+                                        className={`py-2.5 rounded-xl font-semibold text-xs transition-all ${ci.type === t.id ? "bg-bloom-600 text-white shadow-md" : "bg-background-secondary-default text-text-secondary"}`}
                                     >
                                         {t.label}
                                     </button>
@@ -553,7 +554,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                 href={PEDIDOS_YA_BLOOM_URL}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="flex w-full items-center justify-center gap-2 rounded-xl bg-bloom-600 py-3 text-center text-xs font-black text-white shadow-md transition-opacity hover:opacity-95"
+                                className="flex w-full items-center justify-center gap-2 rounded-xl bg-bloom-600 py-3 text-center text-xs font-semibold text-white shadow-md transition-opacity hover:opacity-95"
                             >
                                 A más de 250 m — pedí en PedidosYa
                             </a>
@@ -563,7 +564,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                 placeholder="Nombre completo *"
                                 value={ci.name}
                                 onChange={(e) => setCi({ name: e.target.value })}
-                                className={`w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all ${errors.name ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-bloom-400"}`}
+                                className={`w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all ${errors.name ? "border-red-400 bg-red-50" : "border-border-table focus:border-bloom-400"}`}
                             />
                             {errors.name && <p className="text-red-500 text-xs -mt-2">{errors.name}</p>}
 
@@ -572,7 +573,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                 placeholder="Teléfono / WhatsApp *"
                                 value={ci.phone}
                                 onChange={(e) => setCi({ phone: e.target.value })}
-                                className={`w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all ${errors.phone ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-bloom-400"}`}
+                                className={`w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all ${errors.phone ? "border-red-400 bg-red-50" : "border-border-table focus:border-bloom-400"}`}
                             />
                             {errors.phone && <p className="text-red-500 text-xs -mt-2">{errors.phone}</p>}
 
@@ -583,7 +584,7 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                                         placeholder="Dirección de entrega *"
                                         value={ci.address}
                                         onChange={(e) => setCi({ address: e.target.value })}
-                                        className={`w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all ${errors.address ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-bloom-400"}`}
+                                        className={`w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all ${errors.address ? "border-red-400 bg-red-50" : "border-border-table focus:border-bloom-400"}`}
                                     />
                                     {errors.address && <p className="text-red-500 text-xs mt-1">{errors.address}</p>}
                                 </div>
@@ -592,28 +593,28 @@ export function VariantSelector({ product, isOpen, onClose, onAddToOrder: _onAdd
                     )}
                 </div>
 
-                <div className="px-5 pb-5 pt-4 border-t border-gray-100 bg-white space-y-2">
+                <div className="px-5 pb-5 pt-4 border-t border-border-table bg-background-primary-default space-y-2">
                     {totalExtra > 0 && (
                         <div className="flex justify-between text-sm px-1 mb-1">
-                            <span className="text-gray-400 font-medium">Extra</span>
-                            <span className="font-black text-bloom-600">+${totalExtra.toLocaleString('es-AR')}</span>
+                            <span className="text-text-secondary font-medium">Extra</span>
+                            <span className="font-semibold text-bloom-600">+${totalExtra.toLocaleString('es-AR')}</span>
                         </div>
                     )}
 
                     {!canSubmit ? (
-                        <div className="w-full py-3.5 rounded-xl text-center text-sm font-bold bg-gray-100 text-gray-400">
+                        <div className="w-full py-3.5 rounded-xl text-center text-sm font-semibold bg-background-secondary-default text-text-secondary">
                             Completá las opciones para continuar
                         </div>
                     ) : (
                         <>
                             {onAddAndCheckout && (
-                                <button
+                                <Button
                                     type="button"
                                     onClick={validateAndCheckout}
-                                    className="w-full rounded-xl bg-bloom-600 py-4 text-base font-black text-white shadow-lg transition-all hover:bg-bloom-700 active:scale-[0.98]"
+                                    variant="primary" size="large" className="w-full"
                                 >
                                     ✓ Confirmar Pedido
-                                </button>
+                                </Button>
                             )}
                         </>
                     )}

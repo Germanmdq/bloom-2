@@ -138,7 +138,7 @@ export const Carousel = ({
                   transition: { duration: 0.5, delay: 0.2 * index, ease: "easeOut" },
                 }}
                 key={"card" + index}
-                className="last:pr-[5%] md:last:pr-[33%] rounded-3xl"
+                className="last:pr-[5%] md:last:pr-[33%] rounded-2xl"
               >
                 {item}
               </motion.div>
@@ -147,18 +147,18 @@ export const Carousel = ({
         </div>
         <div className="flex justify-end gap-2 mr-10">
           <button
-            className="relative z-40 h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center disabled:opacity-50"
+            className="relative z-40 h-10 w-10 rounded-full bg-background-secondary-default flex items-center justify-center disabled:opacity-50"
             onClick={scrollLeft}
             disabled={!canScrollLeft}
           >
-            <IconChevronLeft className="h-6 w-6 text-gray-500" />
+            <IconChevronLeft className="h-6 w-6 text-text-secondary" />
           </button>
           <button
-            className="relative z-40 h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center disabled:opacity-50"
+            className="relative z-40 h-10 w-10 rounded-full bg-background-secondary-default flex items-center justify-center disabled:opacity-50"
             onClick={scrollRight}
             disabled={!canScrollRight}
           >
-            <IconChevronRight className="h-6 w-6 text-gray-500" />
+            <IconChevronRight className="h-6 w-6 text-text-secondary" />
           </button>
         </div>
       </div>
@@ -184,7 +184,7 @@ export const Card = ({
       layoutId={layout ? `card-${card.title}` : undefined}
       onClick={onClick}
       className={cn(
-        "rounded-3xl bg-gray-100 dark:bg-neutral-900 h-80 w-56 md:h-[40rem] md:w-96 overflow-hidden flex flex-col items-start justify-start relative z-10 transition-all hover:scale-[1.02] active:scale-[0.98]",
+        "rounded-2xl bg-background-secondary-default dark:bg-accent-700 h-80 w-56 md:h-[40rem] md:w-96 overflow-hidden flex flex-col items-start justify-start relative z-10 transition-all hover:scale-[1.02] active:scale-[0.98]",
         className
       )}
       style={{

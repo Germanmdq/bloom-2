@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/base/buttons/button";
 import { etiquetaPedido, numeroPedido } from "@/lib/orders/etiqueta";
 import { enVivo } from "@/lib/supabase/en-vivo";
 import Link from "next/link";
@@ -163,61 +164,61 @@ export function PedidoWebCard({ pedido: p }: { pedido: PedidoWeb }) {
   const items = (Array.isArray(p.items) ? p.items : []).filter((i) => !i?.is_meta && i?.id !== "meta-customer");
 
   return (
-    <article data-pedido={p.id} className={`flex flex-col rounded-[2.5rem] border-4 bg-white p-6 shadow-sm ${nuevo ? borde : "border-gray-100"}`}>
+    <article data-pedido={p.id} className={`flex flex-col rounded-2xl border-4 bg-background-primary-default p-6 shadow-sm ${nuevo ? borde : "border-border-table"}`}>
       <div className="mb-4 flex items-center gap-3">
         <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white ${fondo}`}>
           <IconShoppingBag size={24} />
         </div>
         <div className="min-w-0">
-          <span className={`text-sm font-black ${texto}`}>
+          <span className={`text-sm font-semibold ${texto}`}>
             {numeroPedido(p)} · {nuevo ? "Nuevo pedido" : ESTADO_LABEL[estado]}
           </span>
-          <h4 className="break-words text-xl font-black leading-tight text-gray-900">{etiquetaPedido(p)}</h4>
+          <h4 className="break-words text-xl font-semibold leading-tight text-text-primary">{etiquetaPedido(p)}</h4>
         </div>
       </div>
 
-      <div className="mb-4 flex items-center justify-between rounded-2xl bg-gray-50 p-4">
-        <span className="text-sm font-bold text-gray-500">
+      <div className="mb-4 flex items-center justify-between rounded-2xl bg-background-secondary-default p-4">
+        <span className="text-sm font-semibold text-text-secondary">
           {new Date(p.created_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
         </span>
-        <span className="text-lg font-black text-gray-900">{formatARS(p.total)}</span>
+        <span className="text-lg font-semibold text-text-primary">{formatARS(p.total)}</span>
       </div>
 
-      <div className="mb-4 flex-1 rounded-2xl border border-gray-100 p-3">
+      <div className="mb-4 flex-1 rounded-2xl border border-border-table p-3">
         <ul className="space-y-3">
           {items.map((i, n) => (
             <li key={n} className="flex items-start gap-3 text-base">
-              <span className="shrink-0 rounded-lg bg-gray-100 px-2 py-1 font-bold text-gray-900">{Number(i.quantity) || 1}×</span>
+              <span className="shrink-0 rounded-lg bg-background-secondary-default px-2 py-1 font-semibold text-text-primary">{Number(i.quantity) || 1}×</span>
               <div className="min-w-0 flex-1">
-                <p className="break-words font-semibold text-gray-900">{i.name}</p>
-                {(i.observations || i.notes) && <p className="mt-1 break-words text-sm text-gray-600">{i.observations || i.notes}</p>}
+                <p className="break-words font-semibold text-text-primary">{i.name}</p>
+                {(i.observations || i.notes) && <p className="mt-1 break-words text-sm text-text-secondary">{i.observations || i.notes}</p>}
               </div>
             </li>
           ))}
         </ul>
-        {p.delivery_info && <p className="mt-3 text-base font-semibold text-gray-700">📍 {p.delivery_info}</p>}
-        {p.payment_notes && <p className="mt-2 text-base text-gray-600"><strong>Nota:</strong> {p.payment_notes}</p>}
+        {p.delivery_info && <p className="mt-3 text-base font-semibold text-text-secondary">📍 {p.delivery_info}</p>}
+        {p.payment_notes && <p className="mt-2 text-base text-text-secondary"><strong>Nota:</strong> {p.payment_notes}</p>}
       </div>
       {p.customer_phone && (
-        <a href={`tel:${p.customer_phone}`} className="inline-flex min-h-[44px] items-center text-base font-bold text-[#2d4a3e] underline">
+        <a href={`tel:${p.customer_phone}`} className="inline-flex min-h-[44px] items-center text-base font-semibold text-accent-700 underline">
           Llamar: {p.customer_phone}
         </a>
       )}
 
       {cancelando ? (
         <div className="mt-3 rounded-2xl bg-red-50 p-3">
-          <p className="text-lg font-black text-red-800">¿Cancelar este pedido?</p>
+          <p className="text-lg font-semibold text-red-800">¿Cancelar este pedido?</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <button onClick={() => setCancelando(false)} className="min-h-[56px] rounded-2xl border-2 border-neutral-400 bg-white text-lg font-black text-neutral-800">
+            <Button onClick={() => setCancelando(false)} variant="secondary" size="large" type="submit">
               No
-            </button>
-            <button
+            </Button>
+            <Button
               disabled={espera}
               onClick={() => void cambiar(p, "cancelado").then(() => setCancelando(false))}
-              className="min-h-[56px] rounded-2xl bg-red-700 text-lg font-black text-white disabled:opacity-60"
+              variant="danger" size="large" type="submit"
             >
               Sí, cancelar
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
@@ -226,19 +227,19 @@ export function PedidoWebCard({ pedido: p }: { pedido: PedidoWeb }) {
             <button
               disabled={espera}
               onClick={() => void cambiar(p, paso.estado)}
-              className={`flex min-h-[64px] w-full items-center justify-center rounded-2xl text-lg font-black text-white shadow-lg transition-all active:scale-95 disabled:opacity-60 ${nuevo ? fondo : "bg-[#2d4a3e]"}`}
+              className={`flex min-h-[64px] w-full items-center justify-center rounded-2xl text-lg font-semibold text-white shadow-lg transition-all active:scale-95 disabled:opacity-60 ${nuevo ? fondo : "bg-accent-600"}`}
             >
               {espera ? <IconLoader2 className="animate-spin" /> : paso.boton}
             </button>
           )}
           <div className="flex gap-2">
             {!p.paid && !p.es_cc && !p.es_comanda && !nuevo && (
-              <Link href={`/dashboard/tables?order=${p.id}`} className="flex min-h-[48px] flex-1 items-center justify-center rounded-2xl border-2 border-[#2d4a3e] text-base font-black text-[#2d4a3e]">
+              <Link href={`/dashboard/tables?order=${p.id}`} className="flex min-h-[48px] flex-1 items-center justify-center rounded-2xl border-2 border-accent-600 text-base font-semibold text-accent-700">
                 Cobrar
               </Link>
             )}
             {paso && (
-              <button onClick={() => setCancelando(true)} className="min-h-[48px] flex-1 rounded-2xl text-base font-bold text-red-700">
+              <button onClick={() => setCancelando(true)} className="min-h-[48px] flex-1 rounded-2xl text-base font-semibold text-red-700">
                 Cancelar
               </button>
             )}
@@ -269,14 +270,14 @@ export function PedidosSinTomar({ oculto = false }: { oculto?: boolean }) {
       {bloqueado && (
         <button
           onClick={() => soundAlerts.playOrderAlert()}
-          className="mb-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-amber-200 px-4 text-base font-black text-amber-950"
+          className="mb-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-amber-200 px-4 text-base font-semibold text-amber-950"
         >
           <IconVolumeOff size={22} /> Tocá acá para activar el sonido
         </button>
       )}
       {sinTomar.length > 0 && (
-        <section role="alert" className="mb-5 rounded-3xl bg-red-100 p-3">
-          <Link href="/dashboard/pedidos" className="flex min-h-[48px] items-center gap-3 px-1 text-xl font-black text-red-800">
+        <section role="alert" className="mb-5 rounded-2xl bg-red-100 p-3">
+          <Link href="/dashboard/pedidos" className="flex min-h-[48px] items-center gap-3 px-1 text-xl font-semibold text-red-800">
             <IconBellRinging size={28} />
             {sinTomar.length === 1 ? "1 pedido sin tomar" : `${sinTomar.length} pedidos sin tomar`}
           </Link>

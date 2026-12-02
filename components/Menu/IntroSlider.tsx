@@ -50,7 +50,7 @@ export default function IntroSlider({ onFinish }: { onFinish: () => void }) {
 
   return (
     <motion.div
-      className="fixed inset-0 z-[200] bg-[#777b5b] overflow-hidden"
+      className="fixed inset-0 z-[200] bg-accent-600 overflow-hidden"
       initial={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.35 }}
@@ -78,11 +78,11 @@ export default function IntroSlider({ onFinish }: { onFinish: () => void }) {
           <div className="absolute inset-0 bg-gradient-to-t from-[#777b5b] via-[#777b5b]/70 to-transparent" />
 
           <div className="absolute inset-x-0 bottom-0 px-6 pb-40 max-w-md mx-auto text-center">
-            <div className="w-20 h-20 mx-auto mb-5 rounded-3xl bg-[#f5e8ca]/10 border border-[#f5e8ca]/25 backdrop-blur-md flex items-center justify-center text-[#f5e8ca]">
+            <div className="w-20 h-20 mx-auto mb-5 rounded-2xl bg-white/10 border border-white/25 flex items-center justify-center text-white">
               <Icon size={46} />
             </div>
-            <h2 className="text-3xl font-extrabold text-[#f5e8ca] tracking-tight">{slide.title}</h2>
-            <p className="text-sm text-[#ebe8d6] mt-3 leading-relaxed">{slide.text}</p>
+            <h2 className="text-3xl font-semibold text-white tracking-tight">{slide.title}</h2>
+            <p className="text-sm text-white mt-3 leading-relaxed">{slide.text}</p>
           </div>
         </motion.div>
       </AnimatePresence>
@@ -91,7 +91,7 @@ export default function IntroSlider({ onFinish }: { onFinish: () => void }) {
         <button
           type="button"
           onClick={onFinish}
-          className="absolute top-5 right-5 z-10 text-xs font-bold text-[#f5e8ca]/80 bg-black/25 backdrop-blur-md px-4 py-2 rounded-full"
+          className="absolute top-5 right-5 z-10 text-xs font-semibold text-white/80 bg-black/25 px-4 py-2 rounded-full"
         >
           Saltar
         </button>
@@ -106,7 +106,7 @@ export default function IntroSlider({ onFinish }: { onFinish: () => void }) {
               onClick={() => goTo(i)}
               aria-label={`Ir a la pantalla ${i + 1}`}
               className={`h-2 rounded-full transition-all duration-300 ${
-                i === index ? "w-7 bg-[#f5e8ca]" : "w-2 bg-[#f5e8ca]/35"
+                i === index ? "w-7 bg-white" : "w-2 bg-white/35"
               }`}
             />
           ))}
@@ -114,7 +114,7 @@ export default function IntroSlider({ onFinish }: { onFinish: () => void }) {
         <button
           type="button"
           onClick={() => (isLast ? onFinish() : goTo(index + 1))}
-          className="w-full flex items-center justify-center gap-2 bg-[#c4b896] text-[#4b4e38] text-sm font-extrabold py-4 rounded-2xl shadow-lg active:scale-[0.98] transition-transform"
+          className="w-full flex items-center justify-center gap-2 bg-accent-100 text-text-primary text-sm font-semibold py-4 rounded-2xl shadow-lg active:scale-[0.98] transition-transform"
         >
           {isLast ? "Comenzar" : "Siguiente"}
           <ChevronRight size={18} />

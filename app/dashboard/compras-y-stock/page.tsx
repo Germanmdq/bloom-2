@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/base/buttons/button";
 import { LowStockBanner } from "@/components/dashboard/LowStockBanner";
 import { useState, useMemo } from "react";
 import {
@@ -31,7 +32,7 @@ export default function ComprasYStockPage() {
     if (loadProv || loadIns || loadGastosTodos) {
         return (
             <div className="h-full flex items-center justify-center">
-                <IconLoader2 className="animate-spin text-gray-300" size={64} />
+                <IconLoader2 className="animate-spin text-text-tertiary" size={64} />
             </div>
         );
     }
@@ -42,32 +43,32 @@ export default function ComprasYStockPage() {
             <LowStockBanner />
             <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div>
-                    <h1 className="text-4xl font-black text-gray-900 tracking-tight mb-1 uppercase">
+                    <h1 className="text-4xl font-semibold text-text-primary tracking-tight mb-1 ">
                         Compras & Stock
                     </h1>
-                    <p className="text-gray-400 font-bold text-xs uppercase tracking-[0.3em]">
+                    <p className="text-text-secondary font-semibold text-xs ">
                         Proveedores · Insumos · Gastos Fijos
                     </p>
                 </div>
 
                 <div className="flex gap-3">
-                    <button 
+                    <Button 
                         onClick={() => {
                             // Find the GestionPanel and trigger provider modal
                             window.dispatchEvent(new CustomEvent('open-provider-modal'));
                         }}
-                        className="h-12 px-6 rounded-2xl bg-white border border-gray-100 shadow-sm flex items-center gap-2 font-black text-[10px] uppercase tracking-widest hover:bg-black hover:text-white transition-all"
+                        variant="secondary" size="large" type="submit"
                     >
                         <IconUsers size={16} /> + Proveedor
-                    </button>
-                    <button 
+                    </Button>
+                    <Button 
                         onClick={() => {
                             window.dispatchEvent(new CustomEvent('open-gasto-modal'));
                         }}
-                        className="h-12 px-6 rounded-2xl bg-black text-white shadow-xl shadow-black/10 flex items-center gap-2 font-black text-[10px] uppercase tracking-widest hover:scale-105 transition-all"
+                        variant="primary" size="large" type="submit"
                     >
                         <IconReceipt size={16} /> + Gasto
-                    </button>
+                    </Button>
                 </div>
             </header>
 

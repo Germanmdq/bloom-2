@@ -66,38 +66,38 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             {/* Overlay en mobile */}
             {open && (
                 <div
-                    className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm md:hidden"
+                    className="fixed inset-0 z-30 bg-black/40 md:hidden"
                     onClick={onClose}
                 />
             )}
 
             {/* Sidebar */}
             <div className={`
-                fixed md:relative z-40 top-0 left-0 h-full
-                dashboard-sidebar w-72 flex min-h-0 flex-col border-r
-                transition-transform duration-300 ease-in-out
-                ${open ? 'translate-x-0' : '-translate-x-full'}
-                md:translate-x-0 md:w-80
-            `}>
+ fixed md:relative z-40 top-0 left-0 h-full
+ dashboard-sidebar w-72 flex min-h-0 flex-col border-r
+ transition-transform duration-300 ease-in-out
+ ${open ? 'translate-x-0' : '-translate-x-full'}
+ md:translate-x-0 md:w-80
+ `}>
                 <div className="mb-5 shrink-0 px-5 pt-5 flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="grid h-9 w-9 place-items-center rounded-lg bg-[#2d4a3e] text-sm font-black text-white">B</div>
+                        <div className="grid h-9 w-9 place-items-center rounded-lg bg-accent-600 text-sm font-semibold text-white">B</div>
                         <div>
-                            <h1 className="text-sm font-bold tracking-tight text-gray-900">Bloom OS</h1>
-                            <span className="text-xs text-gray-500">Gestión del local</span>
+                            <h1 className="text-sm font-semibold tracking-tight text-text-primary">Bloom OS</h1>
+                            <span className="text-xs text-text-secondary">Gestión del local</span>
                         </div>
                     </div>
                     {/* Botón cerrar solo en mobile */}
                     <button
                         onClick={onClose}
-                        className="md:hidden w-9 h-9 flex items-center justify-center rounded-xl bg-gray-100 hover:bg-gray-200 transition-colors"
+                        className="md:hidden w-9 h-9 flex items-center justify-center rounded-xl bg-background-secondary-default hover:bg-background-tertiary-default transition-colors"
                     >
                         <IconX size={18} />
                     </button>
                 </div>
 
                 <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3">
-                    <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Operación</p>
+                    <p className="px-3 pb-2 pt-1 text-xs font-semibold text-text-secondary">Operación</p>
                     {filteredLinks.map((link) => {
                         const isActive = link.href === "/dashboard"
                             ? pathname === link.href
@@ -105,14 +105,14 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                         const Icon = link.icon;
                         return (
                             <Link key={link.href} href={link.href} onClick={onClose}>
-                                <div className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors ${isActive
-                                    ? "bg-[#777b5b] text-[#f5e8ca] font-semibold shadow-sm"
-                                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                                <div className={`flex min-h-11 items-center gap-2 rounded-2lg p-2 text-body-medium transition-colors ${isActive
+                                    ? "bg-linear-to-b from-accent-500 to-accent-600 text-white shadow-nav-selected"
+                                    : "text-text-primary hover:bg-background-secondary-hover"
                                 }`}>
-                                    <Icon size={18} className={isActive ? "text-[#f5e8ca]" : "opacity-75"} />
+                                    <Icon size={20} className={isActive ? "text-white" : "text-foreground-icon-secondary"} />
                                     <span>{link.label}</span>
                                     {link.href === "/dashboard/reservations" && reservas > 0 && (
-                                        <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-amber-400 px-1 text-sm font-bold text-gray-900" aria-label={`${reservas} por confirmar`}>{reservas}</span>
+                                        <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-amber-400 px-1 text-sm font-semibold text-text-primary" aria-label={`${reservas} por confirmar`}>{reservas}</span>
                                     )}
                                     {link.href === "/dashboard/compras-y-stock" && stockBajo.length > 0 && (
                                         <span className="ml-auto text-xs font-semibold opacity-75" aria-label={`${stockBajo.length} con poco stock`}>{stockBajo.length}</span>
@@ -123,11 +123,11 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                     })}
                 </nav>
 
-                <div className="mt-4 shrink-0 border-t border-gray-200 pt-4 px-4 pb-4 space-y-3">
-                    <Link href="/" onClick={onClose} className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-600 hover:bg-gray-100"><IconHome size={18} /> Ver sitio público</Link>
+                <div className="mt-4 shrink-0 border-t border-border-table pt-4 px-4 pb-4 space-y-3">
+                    <Link href="/" onClick={onClose} className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-text-secondary hover:bg-background-secondary-default"><IconHome size={18} /> Ver sitio público</Link>
                     <button
                         onClick={handleSignOut}
-                        className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 hover:bg-red-50 hover:text-red-500 transition-all duration-200 text-sm font-medium"
+                        className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-text-secondary hover:bg-red-50 hover:text-red-500 transition-all duration-200 text-sm font-medium"
                     >
                         <IconLogout size={18} />
                         <span>Cerrar sesión</span>

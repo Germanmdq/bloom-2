@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from "@/components/base/buttons/button";
 import React, { useState } from 'react';
 import { useWhatsAppPedidos } from '@/lib/hooks/useWhatsAppPedidos';
 import { WhatsAppOrder, WhatsAppOrderStatus } from '@/lib/store/whatsappStore';
@@ -40,22 +41,22 @@ export default function WhatsAppPOSPage() {
             case 'confirmado': return 'bg-blue-100 text-blue-800 border-blue-200';
             case 'preparando': return 'bg-purple-100 text-purple-800 border-purple-200';
             case 'listo': return 'bg-green-100 text-green-800 border-green-200';
-            case 'entregado': return 'bg-gray-100 text-gray-800 border-gray-200';
+            case 'entregado': return 'bg-background-secondary-default text-text-primary border-border-table';
             case 'cancelado': return 'bg-red-100 text-red-800 border-red-200';
-            default: return 'bg-gray-50';
+            default: return 'bg-background-secondary-default';
         }
     };
 
     return (
-        <div className="p-6 h-screen overflow-y-auto bg-gray-50/50">
+        <div className="p-6 h-screen overflow-y-auto bg-background-secondary-default/50">
             {/* Header */}
             <header className="flex justify-between items-center mb-8">
                 <div>
-                    <h1 className="text-3xl font-bold flex items-center gap-3 text-gray-900">
+                    <h1 className="text-3xl font-semibold flex items-center gap-3 text-text-primary">
                         <IconMessageCircle className="w-8 h-8 text-green-500" />
                         Pedidos WhatsApp
                     </h1>
-                    <p className="text-gray-500 mt-1">Gestiona los pedidos entrantes en tiempo real</p>
+                    <p className="text-text-secondary mt-1">Gestiona los pedidos entrantes en tiempo real</p>
                 </div>
 
                 <div className="flex gap-2">
@@ -93,7 +94,7 @@ export default function WhatsAppPOSPage() {
             )}
 
             {!isLoading && filteredPedidos.length === 0 && (
-                <div className="text-center py-20 text-gray-400">
+                <div className="text-center py-20 text-text-secondary">
                     <IconShoppingBag className="w-16 h-16 mx-auto mb-4 opacity-50" />
                     <p className="text-xl">No hay pedidos en esta categoría</p>
                 </div>
@@ -122,14 +123,14 @@ function OrderCard({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ duration: 0.2 }}
-            className={`bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col`}
+            className={`bg-background-primary-default rounded-xl shadow-sm border border-border-table overflow-hidden flex flex-col`}
         >
             {/* Card Header */}
             <div className={clsx("p-4 border-b flex justify-between items-start", statusColor)}>
                 <div>
                     <div className="flex items-center gap-2">
-                        <span className="font-bold text-lg">#{pedido.id}</span>
-                        <span className="text-sm opacity-80 uppercase font-medium tracking-wide border border-current px-2 py-0.5 rounded-full text-[10px]">
+                        <span className="font-semibold text-lg">#{pedido.id}</span>
+                        <span className="text-sm opacity-80 font-medium border border-current px-2 py-0.5 rounded-full text-xs">
                             {pedido.estado}
                         </span>
                     </div>
@@ -160,17 +161,17 @@ function OrderCard({
                         {pedido.items_parseados.items.map((item, idx) => (
                             <div key={idx} className="flex justify-between items-start text-sm">
                                 <div className="flex gap-2">
-                                    <span className="font-bold bg-gray-100 px-2 rounded-md h-fit text-gray-700">{item.cantidad}x</span>
+                                    <span className="font-semibold bg-background-secondary-default px-2 rounded-md h-fit text-text-secondary">{item.cantidad}x</span>
                                     <div>
-                                        <p className="text-gray-900 font-medium leading-tight">{item.nombre}</p>
-                                        {item.notas && <p className="text-gray-500 text-xs mt-0.5 italic">{item.notas}</p>}
+                                        <p className="text-text-primary font-medium leading-tight">{item.nombre}</p>
+                                        {item.notas && <p className="text-text-secondary text-xs mt-0.5 italic">{item.notas}</p>}
                                     </div>
                                 </div>
                             </div>
                         ))}
 
                         {pedido.items_parseados.tipo_entrega && (
-                            <div className="mt-4 pt-3 border-t border-dashed flex gap-2 items-center text-sm text-gray-600">
+                            <div className="mt-4 pt-3 border-t border-dashed flex gap-2 items-center text-sm text-text-secondary">
                                 {pedido.items_parseados.tipo_entrega === 'delivery' ? (
                                     <IconTruck className="w-4 h-4 text-blue-500" />
                                 ) : (
@@ -178,7 +179,7 @@ function OrderCard({
                                 )}
                                 <span className="capitalize font-medium">{pedido.items_parseados.tipo_entrega}</span>
                                 {pedido.items_parseados.direccion && (
-                                    <span className="text-gray-400 mx-1">|</span>
+                                    <span className="text-text-secondary mx-1">|</span>
                                 )}
                                 <span className="truncate flex-1" title={pedido.items_parseados.direccion}>
                                     {pedido.items_parseados.direccion}
@@ -187,7 +188,7 @@ function OrderCard({
                         )}
                     </div>
                 ) : (
-                    <div className="bg-gray-50 p-3 rounded-lg text-sm text-gray-600 italic">
+                    <div className="bg-background-secondary-default p-3 rounded-lg text-sm text-text-secondary italic">
                         {`\u201C${pedido.mensaje}\u201D`}
                     </div>
                 )}
@@ -201,27 +202,27 @@ function OrderCard({
             </div>
 
             {/* Actions */}
-            <div className="p-3 bg-gray-50 border-t flex gap-2">
+            <div className="p-3 bg-background-secondary-default border-t flex gap-2">
                 {pedido.estado !== 'cancelado' && pedido.estado !== 'entregado' && (
-                    <button
+                    <Button
                         onClick={onNext}
-                        className="flex-1 bg-black hover:bg-gray-800 text-white py-2 px-3 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
+                        variant="primary" size="large" type="submit" className="flex-1"
                     >
                         {nextStatus === 'confirmado' && 'Confirmar'}
                         {nextStatus === 'preparando' && 'A Cocina'}
                         {nextStatus === 'listo' && 'Marcar Listo'}
                         {nextStatus === 'entregado' && 'Entregar'}
-                    </button>
+                    </Button>
                 )}
 
                 {pedido.estado !== 'cancelado' && pedido.estado !== 'entregado' && (
-                    <button
+                    <Button
                         onClick={onCancel}
                         title="Cancelar"
-                        className="bg-white border border-gray-200 hover:bg-red-50 hover:border-red-200 hover:text-red-500 text-gray-500 p-2 rounded-lg transition-colors"
+                        variant="secondary" size="large" type="submit"
                     >
                         <IconCircleX className="w-5 h-5" />
-                    </button>
+                    </Button>
                 )}
             </div>
         </motion.div>
@@ -236,8 +237,8 @@ function FilterButton({ current, target, label, setFilter }: any) {
             className={clsx(
                 "px-4 py-2 rounded-full text-sm font-medium transition-all",
                 isActive
-                    ? "bg-black text-white shadow-md"
-                    : "bg-white text-gray-600 hover:bg-gray-100"
+                    ? "bg-accent-600 text-white shadow-md"
+                    : "bg-background-primary-default text-text-secondary hover:bg-background-secondary-default"
             )}
         >
             {label}

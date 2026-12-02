@@ -39,5 +39,5 @@ export default function LoadEmpanadas() {
         run();
     }, []);
 
-    return <div className="p-20 text-center font-black text-2xl">{status}</div>;
+    return <div className="p-20 text-center font-semibold text-2xl">{status}</div>;
 }

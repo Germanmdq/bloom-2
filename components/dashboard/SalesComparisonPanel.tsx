@@ -135,51 +135,51 @@ export function SalesComparisonPanel({ comparisonType, onClose }: SalesCompariso
                     animate={{ scale: 1, opacity: 1, y: 0 }}
                     exit={{ scale: 0.92, opacity: 0, y: 24 }}
                     transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-                    className="bg-white rounded-[3rem] p-10 w-full max-w-md shadow-2xl relative"
+                    className="bg-background-primary-default rounded-2xl p-10 w-full max-w-md shadow-dropdown relative"
                     onClick={(e) => e.stopPropagation()}
                 >
                     {/* Close */}
                     <button
                         onClick={onClose}
-                        className="absolute top-6 right-6 w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
+                        className="absolute top-6 right-6 w-10 h-10 rounded-full bg-background-secondary-default hover:bg-background-tertiary-default flex items-center justify-center transition-colors"
                     >
                         <IconX size={18} />
                     </button>
 
                     {/* Header */}
                     <div className="flex items-center gap-3 mb-8">
-                        <div className="w-12 h-12 rounded-2xl bg-black flex items-center justify-center text-[#FFD60A]">
+                        <div className="w-12 h-12 rounded-2xl bg-accent-600 flex items-center justify-center text-accent-200">
                             <IconChartBar size={22} />
                         </div>
                         <div>
-                            <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                            <p className="text-xs font-semibold text-text-secondary">
                                 Análisis Rápido
                             </p>
-                            <h3 className="text-xl font-black text-gray-900">{TITLES[comparisonType]}</h3>
+                            <h3 className="text-xl font-semibold text-text-primary">{TITLES[comparisonType]}</h3>
                         </div>
                     </div>
 
                     {loading ? (
                         <div className="flex items-center justify-center py-16">
-                            <IconLoader2 className="animate-spin text-gray-300" size={48} />
+                            <IconLoader2 className="animate-spin text-text-tertiary" size={48} />
                         </div>
                     ) : (
                         <>
                             {/* Today vs Comparison */}
                             <div className="grid grid-cols-2 gap-4 mb-5">
-                                <div className="bg-black rounded-[2rem] p-7 text-center">
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-3">
+                                <div className="bg-accent-600 rounded-2xl p-7 text-center">
+                                    <p className="text-xs font-semibold text-white/40 mb-3">
                                         Hoy
                                     </p>
-                                    <p className="text-4xl font-black text-[#FFD60A]">
+                                    <p className="text-4xl font-semibold text-accent-200">
                                         ${todayTotal.toLocaleString('es-AR')}
                                     </p>
                                 </div>
-                                <div className="bg-gray-50 rounded-[2rem] p-7 text-center border border-gray-100">
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3">
+                                <div className="bg-background-secondary-default rounded-2xl p-7 text-center border border-border-table">
+                                    <p className="text-xs font-semibold text-text-secondary mb-3">
                                         {label}
                                     </p>
-                                    <p className="text-4xl font-black text-gray-900">
+                                    <p className="text-4xl font-semibold text-text-primary">
                                         ${compareTotal.toLocaleString('es-AR')}
                                     </p>
                                 </div>
@@ -187,9 +187,9 @@ export function SalesComparisonPanel({ comparisonType, onClose }: SalesCompariso
 
                             {/* Difference row */}
                             <div
-                                className={`rounded-[2rem] p-6 flex items-center justify-between ${
+                                className={`rounded-2xl p-6 flex items-center justify-between ${
                                     isFlat
-                                        ? 'bg-gray-50'
+                                        ? 'bg-background-secondary-default'
                                         : isUp
                                         ? 'bg-green-50'
                                         : 'bg-red-50'
@@ -197,20 +197,20 @@ export function SalesComparisonPanel({ comparisonType, onClose }: SalesCompariso
                             >
                                 <div className="flex items-center gap-3">
                                     {isFlat ? (
-                                        <IconMinus size={24} className="text-gray-400" />
+                                        <IconMinus size={24} className="text-text-secondary" />
                                     ) : isUp ? (
                                         <IconTrendingUp size={24} className="text-green-600" />
                                     ) : (
                                         <IconTrendingDown size={24} className="text-red-500" />
                                     )}
                                     <div>
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                        <p className="text-xs font-semibold text-text-secondary">
                                             Diferencia
                                         </p>
                                         <p
-                                            className={`text-2xl font-black ${
+                                            className={`text-2xl font-semibold ${
                                                 isFlat
-                                                    ? 'text-gray-500'
+                                                    ? 'text-text-secondary'
                                                     : isUp
                                                     ? 'text-green-600'
                                                     : 'text-red-500'
@@ -222,9 +222,9 @@ export function SalesComparisonPanel({ comparisonType, onClose }: SalesCompariso
                                 </div>
                                 {pct !== null && (
                                     <div
-                                        className={`text-4xl font-black ${
+                                        className={`text-4xl font-semibold ${
                                             isFlat
-                                                ? 'text-gray-300'
+                                                ? 'text-text-tertiary'
                                                 : isUp
                                                 ? 'text-green-500'
                                                 : 'text-red-400'
@@ -235,7 +235,7 @@ export function SalesComparisonPanel({ comparisonType, onClose }: SalesCompariso
                                 )}
                             </div>
 
-                            <p className="text-center text-xs text-gray-400 font-medium mt-5">
+                            <p className="text-center text-xs text-text-secondary font-medium mt-5">
                                 Presioná ESC para cerrar
                             </p>
                         </>

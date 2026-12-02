@@ -16,14 +16,14 @@ export function LowStockBanner() {
     const remainingCount = lowStockItems.length - 3;
 
     return (
-        <div className="mb-6 bg-gradient-to-r from-amber-500/10 via-amber-500/15 to-orange-500/10 border border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm backdrop-blur-md">
+        <div className="mb-6 bg-gradient-to-r from-amber-500/10 via-amber-500/15 to-orange-500/10 border border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm ">
             <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-amber-500/20">
                     <IconAlertTriangle size={20} />
                 </div>
                 <div>
                     <div className="flex items-center gap-2">
-                        <span className="font-black text-amber-900 text-sm uppercase tracking-wide">
+                        <span className="font-semibold text-amber-900 text-sm ">
                             Atención: {lowStockItems.length} {lowStockItems.length === 1 ? 'ítem en stock crítico' : 'ítems en stock crítico'}
                         </span>
                     </div>
@@ -36,7 +36,7 @@ export function LowStockBanner() {
             <div className="flex items-center gap-2 self-end sm:self-center">
                 <Link
                     href="/dashboard/compras-y-stock"
-                    className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs uppercase tracking-wider flex items-center gap-1 shadow-sm transition-all"
+                    className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs flex items-center gap-1 shadow-sm transition-all"
                 >
                     Reponer <IconChevronRight size={14} />
                 </Link>

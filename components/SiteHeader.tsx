@@ -65,7 +65,7 @@ export function SiteHeader({
 
   const linkMenu =
     activeNav === "menu" ? (
-      <span className="font-bold text-bloom-600" style={{ color: accentColor }}>
+      <span className="font-semibold text-bloom-600" style={{ color: accentColor }}>
         Menú
       </span>
     ) : (
@@ -94,7 +94,7 @@ export function SiteHeader({
 
   return (
     <div className="sticky top-0 z-50">
-      <div className="bg-english-800 text-bloom-cream text-[11px] sm:text-sm font-semibold border-b border-english-900/60">
+      <div className="bg-english-800 text-bloom-cream text-xs sm:text-sm font-semibold border-b border-english-900/60">
         <div className="container mx-auto px-4 py-2.5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
           <div className="flex flex-col gap-1.5 min-w-0 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-1">
             <span className="inline-flex items-start gap-1.5 min-w-0">
@@ -114,12 +114,12 @@ export function SiteHeader({
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:justify-end shrink-0">
             <a
               href={CONTACT.phoneHref}
-              className="inline-flex items-center gap-1.5 font-bold hover:underline hover:text-bloom-gold"
+              className="inline-flex items-center gap-1.5 font-semibold hover:underline hover:text-bloom-gold"
             >
               <IconPhone size={14} className="shrink-0" />
               <span className="whitespace-nowrap">{CONTACT.phoneDisplay}</span>
             </a>
-            <Link href="/about" className="hover:underline font-bold hover:text-bloom-gold">
+            <Link href="/about" className="hover:underline font-semibold hover:text-bloom-gold">
               Contacto
             </Link>
           </div>
@@ -166,14 +166,14 @@ export function SiteHeader({
               <button
                 type="button"
                 onClick={onCartOpen}
-                className="relative inline-flex items-center justify-center p-2.5 rounded-full text-white font-bold shadow-md hover:opacity-95 transition-opacity"
+                className="relative inline-flex items-center justify-center p-2.5 rounded-full text-white font-semibold shadow-md hover:opacity-95 transition-opacity"
                 style={{ backgroundColor: accentColor }}
                 aria-label="Abrir carrito"
               >
                 <IconShoppingBag size={20} strokeWidth={2.5} />
                 {cartCount > 0 ? (
                   <span
-                    className="absolute -top-1 -right-1 text-[10px] font-black min-w-[1.25rem] h-5 px-1 flex items-center justify-center rounded-full border-2 border-white bg-[#c4b896] text-[#1a3028]"
+                    className="absolute -top-1 -right-1 text-xs font-semibold min-w-[1.25rem] h-5 px-1 flex items-center justify-center rounded-full border-2 border-white bg-accent-100 text-text-primary"
                   >
                     {cartCount}
                   </span>

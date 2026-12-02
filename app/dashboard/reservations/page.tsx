@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/base/buttons/button";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -63,14 +64,14 @@ export default function ReservationsPage() {
         <div className="min-h-full pb-24">
             <div className="flex items-center justify-between mb-6">
                 <div>
-                    <h2 className="text-3xl font-bold tracking-tight text-gray-900">Reservas</h2>
+                    <h2 className="text-3xl font-semibold tracking-tight text-text-primary">Reservas</h2>
                     {pending > 0 && (
-                        <p className="text-sm text-yellow-600 font-bold mt-0.5">{pending} pendiente{pending > 1 ? "s" : ""} de confirmar</p>
+                        <p className="text-sm text-yellow-600 font-semibold mt-0.5">{pending} pendiente{pending > 1 ? "s" : ""} de confirmar</p>
                     )}
                 </div>
-                <button onClick={load} className="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 transition-colors">
-                    <IconRefresh size={18} className="text-gray-500" />
-                </button>
+                <Button onClick={load} variant="secondary" size="large" type="submit">
+                    <IconRefresh size={18} className="text-text-secondary" />
+                </Button>
             </div>
 
             {/* Filtros */}
@@ -79,7 +80,7 @@ export default function ReservationsPage() {
                     <button
                         key={s}
                         onClick={() => setFilter(s)}
-                        className={`px-4 py-1.5 rounded-full text-sm font-bold transition-colors ${filter === s ? "bg-black text-white" : "bg-gray-100 text-gray-500 hover:bg-gray-200"}`}
+                        className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-colors ${filter === s ? "bg-accent-600 text-white" : "bg-background-secondary-default text-text-secondary hover:bg-background-tertiary-default"}`}
                     >
                         {s === "ALL" ? "Todas" : STATUS_LABELS[s].label}
                     </button>
@@ -88,30 +89,30 @@ export default function ReservationsPage() {
 
             {error && <p className="mb-4 rounded-2xl bg-red-50 p-4 text-base font-semibold text-red-700">No se pudieron cargar las reservas.</p>}
             {loading ? (
-                <div className="text-gray-400 text-sm">Cargando...</div>
+                <div className="text-text-secondary text-sm">Cargando...</div>
             ) : filtered.length === 0 ? (
-                <div className="text-center py-20 text-gray-400">
+                <div className="text-center py-20 text-text-secondary">
                     <IconCalendar size={40} className="mx-auto mb-3 opacity-30" />
-                    <p className="font-bold">No hay reservas</p>
+                    <p className="font-semibold">No hay reservas</p>
                 </div>
             ) : (
                 <div className="space-y-3">
                     {filtered.map(r => {
                         const st = STATUS_LABELS[r.status];
                         return (
-                            <div key={r.id} className="bg-white rounded-2xl p-5 shadow-sm border border-gray-50 space-y-3">
+                            <div key={r.id} className="bg-background-primary-default rounded-2xl p-5 shadow-sm border border-border-table space-y-3">
                                 <div className="flex items-start justify-between gap-3">
                                     <div>
                                         <div className="flex items-center gap-2">
-                                            <p className="font-black text-gray-900 text-base">{r.customer_name}</p>
-                                            <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${st.color}`}>{st.label}</span>
+                                            <p className="font-semibold text-text-primary text-base">{r.customer_name}</p>
+                                            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${st.color}`}>{st.label}</span>
                                         </div>
-                                        <a href={`tel:${r.customer_phone}`} className="text-sm text-bloom-600 font-bold flex items-center gap-1 mt-0.5">
+                                        <a href={`tel:${r.customer_phone}`} className="text-sm text-bloom-600 font-semibold flex items-center gap-1 mt-0.5">
                                             <IconPhone size={13} /> {r.customer_phone}
                                         </a>
                                     </div>
-                                    <div className="text-right text-sm text-gray-500 shrink-0">
-                                        <p className="font-black text-gray-900 text-base flex items-center gap-1 justify-end">
+                                    <div className="text-right text-sm text-text-secondary shrink-0">
+                                        <p className="font-semibold text-text-primary text-base flex items-center gap-1 justify-end">
                                             <IconCalendar size={15} className="text-bloom-500" />
                                             {new Date(r.date + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" })}
                                         </p>
@@ -122,7 +123,7 @@ export default function ReservationsPage() {
                                 </div>
 
                                 {r.notes && (
-                                    <p className="text-xs text-gray-400 bg-gray-50 px-3 py-2 rounded-xl italic">
+                                    <p className="text-xs text-text-secondary bg-background-secondary-default px-3 py-2 rounded-xl italic">
                                         {`\u201C${r.notes}\u201D`}
                                     </p>
                                 )}
@@ -131,16 +132,16 @@ export default function ReservationsPage() {
                                     <div className="flex gap-2 pt-1">
                                         <button
                                             onClick={() => updateStatus(r.id, "CONFIRMED")}
-                                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-green-500 hover:bg-green-600 text-white text-sm font-black transition-colors"
+                                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-green-500 hover:bg-green-600 text-white text-sm font-semibold transition-colors"
                                         >
                                             <IconCircleCheck size={16} /> Confirmar
                                         </button>
-                                        <button
+                                        <Button
                                             onClick={() => updateStatus(r.id, "CANCELLED")}
-                                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-gray-100 hover:bg-red-50 text-gray-500 hover:text-red-500 text-sm font-black transition-colors"
+                                            variant="secondary" size="large" type="submit" className="flex-1"
                                         >
                                             <IconCircleX size={16} /> Cancelar
-                                        </button>
+                                        </Button>
                                     </div>
                                 )}
                             </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { InputBase } from "@/components/base/input/input";
+import { Button } from "@/components/base/buttons/button";
 import { DatosCliente, VistaCuenta } from "@/components/cuenta/VistaCuenta";
 import type { CuentaCliente } from "@/lib/cuenta-cliente";
 import { arsFormatter } from "@/lib/format";
@@ -129,31 +131,29 @@ export default function CuentaPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[100dvh] flex items-center justify-center bg-[#f7f5ef]">
-        <IconLoader2 className="h-8 w-8 animate-spin text-[#1a3028]" />
+      <div className="min-h-[100dvh] flex items-center justify-center bg-background-secondary-default">
+        <IconLoader2 className="h-8 w-8 animate-spin text-text-primary" />
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-4 bg-[#f7f5ef] px-6 text-center">
-        <p className="font-semibold text-neutral-700">{error || "No pudimos cargar tu cuenta."}</p>
-        <Link href="/acceso" className="rounded-xl px-5 py-3 text-sm font-bold text-white" style={{ backgroundColor: GREEN }}>Ingresar</Link>
+      <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-4 bg-background-secondary-default px-6 text-center">
+        <p className="font-semibold text-text-secondary">{error || "No pudimos cargar tu cuenta."}</p>
+        <Link href="/acceso" className="rounded-xl px-5 py-3 text-sm font-semibold text-white" style={{ backgroundColor: GREEN }}>Ingresar</Link>
       </div>
     );
   }
 
-  const inputClass = "w-full min-h-[48px] rounded-2xl border-2 border-neutral-200 bg-white px-4 text-[16px] font-semibold outline-none focus:border-[#1a3028]";
-
   return (
     <div className="bloom-ui min-h-[100dvh] pb-16">
-      <header className="sticky top-0 z-10 border-b border-[#c4b896]/30 bg-[#fffdf8]/90 px-4 py-3 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-border-table/30 bg-background-primary-default/90 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-2xl items-center justify-between">
-          <Link href="/menu" className="inline-flex items-center gap-2 text-sm font-bold" style={{ color: GREEN }}>
+          <Link href="/menu" className="inline-flex items-center gap-2 text-sm font-semibold" style={{ color: GREEN }}>
             <IconArrowLeft size={18} /> Volver al menú
           </Link>
-          <button type="button" onClick={logout} className="inline-flex items-center gap-1.5 text-sm font-bold text-neutral-500">
+          <button type="button" onClick={logout} className="inline-flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
             <IconLogout size={18} /> Salir
           </button>
         </div>
@@ -161,8 +161,8 @@ export default function CuentaPage() {
 
       <main className="mx-auto max-w-2xl space-y-3 px-4 pt-3">
         <div>
-          <h1 className="text-2xl font-black tracking-tight" style={{ color: GREEN }}>Mi cuenta</h1>
-          <p className="text-sm font-medium text-neutral-500">Hola, {data.profile.fullName || "bienvenido/a"}</p>
+          <h1 className="text-2xl font-semibold tracking-tight" style={{ color: GREEN }}>Mi cuenta</h1>
+          <p className="text-sm font-medium text-text-secondary">Hola, {data.profile.fullName || "bienvenido/a"}</p>
         </div>
 
         {payMessage && (
@@ -182,49 +182,49 @@ export default function CuentaPage() {
                 ))}
               </div>
               {payMode === "parcial" && (
-                <input className={inputClass} inputMode="decimal" placeholder="Importe" aria-label="Importe" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} />
+                <InputBase size="large" fieldClassName="w-full"  inputMode="decimal" placeholder="Importe" aria-label="Importe" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} />
               )}
-              <button type="button" onClick={pay} disabled={paying} className="btn btn-primary w-full">
+              <Button type="button" onClick={pay} disabled={paying} variant="primary" size="large" className="w-full">
                 {paying ? <IconLoader2 className="h-5 w-5 animate-spin" /> : "Pagar"}
-              </button>
+              </Button>
             </div>
           ) : (
-            <p className="mt-1 text-base font-medium text-[#5f5c46]">Se puede pagar en el local. Pago online: próximamente.</p>
+            <p className="mt-1 text-base font-medium text-text-secondary">Se puede pagar en el local. Pago online: próximamente.</p>
           )}
           datos={editando ? (
           <form onSubmit={save} className="space-y-3">
             <label className="block">
-              <span className="mb-1 block text-sm font-bold text-neutral-700">Nombre</span>
-              <input className={inputClass} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} autoComplete="name" />
+              <span className="mb-1 block text-sm font-semibold text-text-secondary">Nombre</span>
+              <InputBase size="large" fieldClassName="w-full"  value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} autoComplete="name" />
             </label>
             <label className="block">
-              <span className="mb-1 block text-sm font-bold text-neutral-700">Teléfono</span>
-              <input className={inputClass} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="223 615 1152" />
+              <span className="mb-1 block text-sm font-semibold text-text-secondary">Teléfono</span>
+              <InputBase size="large" fieldClassName="w-full"  value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="223 615 1152" />
             </label>
             <label className="block">
-              <span className="mb-1 block text-sm font-bold text-neutral-700">Dirección</span>
-              <input className={inputClass} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} autoComplete="street-address" placeholder="Ej. Tribunales, piso 4" />
+              <span className="mb-1 block text-sm font-semibold text-text-secondary">Dirección</span>
+              <InputBase size="large" fieldClassName="w-full"  value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} autoComplete="street-address" placeholder="Ej. Tribunales, piso 4" />
             </label>
             {message && (
               <p className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${message.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{message.text}</p>
             )}
-            <button type="submit" disabled={saving} className="flex min-h-[48px] w-full items-center justify-center rounded-2xl text-sm font-black text-white disabled:opacity-60" style={{ backgroundColor: GREEN }}>
+            <Button type="submit" disabled={saving} variant="primary" size="large" className="w-full" >
               {saving ? <IconLoader2 className="h-5 w-5 animate-spin" /> : "GUARDAR CAMBIOS"}
-            </button>
+            </Button>
           </form>
           ) : (
             <>
               <DatosCliente profile={data.profile} />
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   setForm({ fullName: data.profile.fullName, phone: data.profile.phone, address: data.profile.address });
                   setEditando(true);
                 }}
-                className="btn btn-glass mt-2 w-full"
+                variant="secondary" size="large" className="mt-2 w-full"
               >
                 Editar
-              </button>
+              </Button>
             </>
           )}
         />

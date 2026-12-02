@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@/components/base/buttons/button";
+import { NativeSelect } from "@/components/base/select/native-select";
+import { InputBase } from "@/components/base/input/input";
 import { ajustarCarrito, categoriaEnModalidad, categoriasDe, MODALIDAD_LABEL, nombrePublico, precioDe, productosDe, type Entrega, type Modalidad } from "@/lib/menu/modalidad";
 import { PedidoActivoBanner } from "@/components/PedidoActivoBanner";
 import { esMesaDelSalon, SECTORES } from "@/lib/mesas";
@@ -605,8 +608,8 @@ function MenuContent() {
 
   if (!mounted) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f7f5ef]" suppressHydrationWarning>
-        <div className="w-10 h-10 border-4 border-[#c4b896] border-t-[#1a3028] rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-background-secondary-default" suppressHydrationWarning>
+        <div className="w-10 h-10 border-4 border-border-table border-t-accent-600 rounded-full animate-spin" />
       </div>
     );
   }
@@ -614,7 +617,7 @@ function MenuContent() {
   return (
     <div className="app-shell bloom-ui" suppressHydrationWarning>
       {/* HEADER SUPERIOR */}
-      <header className="sticky top-0 z-40 bg-[#fffdf8]/90 backdrop-blur-md border-b border-[#c4b896]/20 px-4 py-3 sm:px-8">
+      <header className="sticky top-0 z-40 bg-background-primary-default/90 border-b border-border-table/20 px-4 py-3 sm:px-8">
         <div className="max-w-[1180px] mx-auto flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             {activeTab === "menu" && (
@@ -626,7 +629,7 @@ function MenuContent() {
                   setSearchQuery("");
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
-                className="w-9 h-9 rounded-xl bg-white border border-[#c4b896]/30 text-[#1a3028] flex items-center justify-center shadow-sm hover:bg-[#f2f0e6] transition-colors"
+                className="w-9 h-9 rounded-xl bg-background-primary-default border border-border-table/30 text-text-primary flex items-center justify-center shadow-sm hover:bg-background-secondary-default transition-colors"
                 aria-label="Volver al inicio"
               >
                 <ArrowLeft size={19} />
@@ -643,14 +646,14 @@ function MenuContent() {
               }}
               className="flex items-center gap-2.5 cursor-pointer text-left no-underline"
             >
-              <div className="w-9 h-9 rounded-xl bg-[#1a3028] flex items-center justify-center text-[#f5e8ca] shadow-sm">
+              <div className="w-9 h-9 rounded-xl bg-accent-700 flex items-center justify-center text-white shadow-sm">
                 <Coffee size={19} />
               </div>
               <div className="min-w-0">
-                <span className="font-extrabold text-base tracking-tight text-[#1a3028] block leading-none">
+                <span className="font-semibold text-base tracking-tight text-text-primary block leading-none">
                   BLOOM
                 </span>
-                <span className="text-[10px] uppercase font-bold tracking-widest text-[#7a765a] block leading-tight">
+                <span className="text-xs font-semibold text-text-secondary block leading-tight">
                   Café &amp; POS
                 </span>
               </div>
@@ -685,22 +688,22 @@ function MenuContent() {
 
           <div className="flex shrink-0 items-center gap-2">
             {tableLabel && (
-              <span className="max-w-24 truncate bg-[#1a3028] text-[#f5e8ca] text-xs font-bold px-3 py-1.5 rounded-full shadow-sm sm:max-w-none">
+              <span className="max-w-24 truncate bg-accent-700 text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-sm sm:max-w-none">
                 {tableLabel}
               </span>
             )}
             <Link
               href="/cuenta"
-              className="flex items-center gap-1.5 rounded-xl border border-[#c4b896]/30 bg-white p-2 text-sm font-bold text-[#1a3028] shadow-sm transition-colors hover:bg-[#f2f0e6] sm:px-3"
+              className="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-border-button-default bg-background-primary-default text-sm font-medium text-text-primary shadow-xs transition-colors hover:bg-background-primary-hover sm:px-3"
               aria-label="Mi cuenta"
             >
               <User size={19} />
               <span className="hidden sm:inline">Mi cuenta</span>
             </Link>
-            <button
+            <Button
               type="button"
               onClick={enableNotifications}
-              className="relative p-2 rounded-xl bg-white border border-[#c4b896]/30 text-[#1a3028] shadow-sm hover:bg-[#f2f0e6] transition-colors"
+              variant="secondary" size="large" className="relative size-11 min-h-11 overflow-visible p-0"
               aria-label="Activar avisos de promociones y plato del día"
               title="Recibir novedades"
             >
@@ -708,19 +711,19 @@ function MenuContent() {
               {latestNotification && (
                 <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#c8852e] border-2 border-white" />
               )}
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={() => setIsCartOpen(true)}
-              className="relative p-2 rounded-xl bg-white border border-[#c4b896]/30 text-[#1a3028] shadow-sm hover:bg-[#f2f0e6] transition-colors"
+              variant="secondary" size="large" type="submit" className="relative size-11 min-h-11 overflow-visible p-0"
               aria-label="Abrir carrito de compras"
             >
               <ShoppingBag size={20} />
               {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-[#1a3028] text-[#f5e8ca] text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">
+                <span className="absolute -top-1 -right-1 bg-accent-700 text-white text-xs font-semibold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">
                   {cartCount}
                 </span>
               )}
-            </button>
+            </Button>
           </div>
         </div>
       </header>
@@ -738,26 +741,26 @@ function MenuContent() {
               <button
                 type="button"
                 onClick={() => changeCatalogMode("llevar", true)}
-                className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-[22px] bg-[#777b5b] text-[#f5e8ca] shadow-md active:scale-[0.97] transition-transform"
+                className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-2xl bg-accent-600 text-white shadow-md active:scale-[0.97] transition-transform"
               >
                 <TakeAwayIcon size={44} />
-                <span className="text-base font-extrabold tracking-wide">TAKE AWAY</span>
-                <span className="text-[11px] text-[#ebe8d6] font-semibold">Para llevar</span>
+                <span className="text-base font-semibold ">TAKE AWAY</span>
+                <span className="text-xs text-white font-semibold">Para llevar</span>
               </button>
               <button
                 type="button"
                 onClick={() => changeCatalogMode("local", true)}
-                className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-[22px] bg-[#c4b896] text-[#4b4e38] shadow-md active:scale-[0.97] transition-transform"
+                className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-2xl bg-accent-100 text-text-primary shadow-md active:scale-[0.97] transition-transform"
               >
                 <SalonIcon size={44} />
-                <span className="text-base font-extrabold tracking-wide">SALÓN</span>
-                <span className="text-[11px] text-[#4b4e38]/70 font-semibold">Comer en el local</span>
+                <span className="text-base font-semibold ">SALÓN</span>
+                <span className="text-xs text-text-primary/70 font-semibold">Comer en el local</span>
               </button>
             </div>
 
             {/* Video destacado: mantiene vivo el inicio sin cambiar los accesos de pedido. */}
             <div className="home-media-section px-4 md:px-0 mb-7">
-              <div className="home-feature-video relative rounded-[24px] overflow-hidden bg-[#1a3028] border border-[#c4b896]/25 shadow-md">
+              <div className="home-feature-video relative rounded-2xl overflow-hidden bg-accent-700 border border-border-table/25 shadow-md">
                 <AutoplayVideo
                   className="w-full h-full object-cover"
                   src="/videos/yogurt-pouring.mp4"
@@ -775,12 +778,12 @@ function MenuContent() {
                 <button
                   type="button"
                   onClick={enableNotifications}
-                  className="w-full text-left flex items-center gap-3 rounded-2xl border border-[#c4b896]/40 bg-[#fffaf0] px-4 py-3 shadow-sm"
+                  className="w-full text-left flex items-center gap-3 rounded-2xl border border-border-table/40 bg-background-secondary-default px-4 py-3 shadow-sm"
                 >
                   <BellRing size={20} className="text-[#c8852e] shrink-0" />
                   <span>
-                    <span className="block text-xs font-black text-[#1a3028]">{latestNotification.title}</span>
-                    <span className="block text-[11px] text-[#6b6756] mt-0.5">{latestNotification.body}</span>
+                    <span className="block text-xs font-semibold text-text-primary">{latestNotification.title}</span>
+                    <span className="block text-xs text-text-secondary mt-0.5">{latestNotification.body}</span>
                   </span>
                 </button>
               </div>
@@ -788,10 +791,10 @@ function MenuContent() {
             {platoDia && modalidadPlato && (
               <>
                 <div className="px-4 md:px-0 mb-3">
-                  <h2 className="text-xl font-extrabold text-[#4b4e38] tracking-tight">
+                  <h2 className="text-xl font-semibold text-text-primary tracking-tight">
                     🍽️ Plato del Día
                   </h2>
-                  <p className="text-xs text-[#7a765a] mt-0.5">
+                  <p className="text-xs text-text-secondary mt-0.5">
                     Nuestra recomendación especial de hoy
                   </p>
                 </div>
@@ -804,18 +807,18 @@ function MenuContent() {
                     className="home-dish-card glass-card is-pressable w-full overflow-hidden cursor-pointer"
                   >
                     {/* Franja superior destacada para el badge sin superposición */}
-                    <div className="bg-[#777b5b] px-4 py-2.5 flex items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-2 text-[#f5e8ca] text-xs font-extrabold uppercase tracking-wider">
+                    <div className="bg-accent-600 px-4 py-2.5 flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2 text-white text-xs font-semibold ">
                         <span>⭐</span>
                         <span>Plato del Día</span>
                       </div>
-                      <span className="min-w-0 truncate text-right text-[11px] text-[#c4b896] font-semibold">
+                      <span className="min-w-0 truncate text-right text-xs text-accent-200 font-semibold">
                         Recomendación del chef
                       </span>
                     </div>
 
                     {/* Imagen del plato */}
-                    <div className="home-dish-image w-full h-[190px] sm:h-[230px] overflow-hidden relative bg-[#edeae0]">
+                    <div className="home-dish-image w-full h-[190px] sm:h-[230px] overflow-hidden relative bg-background-secondary-default">
                       <img
                         src={
                           platoDia.image_url ||
@@ -831,15 +834,15 @@ function MenuContent() {
 
                     {/* Info del plato */}
                     <div className="p-4 pb-5">
-                      <h3 className="font-extrabold text-lg text-[#4b4e38] leading-snug">{platoDia.name}</h3>
+                      <h3 className="font-semibold text-lg text-text-primary leading-snug">{platoDia.name}</h3>
                       {platoDia.description && (
-                        <p className="text-[13px] text-[#6b6756] mt-1.5 leading-relaxed line-clamp-2">{platoDia.description}</p>
+                        <p className="text-[13px] text-text-secondary mt-1.5 leading-relaxed line-clamp-2">{platoDia.description}</p>
                       )}
-                      <div className="flex items-center justify-between mt-4 pt-3 border-t border-[#c4b896]/20">
-                        <span className="font-extrabold text-xl text-[#4b4e38]">
+                      <div className="flex items-center justify-between mt-4 pt-3 border-t border-border-table/20">
+                        <span className="font-semibold text-xl text-text-primary">
                           {formatCurrency(platoDia.price)}
                         </span>
-                        <span className="bg-[#777b5b] text-[#f5e8ca] text-xs font-bold px-4 py-2 rounded-full shadow-sm">
+                        <span className="bg-accent-600 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-sm">
                           Ver detalle →
                         </span>
                       </div>
@@ -863,20 +866,20 @@ function MenuContent() {
               <button
                 type="button"
                 onClick={() => changeCatalogMode("llevar", true)}
-                className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-[22px] bg-[#777b5b] text-[#f5e8ca] shadow-md active:scale-[0.97] transition-transform"
+                className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-2xl bg-accent-600 text-white shadow-md active:scale-[0.97] transition-transform"
               >
                 <TakeAwayIcon size={44} />
-                <span className="text-base font-extrabold tracking-wide">TAKE AWAY</span>
-                <span className="text-[11px] text-[#ebe8d6] font-semibold">Para llevar</span>
+                <span className="text-base font-semibold ">TAKE AWAY</span>
+                <span className="text-xs text-white font-semibold">Para llevar</span>
               </button>
               <button
                 type="button"
                 onClick={() => changeCatalogMode("local", true)}
-                className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-[22px] bg-[#c4b896] text-[#4b4e38] shadow-md active:scale-[0.97] transition-transform"
+                className="flex flex-col items-center justify-center gap-1.5 py-5 rounded-2xl bg-accent-100 text-text-primary shadow-md active:scale-[0.97] transition-transform"
               >
                 <SalonIcon size={44} />
-                <span className="text-base font-extrabold tracking-wide">SALÓN</span>
-                <span className="text-[11px] text-[#4b4e38]/70 font-semibold">Comer en el local</span>
+                <span className="text-base font-semibold ">SALÓN</span>
+                <span className="text-xs text-text-primary/70 font-semibold">Comer en el local</span>
               </button>
             </div>
             </section>
@@ -884,7 +887,7 @@ function MenuContent() {
           <div className="menu-layout">
             <div className="menu-sticky-controls">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-base font-extrabold text-[#1a3028]">{tableLabel ?? MODALIDAD_LABEL[modalidad]}</span>
+                <span className="text-base font-semibold text-text-primary">{tableLabel ?? MODALIDAD_LABEL[modalidad]}</span>
                 {!tableId && (
                   <button type="button" onClick={() => changeCatalogMode(modalidad === "local" ? "llevar" : "local")} className="btn btn-glass !min-h-11 !rounded-full !px-4 !py-2 text-sm">
                     Cambiar a {MODALIDAD_LABEL[modalidad === "local" ? "llevar" : "local"].toLowerCase()}
@@ -893,7 +896,7 @@ function MenuContent() {
               </div>
               {/* BUSCADOR */}
               <section className="search-box" aria-label="Buscador de productos">
-                <Search size={18} className="text-[#a39a7f] shrink-0" />
+                <Search size={18} className="text-text-secondary shrink-0" />
                 <input
                   type="text"
                   placeholder="Buscar café, tostados, medialunas..."
@@ -903,7 +906,7 @@ function MenuContent() {
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery("")}
-                    className="text-[#a39a7f] hover:text-[#1a3028] p-1"
+                    className="text-text-secondary hover:text-text-primary p-1"
                     aria-label="Limpiar búsqueda"
                   >
                     <X size={16} />
@@ -973,11 +976,11 @@ function MenuContent() {
 
             {filteredProducts.length === 0 && (
               products.length === 0 ? (
-                <div className="px-4 py-16 text-center text-lg font-semibold text-[#5f5c46]">
+                <div className="px-4 py-16 text-center text-lg font-semibold text-text-secondary">
                   {cargaFallida ? (
                     <>
                       <p>No pudimos cargar la carta. Revisá tu conexión.</p>
-                      <button onClick={() => { setCargaFallida(false); setIntento((n) => n + 1); }} className="btn btn-primary mt-4">Probar de nuevo</button>
+                      <Button onClick={() => { setCargaFallida(false); setIntento((n) => n + 1); }} variant="primary" size="large" type="submit" className="mt-4">Probar de nuevo</Button>
                     </>
                   ) : (
                     <p>Cargando la carta…</p>
@@ -985,10 +988,10 @@ function MenuContent() {
                 </div>
               ) : (
                 <div className="px-4 py-16 text-center">
-                  <p className="text-lg font-medium text-[#5f5c46]">No encontramos productos que coincidan con tu búsqueda.</p>
-                  <button onClick={() => { setSearchQuery(""); setSelectedCategory("all"); }} className="btn btn-glass mt-4">
+                  <p className="text-lg font-medium text-text-secondary">No encontramos productos que coincidan con tu búsqueda.</p>
+                  <Button onClick={() => { setSearchQuery(""); setSelectedCategory("all"); }} variant="secondary" size="large" type="submit" className="mt-4">
                     Ver todos los productos
-                  </button>
+                  </Button>
                 </div>
               )
             )}
@@ -1007,7 +1010,7 @@ function MenuContent() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setSelectedProduct(null)}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+              className="fixed inset-0 bg-black/60 "
             />
 
             <motion.div
@@ -1015,11 +1018,11 @@ function MenuContent() {
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", stiffness: 350, damping: 35 }}
-              className="product-sheet relative w-full max-w-lg bg-[#ffffff] rounded-t-[36px] sm:rounded-[36px] overflow-hidden shadow-2xl max-h-[90vh] flex flex-col z-[160]"
+              className="product-sheet relative w-full max-w-lg bg-[#ffffff] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-dropdown max-h-[90vh] flex flex-col z-[160]"
             >
               <button
                 onClick={() => setSelectedProduct(null)}
-                className="absolute top-4 left-4 z-20 w-10 h-10 rounded-full bg-black/40 text-white backdrop-blur-md flex items-center justify-center hover:bg-black/60 transition-colors"
+                className="absolute top-4 left-4 z-20 w-10 h-10 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition-colors"
                 aria-label="Volver al menú"
               >
                 <ArrowLeft size={20} />
@@ -1055,17 +1058,17 @@ function MenuContent() {
               </div>
               <div className="product-detail-actions">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#7a765a]">Cantidad</span>
-                  <div className="flex items-center gap-3 bg-[#f2f0e6] px-3 py-1.5 rounded-full border border-[#c4b896]/30">
-                    <button onClick={() => setModalQuantity((q) => Math.max(1, q - 1))} disabled={modalQuantity <= 1} className="p-1 rounded-full text-[#1a3028] disabled:opacity-30" aria-label="Disminuir cantidad"><Minus size={16} /></button>
-                    <span className="font-bold text-sm min-w-[20px] text-center text-[#1a3028]">{modalQuantity}</span>
-                    <button onClick={() => setModalQuantity((q) => q + 1)} className="p-1 rounded-full text-[#1a3028]" aria-label="Aumentar cantidad"><Plus size={16} /></button>
+                  <span className="text-xs font-semibold text-text-secondary">Cantidad</span>
+                  <div className="flex items-center gap-3 bg-background-secondary-default px-3 py-1.5 rounded-full border border-border-table/30">
+                    <button onClick={() => setModalQuantity((q) => Math.max(1, q - 1))} disabled={modalQuantity <= 1} className="p-1 rounded-full text-text-primary disabled:opacity-30" aria-label="Disminuir cantidad"><Minus size={16} /></button>
+                    <span className="font-semibold text-sm min-w-[20px] text-center text-text-primary">{modalQuantity}</span>
+                    <button onClick={() => setModalQuantity((q) => q + 1)} className="p-1 rounded-full text-text-primary" aria-label="Aumentar cantidad"><Plus size={16} /></button>
                   </div>
                 </div>
-                <button onClick={handleAddToCart} className="primary-action !mt-3">
+                <Button onClick={handleAddToCart} variant="primary" size="large" type="submit">
                   <ShoppingBag size={20} />
                   <span>Agregar al pedido · {formatCurrency(selectedProduct.price * modalQuantity)}</span>
-                </button>
+                </Button>
               </div>
             </motion.div>
           </div>
@@ -1081,7 +1084,7 @@ function MenuContent() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsCartOpen(false)}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+              className="fixed inset-0 bg-black/60 "
             />
 
             <motion.aside
@@ -1089,21 +1092,21 @@ function MenuContent() {
               animate={{ y: 0, opacity: 1, scale: 1 }}
               exit={{ y: 40, opacity: 0, scale: 0.98 }}
               transition={{ type: "spring", stiffness: 350, damping: 32 }}
-              className="relative w-full max-w-md bg-[#fffdf8] h-full sm:h-auto sm:max-h-[88vh] rounded-t-[28px] sm:rounded-[28px] sm:border sm:border-[#c4b896]/30 shadow-2xl flex flex-col z-[160] overflow-hidden"
+              className="relative w-full max-w-md bg-background-primary-default h-full sm:h-auto sm:max-h-[88vh] rounded-t-2xl sm:rounded-2xl sm:border sm:border-border-table/30 shadow-dropdown flex flex-col z-[160] overflow-hidden"
             >
-              <div className="p-5 border-b border-[#c4b896]/25 flex items-center justify-between bg-white">
+              <div className="p-5 border-b border-border-table/25 flex items-center justify-between bg-background-primary-default">
                 <div className="flex items-center gap-2">
-                  <ShoppingBag size={22} className="text-[#1a3028]" />
-                  <h2 className="font-extrabold text-lg text-[#1a3028]">Tu Pedido</h2>
+                  <ShoppingBag size={22} className="text-text-primary" />
+                  <h2 className="font-semibold text-lg text-text-primary">Tu Pedido</h2>
                   {tableLabel && (
-                    <span className="text-[10px] bg-[#1a3028] text-[#f5e8ca] font-bold px-2.5 py-0.5 rounded-full">
+                    <span className="text-xs bg-accent-700 text-white font-semibold px-2.5 py-0.5 rounded-full">
                       {tableLabel}
                     </span>
                   )}
                 </div>
                 <button
                   onClick={() => setIsCartOpen(false)}
-                  className="p-2 rounded-full hover:bg-neutral-100 text-neutral-600"
+                  className="p-2 rounded-full hover:bg-background-secondary-default text-text-secondary"
                   aria-label="Cerrar pedido"
                 >
                   <X size={20} />
@@ -1113,15 +1116,15 @@ function MenuContent() {
               {orderSuccess ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
                   <CheckCircle2 size={64} className="text-[#10b981] mb-4 animate-bounce" />
-                  <h3 className="font-extrabold text-2xl text-[#1a3028] mb-2">¡Pedido Confirmado!</h3>
-                  <div className="mb-4 rounded-full bg-[#1a3028] text-[#f5e8ca] px-4 py-2 text-xs font-black shadow-sm">
+                  <h3 className="font-semibold text-2xl text-text-primary mb-2">¡Pedido Confirmado!</h3>
+                  <div className="mb-4 rounded-full bg-accent-700 text-white px-4 py-2 text-xs font-semibold shadow-sm">
                     {orderModality === "mesa"
                       ? `🍽️ Para consumir en el local · Mesa ${selectedTableNum}`
                       : orderModality === "retiro"
                       ? "🏃 Para retirar en el local"
                       : "🛵 Envío a domicilio"}
                   </div>
-                  <p className="text-sm text-[#5f5c46] max-w-xs leading-relaxed">
+                  <p className="text-sm text-text-secondary max-w-xs leading-relaxed">
                     {orderModality === 'mesa' 
                       ? `Tu pedido fue recibido con éxito para la Mesa ${selectedTableNum}. En breve te lo alcanzamos a tu mesa.`
                       : orderModality === 'delivery'
@@ -1131,16 +1134,16 @@ function MenuContent() {
                 </div>
               ) : cart.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-                  <div className="w-16 h-16 rounded-full bg-[#f2f0e6] flex items-center justify-center text-[#7a765a] mb-4">
+                  <div className="w-16 h-16 rounded-full bg-background-secondary-default flex items-center justify-center text-text-secondary mb-4">
                     <ShoppingBag size={28} />
                   </div>
-                  <h3 className="font-bold text-base text-[#1a3028] mb-1">El pedido está vacío</h3>
-                  <p className="text-xs text-[#7a765a] max-w-xs mb-6">
+                  <h3 className="font-semibold text-base text-text-primary mb-1">El pedido está vacío</h3>
+                  <p className="text-xs text-text-secondary max-w-xs mb-6">
                     Explora nuestra carta y selecciona lo que más te guste para disfrutar.
                   </p>
                   <button
                     onClick={() => setIsCartOpen(false)}
-                    className="text-xs font-bold bg-[#1a3028] text-[#f5e8ca] px-5 py-2.5 rounded-full shadow-md hover:bg-[#243d32] transition-colors"
+                    className="text-xs font-semibold bg-accent-700 text-white px-5 py-2.5 rounded-full shadow-md hover:bg-accent-700 transition-colors"
                   >
                     Ver Menú
                   </button>
@@ -1154,51 +1157,51 @@ function MenuContent() {
                         className="glass-card !rounded-[16px] p-3.5 flex min-w-0 items-center justify-between gap-2.5"
                       >
                         <div className="flex-1 min-w-0">
-                          <h4 className="font-bold text-base text-[#1a3028] break-words leading-tight">{nombrePublico(item.name)}</h4>
-                          <span className="text-xs font-semibold text-[#7a765a]">
+                          <h4 className="font-semibold text-base text-text-primary break-words leading-tight">{nombrePublico(item.name)}</h4>
+                          <span className="text-xs font-semibold text-text-secondary">
                             {formatCurrency(item.price)} c/u
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2 bg-[#f2f0e6] px-2 py-1 rounded-full">
+                        <div className="flex items-center gap-2 bg-background-secondary-default px-2 py-1 rounded-full">
                           <button
                             onClick={() => updateQuantity(item.id, -1)}
-                            className="p-1 text-[#1a3028] hover:text-black"
+                            className="p-1 text-text-primary hover:text-text-primary"
                             aria-label="Restar 1"
                           >
                             {item.quantity === 1 ? <Trash2 size={13} /> : <Minus size={13} />}
                           </button>
-                          <span className="font-bold text-xs min-w-[16px] text-center text-[#1a3028]">
+                          <span className="font-semibold text-xs min-w-[16px] text-center text-text-primary">
                             {item.quantity}
                           </span>
                           <button
                             onClick={() => updateQuantity(item.id, 1)}
-                            className="p-1 text-[#1a3028] hover:text-black"
+                            className="p-1 text-text-primary hover:text-text-primary"
                             aria-label="Sumar 1"
                           >
                             <Plus size={13} />
                           </button>
                         </div>
 
-                        <span className="shrink-0 font-extrabold text-xs text-[#1a3028] sm:text-sm min-w-[58px] text-right">
+                        <span className="shrink-0 font-semibold text-xs text-text-primary sm:text-sm min-w-[58px] text-right">
                           {formatCurrency(item.price * item.quantity)}
                         </span>
                       </div>
                     ))}
 
                     {/* Selector de modalidad — las tres opciones quedan en una misma fila. */}
-                    <div className="mt-4 pt-4 border-t border-[#c4b896]/30 space-y-3">
+                    <div className="mt-4 pt-4 border-t border-border-table/30 space-y-3">
                       {!modalidad ? (
                         <div className="space-y-2">
-                          <p className="text-base font-extrabold text-[#1a3028]">¿Cómo querés pedir?</p>
+                          <p className="text-base font-semibold text-text-primary">¿Cómo querés pedir?</p>
                           <div className="grid grid-cols-2 gap-2">
-                            <button type="button" onClick={() => changeCatalogMode("llevar")} className="btn btn-primary">Para llevar</button>
-                            <button type="button" onClick={() => changeCatalogMode("local")} className="btn btn-glass">Salón</button>
+                            <Button type="button" onClick={() => changeCatalogMode("llevar")} variant="primary" size="large">Para llevar</Button>
+                            <Button type="button" onClick={() => changeCatalogMode("local")} variant="secondary" size="large">Salón</Button>
                           </div>
                         </div>
                       ) : modalidad === "llevar" ? (
                         <div className="space-y-2">
-                          <p className="text-base font-extrabold text-[#1a3028]">Para llevar: ¿lo retirás o te lo enviamos?</p>
+                          <p className="text-base font-semibold text-text-primary">Para llevar: ¿lo retirás o te lo enviamos?</p>
                           <div className="grid grid-cols-2 gap-2">
                             {([["retiro", "Retiro en el local"], ["delivery", "Delivery"]] as const).map(([id, label]) => (
                               <button
@@ -1206,8 +1209,8 @@ function MenuContent() {
                                 type="button"
                                 aria-pressed={entrega === id}
                                 onClick={() => setEntrega(id)}
-                                className={`min-h-[60px] rounded-2xl border-2 px-3 text-base font-extrabold transition-colors ${
-                                  entrega === id ? "border-[#1a3028] bg-[#1a3028] text-[#f5e8ca]" : "border-[#c4b896] bg-white text-[#1a3028]"
+                                className={`min-h-[60px] rounded-2xl border-2 px-3 text-base font-semibold transition-colors ${
+                                  entrega === id ? "border-accent-600 bg-accent-700 text-white" : "border-border-table bg-background-primary-default text-text-primary"
                                 }`}
                               >
                                 {label}
@@ -1216,7 +1219,7 @@ function MenuContent() {
                           </div>
                         </div>
                       ) : (
-                        <p className="text-base font-extrabold text-[#1a3028]">
+                        <p className="text-base font-semibold text-text-primary">
                           {tableLabel ? `Salón: ${tableLabel}` : "Salón: te lo llevamos a la mesa"}
                         </p>
                       )}
@@ -1226,12 +1229,12 @@ function MenuContent() {
                         <div className="glass-card space-y-2 p-3.5" aria-label="Datos del pedido">
                           {orderModality === "mesa" && !tableId && (
                             <div>
-                              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#7a765a]">N° de mesa *</label>
-                              <select
+                              <label className="mb-1 block text-xs font-semibold text-text-secondary">N° de mesa *</label>
+                              <NativeSelect
                                 aria-label="Número de mesa"
                                 value={selectedTableNum}
                                 onChange={(e) => setSelectedTableNum(e.target.value)}
-                                className="w-full px-3 py-2.5 text-base font-semibold"
+                                className="w-full"
                               >
                                 <option value="">Elegir</option>
                                 {SECTORES.map((sector) => (
@@ -1239,24 +1242,24 @@ function MenuContent() {
                                     {sector.mesas.map((n) => <option key={n} value={n}>Mesa {n}</option>)}
                                   </optgroup>
                                 ))}
-                              </select>
+                              </NativeSelect>
                             </div>
                           )}
-                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7a765a]">Tu pedido</p>
-                          <p className="text-sm font-semibold leading-snug text-[#1a3028]">
+                          <p className="text-xs font-semibold text-text-secondary">Tu pedido</p>
+                          <p className="text-sm font-semibold leading-snug text-text-primary">
                             Pedido a nombre de {account.name || "tu cuenta"}
                             {account.phoneFormatted ? ` · ${account.phoneFormatted}` : ""}
                             {orderModality === "delivery" && account.address && !editingAddress ? ` · ${deliveryAddress || account.address}` : ""}
                           </p>
                           {orderModality === "delivery" && (!account.address || editingAddress) && (
                             <div>
-                              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#7a765a]">Dirección de entrega *</label>
-                              <input
+                              <label className="mb-1 block text-xs font-semibold text-text-secondary">Dirección de entrega *</label>
+                              <InputBase
                                 type="text"
                                 value={deliveryAddress}
                                 onChange={(e) => setDeliveryAddress(e.target.value)}
                                 placeholder="Calle, número y departamento"
-                                className="w-full px-3 py-2.5 text-sm"
+                                size="large" fieldClassName="w-full"
                                 autoFocus={editingAddress}
                               />
                             </div>
@@ -1277,18 +1280,18 @@ function MenuContent() {
                       )}
 
                       {!account && modalidad === "local" && (
-                        <div className="space-y-2 bg-[#fdfbf7] p-3 rounded-2xl border border-[#c4b896]/30">
-                          <p className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider">Datos para la mesa</p>
+                        <div className="space-y-2 bg-background-secondary-default p-3 rounded-2xl border border-border-table/30">
+                          <p className="text-xs font-semibold text-text-secondary ">Datos para la mesa</p>
                           <div className={tableId ? "" : "grid grid-cols-2 gap-2"}>
                             {!tableId && <div>
-                              <label className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider block mb-1">
+                              <label className="text-xs font-semibold text-text-secondary block mb-1">
                                 N° de Mesa *
                               </label>
-                              <select
+                              <NativeSelect
                                 aria-label="Número de mesa"
                                 value={selectedTableNum}
                                 onChange={(e) => setSelectedTableNum(e.target.value)}
-                                className="w-full text-base font-extrabold px-3 py-2.5 rounded-xl border border-[#c4b896]/40 bg-white outline-none focus:border-[#1a3028] focus:ring-1 focus:ring-[#1a3028]"
+                                className="w-full"
                               >
                                 <option value="">Elegir</option>
                                 {SECTORES.map((sector) => (
@@ -1296,18 +1299,18 @@ function MenuContent() {
                                     {sector.mesas.map((n) => <option key={n} value={n}>Mesa {n}</option>)}
                                   </optgroup>
                                 ))}
-                              </select>
+                              </NativeSelect>
                             </div>}
                             <div>
-                              <label className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider block mb-1">
+                              <label className="text-xs font-semibold text-text-secondary block mb-1">
                                 Tu Nombre *
                               </label>
-                              <input
+                              <InputBase
                                 type="text"
                                 value={customerName}
                                 onChange={(e) => setCustomerName(e.target.value)}
                                 placeholder="Ej: Sofía"
-                                className="w-full text-xs px-3 py-2.5 rounded-xl border border-[#c4b896]/40 bg-white outline-none focus:border-[#1a3028]"
+                                size="large" fieldClassName="w-full"
                               />
                             </div>
                           </div>
@@ -1315,31 +1318,31 @@ function MenuContent() {
                       )}
 
                       {!account && modalidad === "llevar" && orderModality === "retiro" && (
-                        <div className="space-y-2 bg-[#fdfbf7] p-3 rounded-2xl border border-[#c4b896]/30">
-                          <p className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider">Datos para retirar</p>
+                        <div className="space-y-2 bg-background-secondary-default p-3 rounded-2xl border border-border-table/30">
+                          <p className="text-xs font-semibold text-text-secondary ">Datos para retirar</p>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider block mb-1">
+                              <label className="text-xs font-semibold text-text-secondary block mb-1">
                                 Tu Nombre *
                               </label>
-                              <input
+                              <InputBase
                                 type="text"
                                 value={customerName}
                                 onChange={(e) => setCustomerName(e.target.value)}
                                 placeholder="Ej: Juan"
-                                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#c4b896]/40 bg-white outline-none focus:border-[#1a3028]"
+                                size="large" fieldClassName="w-full"
                               />
                             </div>
                             <div>
-                              <label className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider block mb-1 flex items-center gap-1">
-                                <Phone size={11} className="text-gray-500" /> Teléfono
+                              <label className="text-xs font-semibold text-text-secondary block mb-1 flex items-center gap-1">
+                                <Phone size={11} className="text-text-secondary" /> Teléfono
                               </label>
-                              <input
+                              <InputBase
                                 type="tel"
                                 value={customerPhone}
                                 onChange={(e) => setCustomerPhone(e.target.value)}
                                 placeholder="223 555-1234"
-                                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#c4b896]/40 bg-white outline-none focus:border-[#1a3028]"
+                                size="large" fieldClassName="w-full"
                               />
                             </div>
                           </div>
@@ -1347,38 +1350,38 @@ function MenuContent() {
                       )}
 
                       {!account && orderModality === "delivery" && (
-                        <div className="space-y-2 bg-[#fdfbf7] p-3 rounded-2xl border border-[#c4b896]/30">
-                          <p className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider">Datos para delivery</p>
+                        <div className="space-y-2 bg-background-secondary-default p-3 rounded-2xl border border-border-table/30">
+                          <p className="text-xs font-semibold text-text-secondary ">Datos para delivery</p>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider block mb-1">Tu nombre *</label>
-                              <input
+                              <label className="text-xs font-semibold text-text-secondary block mb-1">Tu nombre *</label>
+                              <InputBase
                                 type="text"
                                 value={customerName}
                                 onChange={(e) => setCustomerName(e.target.value)}
                                 placeholder="Ej: Juan"
-                                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#c4b896]/40 bg-white outline-none focus:border-[#1a3028]"
+                                size="large" fieldClassName="w-full"
                               />
                             </div>
                             <div>
-                              <label className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider block mb-1 flex items-center gap-1"><Phone size={11} className="text-gray-500" /> Teléfono *</label>
-                              <input
+                              <label className="text-xs font-semibold text-text-secondary block mb-1 flex items-center gap-1"><Phone size={11} className="text-text-secondary" /> Teléfono *</label>
+                              <InputBase
                                 type="tel"
                                 value={customerPhone}
                                 onChange={(e) => setCustomerPhone(e.target.value)}
                                 placeholder="223 555-1234"
-                                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#c4b896]/40 bg-white outline-none focus:border-[#1a3028]"
+                                size="large" fieldClassName="w-full"
                               />
                             </div>
                           </div>
                           <div>
-                            <label className="text-[10px] font-bold text-[#7a765a] uppercase tracking-wider block mb-1">Dirección de entrega *</label>
-                            <input
+                            <label className="text-xs font-semibold text-text-secondary block mb-1">Dirección de entrega *</label>
+                            <InputBase
                               type="text"
                               value={deliveryAddress}
                               onChange={(e) => setDeliveryAddress(e.target.value)}
                               placeholder="Calle, número y departamento"
-                              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#c4b896]/40 bg-white outline-none focus:border-[#1a3028]"
+                              size="large" fieldClassName="w-full"
                             />
                           </div>
                         </div>
@@ -1386,29 +1389,29 @@ function MenuContent() {
 
                       {/* Aclaraciones / Notas adicionales */}
                       <div>
-                        <input
+                        <InputBase
                           type="text"
                           placeholder="Aclaraciones (ej: sin hielo, edulcorante)"
                           value={orderNotes}
                           onChange={(e) => setOrderNotes(e.target.value)}
-                          className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#c4b896]/30 bg-[#f9f8f3] outline-none focus:border-[#1a3028]"
+                          size="large" fieldClassName="w-full"
                         />
                       </div>
                     </div>
                   </div>
 
                   {/* FOOTER DEL CARRITO: Solo Subtotal, Total y Botón */}
-                  <div className="p-4 sm:p-5 bg-white border-t border-[#c4b896]/25 space-y-2.5">
+                  <div className="p-4 sm:p-5 bg-background-primary-default border-t border-border-table/25 space-y-2.5">
                     <div className="space-y-2 pb-1">
-                      <p className="text-xs font-black tracking-wider uppercase text-[#1a3028]">Forma de pago</p>
+                      <p className="text-xs font-semibold text-text-primary">Forma de pago</p>
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           onClick={() => setPaymentMethod("cash")}
-                          className={`rounded-xl border-2 px-3 py-2.5 text-xs font-black transition-colors ${
+                          className={`rounded-xl border-2 px-3 py-2.5 text-xs font-semibold transition-colors ${
                             paymentMethod === "cash"
-                              ? "border-[#1a3028] bg-[#1a3028] text-[#f5e8ca]"
-                              : "border-[#c4b896]/40 text-[#5f5c46] hover:border-[#1a3028]/40"
+                              ? "border-accent-600 bg-accent-700 text-white"
+                              : "border-border-table/40 text-text-secondary hover:border-accent-600/40"
                           }`}
                         >
                           {orderModality === "retiro" ? "Efectivo al retirar" : "Efectivo"}
@@ -1417,30 +1420,30 @@ function MenuContent() {
                           type="button"
                           onClick={() => setPaymentMethod("mercadopago")}
                           disabled={!pagoOnline}
-                          className={`disabled:opacity-60 rounded-xl border-2 px-3 py-2.5 text-xs font-black transition-colors ${
+                          className={`disabled:opacity-60 rounded-xl border-2 px-3 py-2.5 text-xs font-semibold transition-colors ${
                             paymentMethod === "mercadopago"
                               ? "border-[#009ee3] bg-[#e8f7ff] text-[#007eb8]"
-                              : "border-[#c4b896]/40 text-[#5f5c46] hover:border-[#009ee3]/50"
+                              : "border-border-table/40 text-text-secondary hover:border-[#009ee3]/50"
                           }`}
                         >
                           {PAYMENTS_SIMULATION ? "Pago simulado" : "Mercado Pago"}
-                          {!pagoOnline && <span className="block text-[11px] font-bold">Próximamente</span>}
+                          {!pagoOnline && <span className="block text-xs font-semibold">Próximamente</span>}
                         </button>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between text-sm font-semibold text-[#5f5c46]">
+                    <div className="flex items-center justify-between text-sm font-semibold text-text-secondary">
                       <span>Subtotal</span>
                       <span>{formatCurrency(cartTotal)}</span>
                     </div>
-                    <div className="flex items-center justify-between text-lg font-black text-[#1a3028] pt-1.5 border-t border-dashed border-[#c4b896]/30">
+                    <div className="flex items-center justify-between text-lg font-semibold text-text-primary pt-1.5 border-t border-dashed border-border-table/30">
                       <span>Total</span>
                       <span>{formatCurrency(cartTotal)}</span>
                     </div>
 
-                    <button
+                    <Button
                       onClick={handleConfirmOrder}
                       disabled={isSending}
-                      className="primary-action !mt-2.5 shadow-lg"
+                      variant="primary" size="large" type="submit"
                     >
                       {isSending ? (
                         <>
@@ -1457,7 +1460,7 @@ function MenuContent() {
                           </span>
                         </>
                       )}
-                    </button>
+                    </Button>
                   </div>
                 </>
               )}
@@ -1469,21 +1472,21 @@ function MenuContent() {
       {/* Cambio de modalidad con productos en el carrito */}
       {cambio && (
         <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/60 p-4 sm:items-center">
-          <div role="alertdialog" aria-modal="true" aria-label="Cambiar modalidad" className="w-full max-w-md rounded-[24px] bg-[#fffdf8] p-5 shadow-2xl">
-            <h2 className="text-xl font-extrabold text-[#1a3028]">¿Cambiar a {MODALIDAD_LABEL[cambio.a].toLowerCase()}?</h2>
+          <div role="alertdialog" aria-modal="true" aria-label="Cambiar modalidad" className="w-full max-w-md rounded-2xl bg-background-primary-default p-5 shadow-dropdown">
+            <h2 className="text-xl font-semibold text-text-primary">¿Cambiar a {MODALIDAD_LABEL[cambio.a].toLowerCase()}?</h2>
             {cambio.sale.length > 0 && (
-              <p className="mt-2 text-base text-[#4b4e38]">
+              <p className="mt-2 text-base text-text-primary">
                 Se saca de tu pedido, porque no está en esa carta: <b>{cambio.sale.map((i) => nombrePublico(i.name)).join(", ")}</b>.
               </p>
             )}
             {cambio.queda.length > 0 && (
-              <p className="mt-2 text-base text-[#4b4e38]">
+              <p className="mt-2 text-base text-text-primary">
                 El resto queda con su precio para esa modalidad. Total: <b>{formatCurrency(cambio.queda.reduce((t, i) => t + i.price * i.quantity, 0))}</b>.
               </p>
             )}
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setCambio(null)} className="btn btn-glass">Dejar como está</button>
-              <button type="button" onClick={confirmarCambio} className="btn btn-primary">Cambiar</button>
+              <Button type="button" onClick={() => setCambio(null)} variant="secondary" size="large">Dejar como está</Button>
+              <Button type="button" onClick={confirmarCambio} variant="primary" size="large">Cambiar</Button>
             </div>
           </div>
         </div>
@@ -1557,8 +1560,8 @@ export default function MenuPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#f7f5ef]">
-          <div className="w-10 h-10 border-4 border-[#c4b896] border-t-[#1a3028] rounded-full animate-spin" />
+        <div className="min-h-screen flex items-center justify-center bg-background-secondary-default">
+          <div className="w-10 h-10 border-4 border-border-table border-t-accent-600 rounded-full animate-spin" />
         </div>
       }
     >

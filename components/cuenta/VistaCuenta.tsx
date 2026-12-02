@@ -11,22 +11,22 @@ const money = (n: number) => arsFormatter.format(n);
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", timeZone: ZONA });
 const hora = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", timeZone: ZONA }) : "");
 
-const TITULO = "text-base font-black text-neutral-900";
-const ENLACE = "min-h-[44px] text-sm font-bold text-[#1a3028] underline underline-offset-4";
+const TITULO = "text-base font-semibold text-text-primary";
+const ENLACE = "min-h-[44px] text-sm font-semibold text-text-primary underline underline-offset-4";
 
 function EnCurso({ pedido }: { pedido: PedidoCliente }) {
   const pasos = pasosPedido(pedido.delivery);
   const actual = pasos.indexOf(pedido.estado);
   return (
-    <section className="rounded-3xl bg-[#1a3028] p-4 text-[#f5e8ca]" aria-live="polite" data-estado={pedido.estado}>
-      <p className="text-sm font-bold">
+    <section className="rounded-2xl bg-accent-700 p-4 text-white" aria-live="polite" data-estado={pedido.estado}>
+      <p className="text-sm font-semibold">
         Pedido en curso{pedido.numero ? ` · #${pedido.numero}` : ""}{pedido.mesa ? ` · Mesa ${pedido.mesa}` : ""}
       </p>
-      <p className="mt-0.5 text-2xl font-black leading-tight">{mensajeCliente(pedido.estado, pedido.delivery)}</p>
+      <p className="mt-0.5 text-2xl font-semibold leading-tight">{mensajeCliente(pedido.estado, pedido.delivery)}</p>
       <ol className="mt-3 grid grid-cols-5 gap-1">
         {pasos.map((p, i) => (
-          <li key={p} aria-current={i === actual ? "step" : undefined} className={`text-xs leading-tight ${i <= actual ? "font-bold" : "opacity-60"}`}>
-            <span className={`mb-1 block h-1.5 rounded-full ${i <= actual ? "bg-[#f5e8ca]" : "bg-white/25"}`} />
+          <li key={p} aria-current={i === actual ? "step" : undefined} className={`text-xs leading-tight ${i <= actual ? "font-semibold" : "opacity-60"}`}>
+            <span className={`mb-1 block h-1.5 rounded-full ${i <= actual ? "bg-white" : "bg-white/25"}`} />
             {ESTADO_LABEL[p]}
             <span className="block">{i <= actual ? hora(pedido.horas[p] ?? (i === 0 ? pedido.creado : undefined)) : ""}</span>
           </li>
@@ -57,18 +57,18 @@ export function VistaCuenta({ cuenta, activo, pago, datos }: {
       <section className="glass-card p-4">
         <h2 className={TITULO}>Mis pedidos</h2>
         {pedidos.length === 0 ? (
-          <p className="mt-1 text-base font-medium text-neutral-500">Todavía no hiciste pedidos.</p>
+          <p className="mt-1 text-base font-medium text-text-secondary">Todavía no hiciste pedidos.</p>
         ) : (
-          <ul className="divide-y divide-neutral-100">
+          <ul className="divide-y divide-border-table">
             {pedidos.map((o) => (
               <li key={o.id} data-pedido={o.id} className="py-2">
                 <div className="flex items-center justify-between gap-2 text-base">
-                  <span className="font-medium text-neutral-500">{fecha(o.createdAt)}</span>
-                  <span className="font-black text-neutral-900">{money(o.total)}</span>
-                  <span className="text-right font-bold text-[#1a3028]">{o.estado === "pending_payment" ? "Pago sin terminar" : ESTADO_LABEL[o.estado]}</span>
+                  <span className="font-medium text-text-secondary">{fecha(o.createdAt)}</span>
+                  <span className="font-semibold text-text-primary">{money(o.total)}</span>
+                  <span className="text-right font-semibold text-text-primary">{o.estado === "pending_payment" ? "Pago sin terminar" : ESTADO_LABEL[o.estado]}</span>
                 </div>
                 {todos && o.items.length > 0 && (
-                  <p className="mt-1 text-sm font-medium text-neutral-500">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(" · ")}</p>
+                  <p className="mt-1 text-sm font-medium text-text-secondary">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(" · ")}</p>
                 )}
               </li>
             ))}
@@ -81,20 +81,20 @@ export function VistaCuenta({ cuenta, activo, pago, datos }: {
 
       <section className="glass-card p-4">
         <h2 className={TITULO}>Mi cuenta corriente</h2>
-        <p className="mt-0.5 text-xl font-black text-[#1a3028]">
+        <p className="mt-0.5 text-xl font-semibold text-text-primary">
           {cuenta.balance > 0 ? `Saldo pendiente: ${money(cuenta.balance)}` : "Al día"}
         </p>
-        {cuenta.balance < 0 && <p className="text-base font-semibold text-neutral-500">Saldo a favor: {money(-cuenta.balance)}</p>}
+        {cuenta.balance < 0 && <p className="text-base font-semibold text-text-secondary">Saldo a favor: {money(-cuenta.balance)}</p>}
         {(cuenta.movements.length > 0 || (cuenta.balance > 0 && pago)) && (
           <details>
             <summary className={`${ENLACE} cursor-pointer leading-[44px]`}>Ver detalle</summary>
             {cuenta.balance > 0 && pago}
-            <ul className="divide-y divide-neutral-100">
+            <ul className="divide-y divide-border-table">
               {cuenta.movements.map((m) => (
                 <li key={m.id} className="flex items-center justify-between gap-3 py-2 text-base">
-                  <span className="font-medium text-neutral-500">{fecha(m.date)}</span>
-                  <span className="min-w-0 flex-1 font-bold text-neutral-800">{m.detail}</span>
-                  <span className="shrink-0 font-black text-neutral-900">{m.type === "pago" ? "−" : "+"} {money(m.amount)}</span>
+                  <span className="font-medium text-text-secondary">{fecha(m.date)}</span>
+                  <span className="min-w-0 flex-1 font-semibold text-text-primary">{m.detail}</span>
+                  <span className="shrink-0 font-semibold text-text-primary">{m.type === "pago" ? "−" : "+"} {money(m.amount)}</span>
                 </li>
               ))}
             </ul>
@@ -112,9 +112,9 @@ export function VistaCuenta({ cuenta, activo, pago, datos }: {
 
 export function DatosCliente({ profile }: { profile: CuentaCliente["profile"] }) {
   return (
-    <div className="text-base font-semibold leading-snug text-neutral-800">
+    <div className="text-base font-semibold leading-snug text-text-primary">
       <p>{profile.fullName || "Sin nombre"} · {profile.phoneFormatted || "Sin teléfono"}</p>
-      <p className="text-neutral-500">{profile.address || "Sin dirección"}</p>
+      <p className="text-text-secondary">{profile.address || "Sin dirección"}</p>
     </div>
   );
 }

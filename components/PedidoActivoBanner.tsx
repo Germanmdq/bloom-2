@@ -11,13 +11,13 @@ export function PedidoActivoBanner() {
   return (
     <Link
       href={`/mi-pedido?id=${pedido.id}`}
-      className="mx-4 my-3 flex min-h-[64px] items-center justify-between gap-3 rounded-2xl bg-[#1a3028] px-5 py-3 text-[#f5e8ca] shadow-md"
+      className="mx-4 my-3 flex min-h-[64px] items-center justify-between gap-3 rounded-2xl bg-accent-700 px-5 py-3 text-white shadow-md"
     >
       <span>
-        <span className="block text-sm font-bold opacity-80">Mi pedido{pedido.numero ? ` #${pedido.numero}` : ""}</span>
-        <span className="block text-lg font-black leading-tight">{mensajeCliente(pedido.estado, pedido.delivery)}</span>
+        <span className="block text-sm font-semibold opacity-80">Mi pedido{pedido.numero ? ` #${pedido.numero}` : ""}</span>
+        <span className="block text-lg font-semibold leading-tight">{mensajeCliente(pedido.estado, pedido.delivery)}</span>
       </span>
-      <span className="shrink-0 rounded-xl bg-[#f5e8ca] px-4 py-2 text-base font-black text-[#1a3028]">Ver</span>
+      <span className="shrink-0 rounded-xl bg-background-primary-default px-4 py-2 text-base font-semibold text-text-primary">Ver</span>
     </Link>
   );
 }

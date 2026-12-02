@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@/components/base/buttons/button";
+import { InputBase } from "@/components/base/input/input";
+import { NativeSelect } from "@/components/base/select/native-select";
 import { etiquetaPedido, numeroPedido } from "@/lib/orders/etiqueta";
 import { useState, useEffect } from "react";
 import { IconDeviceFloppy, IconBuildingStore, IconAdjustments, IconDatabase, IconPrinter, IconShield, IconDownload, IconLayoutGrid, IconKeyboard, IconStar, IconCheck, IconSpeakerphone, IconPlus, IconTrash, IconEdit, IconX } from "@tabler/icons-react";
@@ -297,16 +300,16 @@ export default function SettingsPage() {
         <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-6">
             <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight mb-1">Ajustes</h1>
-                    <p className="text-gray-500 font-medium text-sm">Configurá tu sistema POS.</p>
+                    <h1 className="text-2xl md:text-3xl font-semibold text-text-primary tracking-tight mb-1">Ajustes</h1>
+                    <p className="text-text-secondary font-medium text-sm">Configurá tu sistema POS.</p>
                 </div>
-                <button
+                <Button
                     onClick={handleSave}
                     disabled={isLoading}
-                    className="bg-black text-[#FFD60A] px-6 py-3 rounded-2xl font-black flex items-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-xl disabled:opacity-50 self-start sm:self-auto"
+                    variant="primary" size="large" type="submit" className="self-start sm:self-auto"
                 >
                     {isLoading ? "Guardando..." : <><IconDeviceFloppy size={18} /> Guardar</>}
-                </button>
+                </Button>
             </header>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -314,118 +317,118 @@ export default function SettingsPage() {
 
 
                 {/* SALON CONFIG */}
-                <section className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100 md:col-span-2">
+                <section className="bg-background-primary-default p-8 rounded-2xl shadow-sm border border-border-table md:col-span-2">
                     <div className="flex items-center gap-4 mb-6">
-                        <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center text-gray-700">
+                        <div className="w-12 h-12 rounded-2xl bg-background-secondary-default flex items-center justify-center text-text-secondary">
                             <IconLayoutGrid size={24} />
                         </div>
                         <div>
-                            <h2 className="text-xl font-black text-gray-900">Distribución del Salón</h2>
-                            <p className="text-xs text-gray-400 font-medium mt-0.5">Se usa para generar los QR de cada mesa</p>
+                            <h2 className="text-xl font-semibold text-text-primary">Distribución del Salón</h2>
+                            <p className="text-xs text-text-secondary font-medium mt-0.5">Se usa para generar los QR de cada mesa</p>
                         </div>
                     </div>
                     <div className="grid grid-cols-2 gap-6 max-w-sm">
                         <div>
-                            <label className="block text-xs font-black uppercase text-gray-400 mb-2">Mesas del salón</label>
-                            <input
+                            <label className="block text-xs font-semibold text-text-secondary mb-2">Mesas del salón</label>
+                            <InputBase
                                 type="number"
                                 min={1}
                                 max={200}
                                 value={mesas}
                                 onChange={e => setMesas(Math.max(1, Math.min(200, Number(e.target.value))))}
-                                className="w-full h-12 px-4 rounded-xl bg-gray-50 text-xl font-black outline-none focus:ring-2 ring-[#FFD60A]"
+                                size="large" fieldClassName="w-full"
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-black uppercase text-amber-500 mb-2">Lugares de barra</label>
-                            <input
+                            <label className="block text-xs font-semibold text-amber-500 mb-2">Lugares de barra</label>
+                            <InputBase
                                 type="number"
                                 min={0}
                                 max={50}
                                 value={barra}
                                 onChange={e => setBarra(Math.max(0, Math.min(50, Number(e.target.value))))}
-                                className="w-full h-12 px-4 rounded-xl bg-amber-50 text-xl font-black outline-none focus:ring-2 ring-bloom-400"
+                                size="large" fieldClassName="w-full"
                             />
                         </div>
                     </div>
                 </section>
 
                 {/* KEYBOARD SHORTCUTS */}
-                <section className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100 md:col-span-2">
+                <section className="bg-background-primary-default p-8 rounded-2xl shadow-sm border border-border-table md:col-span-2">
                     <div className="flex items-center gap-4 mb-6">
-                        <div className="w-12 h-12 rounded-2xl bg-[#FFD60A]/20 flex items-center justify-center text-black">
+                        <div className="w-12 h-12 rounded-2xl bg-accent-100/20 flex items-center justify-center text-text-primary">
                             <IconKeyboard size={24} />
                         </div>
                         <div>
-                            <h2 className="text-xl font-black text-gray-900">Atajos de Teclado</h2>
-                            <p className="text-xs text-gray-400 font-medium mt-0.5">
+                            <h2 className="text-xl font-semibold text-text-primary">Atajos de Teclado</h2>
+                            <p className="text-xs text-text-secondary font-medium mt-0.5">
                                 Configurá qué comparativa de ventas muestra cada tecla de función
                             </p>
                         </div>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                            <label className="block text-xs font-black uppercase text-gray-400 mb-2">
+                            <label className="block text-xs font-semibold text-text-secondary mb-2">
                                 F1 — Comparativa
                             </label>
-                            <select
+                            <NativeSelect
                                 value={f1Action}
                                 onChange={(e) => setF1Action(e.target.value as ComparisonType)}
-                                className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none focus:ring-2 ring-[#FFD60A]"
+                                className="w-full"
                             >
                                 <option value="yesterday">Día Anterior</option>
                                 <option value="last_week">Mismo Día — Semana Anterior</option>
                                 <option value="last_month">Mismo Día — Mes Anterior</option>
-                            </select>
+                            </NativeSelect>
                         </div>
                         <div>
-                            <label className="block text-xs font-black uppercase text-gray-400 mb-2">
+                            <label className="block text-xs font-semibold text-text-secondary mb-2">
                                 F2 — Comparativa
                             </label>
-                            <select
+                            <NativeSelect
                                 value={f2Action}
                                 onChange={(e) => setF2Action(e.target.value as ComparisonType)}
-                                className="w-full h-12 px-4 rounded-xl bg-gray-50 font-bold outline-none focus:ring-2 ring-[#FFD60A]"
+                                className="w-full"
                             >
                                 <option value="yesterday">Día Anterior</option>
                                 <option value="last_week">Mismo Día — Semana Anterior</option>
                                 <option value="last_month">Mismo Día — Mes Anterior</option>
-                            </select>
+                            </NativeSelect>
                         </div>
                     </div>
-                    <p className="text-[11px] text-gray-400 font-medium mt-4">
+                    <p className="text-xs text-text-secondary font-medium mt-4">
                         Presioná F1 o F2 en cualquier pantalla del dashboard (fuera del POS) para ver la comparativa configurada.
                     </p>
                 </section>
 
                 {/* PLATO DEL DÍA */}
-                <section className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100 md:col-span-2">
+                <section className="bg-background-primary-default p-8 rounded-2xl shadow-sm border border-border-table md:col-span-2">
                     <div className="flex items-center gap-4 mb-6">
                         <div className="w-12 h-12 rounded-2xl bg-bloom-50 flex items-center justify-center text-bloom-600">
                             <IconStar size={24} />
                         </div>
                         <div>
-                            <h2 className="text-xl font-black text-gray-900">Plato del Día</h2>
-                            <p className="text-xs text-gray-400 font-medium mt-0.5">El plato seleccionado se destacará en el menú público</p>
+                            <h2 className="text-xl font-semibold text-text-primary">Plato del Día</h2>
+                            <p className="text-xs text-text-secondary font-medium mt-0.5">El plato seleccionado se destacará en el menú público</p>
                         </div>
-                        {savingPlatoDia && <span className="ml-auto text-xs text-gray-400 animate-pulse">Guardando...</span>}
+                        {savingPlatoDia && <span className="ml-auto text-xs text-text-secondary animate-pulse">Guardando...</span>}
                     </div>
 
                     {/* Precio combo con bebida */}
                     <div className="flex items-center gap-3 mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-100">
                         <div className="flex-1">
-                            <p className="text-xs font-black uppercase tracking-widest text-amber-700 mb-1">Precio Menú del Día (con bebida)</p>
-                            <p className="text-[11px] text-amber-600 font-medium">Precio combo que aparece en el POS cuando el mozo lo agrega</p>
+                            <p className="text-xs font-semibold text-amber-700 mb-1">Precio Menú del Día (con bebida)</p>
+                            <p className="text-xs text-amber-600 font-medium">Precio combo que aparece en el POS cuando el mozo lo agrega</p>
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="text-sm font-black text-amber-700">$</span>
-                            <input
+                            <span className="text-sm font-semibold text-amber-700">$</span>
+                            <InputBase
                                 type="number"
                                 value={platoDiaPrice}
                                 onChange={e => setPlatoDiaPrice(e.target.value)}
                                 onBlur={handleSavePlatoDiaPrice}
                                 placeholder="14500"
-                                className="w-28 h-10 px-3 rounded-xl bg-white border border-amber-200 font-black text-sm outline-none focus:ring-2 ring-amber-400/30 text-right"
+                                size="large" className="text-right"
                             />
                         </div>
                     </div>
@@ -438,10 +441,10 @@ export default function SettingsPage() {
                                     key={product.id}
                                     onClick={() => handleSavePlatoDia(product.id)}
                                     className={`relative rounded-2xl border-2 overflow-hidden transition-all duration-200 flex flex-col text-left ${
-                                        isSelected ? 'border-bloom-600 shadow-lg shadow-bloom-100' : 'border-gray-100 hover:border-gray-300'
+                                        isSelected ? 'border-bloom-600 shadow-lg shadow-bloom-100' : 'border-border-table hover:border-border-table'
                                     }`}
                                 >
-                                    <div className="relative h-28 bg-gray-100 w-full">
+                                    <div className="relative h-28 bg-background-secondary-default w-full">
                                         {product.image_url ? (
                                             <IconPhoto src={product.image_url} alt={product.name} fill className="object-cover" />
                                         ) : (
@@ -456,11 +459,11 @@ export default function SettingsPage() {
                                         )}
                                     </div>
                                     <div className="p-3">
-                                        <p className={`text-xs font-black leading-tight ${isSelected ? 'text-bloom-600' : 'text-gray-700'}`}>
+                                        <p className={`text-xs font-semibold leading-tight ${isSelected ? 'text-bloom-600' : 'text-text-secondary'}`}>
                                             {product.name}
                                         </p>
                                         {isSelected && (
-                                            <span className="inline-block mt-1 text-[10px] font-black uppercase bg-bloom-100 text-bloom-600 px-2 py-0.5 rounded-full">
+                                            <span className="inline-block mt-1 text-xs font-semibold bg-bloom-100 text-bloom-600 px-2 py-0.5 rounded-full">
                                                 ⭐ Plato del día
                                             </span>
                                         )}
@@ -472,19 +475,19 @@ export default function SettingsPage() {
                 </section>
 
                 {/* OFERTAS DEL DÍA */}
-                <section className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100 md:col-span-2">
+                <section className="bg-background-primary-default p-8 rounded-2xl shadow-sm border border-border-table md:col-span-2">
                     <div className="flex items-center gap-4 mb-6">
                         <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-600">
                             <IconSpeakerphone size={24} />
                         </div>
                         <div className="flex-1">
-                            <h2 className="text-xl font-black text-gray-900">Ofertas del Día</h2>
-                            <p className="text-xs text-gray-400 font-medium mt-0.5">Aparecerán resaltadas arriba de todo en el menú del cliente (solo texto)</p>
+                            <h2 className="text-xl font-semibold text-text-primary">Ofertas del Día</h2>
+                            <p className="text-xs text-text-secondary font-medium mt-0.5">Aparecerán resaltadas arriba de todo en el menú del cliente (solo texto)</p>
                         </div>
                         <button 
                             onClick={handleSaveOffers} 
                             disabled={isSavingOffers}
-                            className="bg-amber-500 text-white rounded-xl px-6 py-2 text-sm font-black hover:bg-amber-600 transition-all disabled:opacity-50"
+                            className="bg-amber-500 text-white rounded-xl px-6 py-2 text-sm font-semibold hover:bg-amber-600 transition-all disabled:opacity-50"
                         >
                             {isSavingOffers ? "Guardando..." : "Actualizar Ofertas"}
                         </button>
@@ -492,10 +495,10 @@ export default function SettingsPage() {
 
                     <div className="space-y-4">
                         {dailyOffers.map((offer, idx) => (
-                            <div key={idx} className="flex flex-col sm:flex-row gap-4 p-4 bg-gray-50 rounded-2xl border border-gray-100">
+                            <div key={idx} className="flex flex-col sm:flex-row gap-4 p-4 bg-background-secondary-default rounded-2xl border border-border-table">
                                 <div className="flex-1">
-                                    <label className="block text-[10px] font-black uppercase text-gray-400 mb-1 ml-1">Título de la Oferta {idx + 1}</label>
-                                    <input 
+                                    <label className="block text-xs font-semibold text-text-secondary mb-1 ml-1">Título de la Oferta {idx + 1}</label>
+                                    <InputBase 
                                         type="text" 
                                         value={offer.name} 
                                         onChange={(e) => {
@@ -504,12 +507,12 @@ export default function SettingsPage() {
                                             setDailyOffers(newOffers);
                                         }}
                                         placeholder="Ej: Promo Café + Tostado"
-                                        className="w-full h-12 px-4 rounded-xl bg-white border-transparent focus:ring-2 ring-amber-500 font-bold outline-none placeholder:text-gray-200"
+                                        size="large" fieldClassName="w-full"
                                     />
                                 </div>
                                 <div className="w-full sm:w-32">
-                                    <label className="block text-[10px] font-black uppercase text-gray-400 mb-1 ml-1">Precio ($)</label>
-                                    <input 
+                                    <label className="block text-xs font-semibold text-text-secondary mb-1 ml-1">Precio ($)</label>
+                                    <InputBase 
                                         type="number" 
                                         value={offer.price} 
                                         onChange={(e) => {
@@ -518,10 +521,10 @@ export default function SettingsPage() {
                                             setDailyOffers(newOffers);
                                         }}
                                         placeholder="0"
-                                        className="w-full h-12 px-4 rounded-xl bg-white border-transparent focus:ring-2 ring-amber-500 font-bold outline-none placeholder:text-gray-200"
+                                        size="large" fieldClassName="w-full"
                                     />
                                 </div>
-                                <label className="flex items-center gap-2 self-end h-12 px-3 rounded-xl bg-white text-xs font-bold text-gray-600 cursor-pointer whitespace-nowrap">
+                                <label className="flex items-center gap-2 self-end h-12 px-3 rounded-xl bg-background-primary-default text-xs font-semibold text-text-secondary cursor-pointer whitespace-nowrap">
                                     <input
                                         type="checkbox"
                                         checked={!!offer.send_notification}
@@ -549,24 +552,24 @@ export default function SettingsPage() {
                 </section>
 
                 {/* PROMOCIONES */}
-                <section className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100 md:col-span-2">
+                <section className="bg-background-primary-default p-8 rounded-2xl shadow-sm border border-border-table md:col-span-2">
                     <div className="flex items-center gap-4 mb-6">
                         <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600">
                             <IconSpeakerphone size={24} />
                         </div>
                         <div className="flex-1">
-                            <h2 className="text-xl font-black text-gray-900">Promociones Activas</h2>
-                            <p className="text-xs text-gray-400 font-medium mt-0.5">Se mostrarán destacadas en la pantalla principal de la web</p>
+                            <h2 className="text-xl font-semibold text-text-primary">Promociones Activas</h2>
+                            <p className="text-xs text-text-secondary font-medium mt-0.5">Se mostrarán destacadas en la pantalla principal de la web</p>
                         </div>
-                        <button onClick={() => { setPromoForm({ id: '', name: '', description: '', price: '', image_url: '' }); setShowPromoModal(true); }} className="bg-indigo-600 text-white rounded-xl px-4 py-2 text-sm font-bold flex items-center gap-2 hover:bg-indigo-700 transition-colors">
+                        <button onClick={() => { setPromoForm({ id: '', name: '', description: '', price: '', image_url: '' }); setShowPromoModal(true); }} className="bg-indigo-600 text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-2 hover:bg-indigo-700 transition-colors">
                             <IconPlus size={16} /> Nueva Promo
                         </button>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {promotions.map(promo => (
-                            <div key={promo.id} className="relative rounded-2xl border border-gray-100 overflow-hidden flex group hover:border-indigo-200 transition-colors">
-                                <div className="w-1/3 relative bg-gray-50 min-h-[100px]">
+                            <div key={promo.id} className="relative rounded-2xl border border-border-table overflow-hidden flex group hover:border-indigo-200 transition-colors">
+                                <div className="w-1/3 relative bg-background-secondary-default min-h-[100px]">
                                     {promo.image_url ? (
                                         <IconPhoto src={promo.image_url} alt={promo.name} fill className="object-cover" />
                                     ) : (
@@ -574,12 +577,12 @@ export default function SettingsPage() {
                                     )}
                                 </div>
                                 <div className="p-4 flex-1 flex flex-col justify-center">
-                                    <h3 className="font-black text-gray-900 mb-1">{promo.name}</h3>
-                                    <p className="text-[11px] font-medium text-gray-500 leading-tight mb-2 line-clamp-2">{promo.description}</p>
-                                    <span className="font-black text-indigo-600">${promo.price?.toLocaleString('es-AR')}</span>
+                                    <h3 className="font-semibold text-text-primary mb-1">{promo.name}</h3>
+                                    <p className="text-xs font-medium text-text-secondary leading-tight mb-2 line-clamp-2">{promo.description}</p>
+                                    <span className="font-semibold text-indigo-600">${promo.price?.toLocaleString('es-AR')}</span>
                                 </div>
                                 <div className="absolute top-2 right-2 flex gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <button onClick={(e) => { e.stopPropagation(); setPromoForm({ id: promo.id, name: promo.name, description: promo.description, price: promo.price || '', image_url: promo.image_url || '' }); setShowPromoModal(true); }} className="w-8 h-8 rounded-full bg-white/90 backdrop-blur shadow-sm flex items-center justify-center text-gray-600 hover:text-black">
+                                    <button onClick={(e) => { e.stopPropagation(); setPromoForm({ id: promo.id, name: promo.name, description: promo.description, price: promo.price || '', image_url: promo.image_url || '' }); setShowPromoModal(true); }} className="w-8 h-8 rounded-full bg-white/90 backdrop-blur shadow-sm flex items-center justify-center text-text-secondary hover:text-text-primary">
                                         <IconEdit size={14} />
                                     </button>
                                     <button onClick={(e) => handleDeletePromo(promo.id, e)} className="w-8 h-8 rounded-full bg-white/90 backdrop-blur shadow-sm flex items-center justify-center text-red-500 hover:text-red-700 hover:bg-red-50">
@@ -589,20 +592,20 @@ export default function SettingsPage() {
                             </div>
                         ))}
                         {promotions.length === 0 && (
-                            <div className="col-span-2 text-center py-10 border-2 border-dashed border-gray-100 rounded-2xl">
-                                <p className="text-sm font-bold text-gray-400">No hay promociones activas.</p>
+                            <div className="col-span-2 text-center py-10 border-2 border-dashed border-border-table rounded-2xl">
+                                <p className="text-sm font-semibold text-text-secondary">No hay promociones activas.</p>
                             </div>
                         )}
                     </div>
                 </section>
 
                 {/* DEVICE & DATA */}
-                <section className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100 md:col-span-2">
+                <section className="bg-background-primary-default p-8 rounded-2xl shadow-sm border border-border-table md:col-span-2">
                     <div className="flex items-center gap-4 mb-6">
                         <div className="w-12 h-12 rounded-2xl bg-purple-50 flex items-center justify-center text-purple-600">
                             <IconDatabase size={24} />
                         </div>
-                        <h2 className="text-xl font-black text-gray-900">Datos & Dispositivos</h2>
+                        <h2 className="text-xl font-semibold text-text-primary">Datos & Dispositivos</h2>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <button
@@ -616,10 +619,10 @@ export default function SettingsPage() {
                                     window.print();
                                 }
                             }}
-                            className="h-24 rounded-2xl bg-gray-50 hover:bg-gray-100 flex flex-col items-center justify-center gap-2 group transition-all"
+                            className="h-24 rounded-2xl bg-background-secondary-default hover:bg-background-secondary-default flex flex-col items-center justify-center gap-2 group transition-all"
                         >
-                            <IconPrinter className="text-gray-400 group-hover:text-black transition-colors" />
-                            <span className="text-xs font-black uppercase text-gray-400 group-hover:text-black">Configurar Impresora</span>
+                            <IconPrinter className="text-text-secondary group-hover:text-text-primary transition-colors" />
+                            <span className="text-xs font-semibold text-text-secondary group-hover:text-text-primary">Configurar Impresora</span>
                         </button>
                         <button
                             onClick={async () => {
@@ -664,10 +667,10 @@ export default function SettingsPage() {
                                     alert("Error al exportar: " + error.message);
                                 }
                             }}
-                            className="h-24 rounded-2xl bg-gray-50 hover:bg-gray-100 flex flex-col items-center justify-center gap-2 group transition-all"
+                            className="h-24 rounded-2xl bg-background-secondary-default hover:bg-background-secondary-default flex flex-col items-center justify-center gap-2 group transition-all"
                         >
-                            <IconDownload className="text-gray-400 group-hover:text-black transition-colors" />
-                            <span className="text-xs font-black uppercase text-gray-400 group-hover:text-black">Exportar Ventas CSV</span>
+                            <IconDownload className="text-text-secondary group-hover:text-text-primary transition-colors" />
+                            <span className="text-xs font-semibold text-text-secondary group-hover:text-text-primary">Exportar Ventas CSV</span>
                         </button>
                         <button
                             onClick={() => {
@@ -686,7 +689,7 @@ export default function SettingsPage() {
                             className="h-24 rounded-2xl bg-red-50 hover:bg-red-100 flex flex-col items-center justify-center gap-2 group transition-all"
                         >
                             <IconShield className="text-red-300 group-hover:text-red-500 transition-colors" />
-                            <span className="text-xs font-black uppercase text-red-300 group-hover:text-red-500">Resetear Sistema</span>
+                            <span className="text-xs font-semibold text-red-300 group-hover:text-red-500">Resetear Sistema</span>
                         </button>
                     </div>
                 </section>
@@ -697,34 +700,34 @@ export default function SettingsPage() {
             <AnimatePresence>
                 {showPromoModal && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowPromoModal(false)} />
-                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white p-8 rounded-[2rem] shadow-2xl w-full max-w-lg z-10 border border-gray-100">
+                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/40 " onClick={() => setShowPromoModal(false)} />
+                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-background-primary-default p-8 rounded-2xl shadow-dropdown w-full max-w-lg z-10 border border-border-table">
                             <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-2xl font-black text-gray-900">{promoForm.id ? "Editar" : "Crear"} Promoción</h2>
-                                <button onClick={() => setShowPromoModal(false)} className="text-gray-400 hover:text-black"><IconX size={24} /></button>
+                                <h2 className="text-2xl font-semibold text-text-primary">{promoForm.id ? "Editar" : "Crear"} Promoción</h2>
+                                <button onClick={() => setShowPromoModal(false)} className="text-text-secondary hover:text-text-primary"><IconX size={24} /></button>
                             </div>
                             <form onSubmit={handleSavePromo} className="space-y-4">
                                 <div>
-                                    <label className="block text-[11px] font-black text-gray-500 uppercase tracking-widest mb-1">Título</label>
-                                    <input type="text" required value={promoForm.name} onChange={e => setPromoForm({...promoForm, name: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-indigo-500 font-bold outline-none" placeholder="Ej: Super Desayuno" />
+                                    <label className="block text-xs font-semibold text-text-secondary mb-1">Título</label>
+                                    <InputBase type="text" required value={promoForm.name} onChange={e => setPromoForm({...promoForm, name: e.target.value})} size="large" fieldClassName="w-full" placeholder="Ej: Super Desayuno" />
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] font-black text-gray-500 uppercase tracking-widest mb-1">Descripción</label>
-                                    <textarea rows={3} required value={promoForm.description} onChange={e => setPromoForm({...promoForm, description: e.target.value})} className="w-full p-4 rounded-xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-indigo-500 font-bold outline-none resize-none" placeholder="Ingresa los detalles de lo que incluye..." />
+                                    <label className="block text-xs font-semibold text-text-secondary mb-1">Descripción</label>
+                                    <textarea rows={3} required value={promoForm.description} onChange={e => setPromoForm({...promoForm, description: e.target.value})} className="w-full p-4 rounded-xl bg-background-secondary-default border-transparent focus:bg-background-primary-default focus:ring-2 ring-indigo-500 font-semibold outline-none resize-none" placeholder="Ingresa los detalles de lo que incluye..." />
                                 </div>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-[11px] font-black text-gray-500 uppercase tracking-widest mb-1">Precio ($)</label>
-                                        <input type="number" required value={promoForm.price} onChange={e => setPromoForm({...promoForm, price: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-indigo-500 font-bold outline-none" placeholder="0.00" />
+                                        <label className="block text-xs font-semibold text-text-secondary mb-1">Precio ($)</label>
+                                        <InputBase type="number" required value={promoForm.price} onChange={e => setPromoForm({...promoForm, price: e.target.value})} size="large" fieldClassName="w-full" placeholder="0.00" />
                                     </div>
                                     <div>
-                                        <label className="block text-[11px] font-black text-gray-500 uppercase tracking-widest mb-1">URL Imagen (Opcional)</label>
-                                        <input type="text" value={promoForm.image_url} onChange={e => setPromoForm({...promoForm, image_url: e.target.value})} className="w-full h-12 px-4 rounded-xl bg-gray-50 border-transparent focus:bg-white focus:ring-2 ring-indigo-500 font-bold outline-none text-sm placeholder:text-gray-300" placeholder="https://ejemplo.com/foto.jpg" />
+                                        <label className="block text-xs font-semibold text-text-secondary mb-1">URL Imagen (Opcional)</label>
+                                        <InputBase type="text" value={promoForm.image_url} onChange={e => setPromoForm({...promoForm, image_url: e.target.value})} size="large" fieldClassName="w-full" placeholder="https://ejemplo.com/foto.jpg" />
                                     </div>
                                 </div>
                                 <div className="pt-4 flex gap-3">
-                                    <button type="button" onClick={() => setShowPromoModal(false)} className="flex-1 h-12 rounded-xl font-bold bg-gray-100 text-gray-500 hover:bg-gray-200 transition-colors">Cancelar</button>
-                                    <button type="submit" disabled={isSavingPromo} className="flex-1 h-12 rounded-xl font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-600/20 disabled:opacity-50">
+                                    <Button type="button" onClick={() => setShowPromoModal(false)} variant="secondary" size="large" className="flex-1">Cancelar</Button>
+                                    <button type="submit" disabled={isSavingPromo} className="flex-1 h-12 rounded-xl font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-600/20 disabled:opacity-50">
                                         {isSavingPromo ? "Guardando..." : "Guardar Promo"}
                                     </button>
                                 </div>

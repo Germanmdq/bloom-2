@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/base/buttons/button";
+import { InputBase } from "@/components/base/input/input";
 import { useState, useEffect } from "react";
 import { SECTORES } from "@/lib/mesas";
 import { QRCodeSVG } from "qrcode.react";
@@ -12,7 +14,7 @@ type TableEntry = { id: number; label: string; zone: string };
 const ZONES: { label: string; color: string; tables: TableEntry[] }[] = [
   {
     label: "Abajo",
-    color: "text-gray-400",
+    color: "text-text-secondary",
     tables: SECTORES[0].mesas.map((n) => ({ id: n, label: String(n), zone: "Abajo" })),
   },
   {
@@ -60,33 +62,33 @@ function QRModal({ table, baseUrl, onClose }: { table: TableEntry; baseUrl: stri
 
   return (
     <div
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl p-10 flex flex-col items-center gap-4 shadow-2xl relative border-4 border-gray-900"
+        className="bg-background-primary-default rounded-2xl p-10 flex flex-col items-center gap-4 shadow-dropdown relative border-4 border-gray-900"
         onClick={e => e.stopPropagation()}
       >
-        <button onClick={onClose} className="absolute top-4 right-4 text-gray-300 hover:text-gray-700 transition-colors">
+        <button onClick={onClose} className="absolute top-4 right-4 text-text-tertiary hover:text-text-secondary transition-colors">
           <IconX size={22} />
         </button>
 
-        <p className="text-xs font-black uppercase tracking-widest text-gray-400">{table.zone}</p>
-        <p className="text-8xl font-black text-gray-900 leading-none">{table.label}</p>
+        <p className="text-xs font-semibold text-text-secondary">{table.zone}</p>
+        <p className="text-8xl font-semibold text-text-primary leading-none">{table.label}</p>
 
         <div className="my-2">
           <QRCodeSVG value={url} size={240} level="M" bgColor="#ffffff" fgColor="#000000" />
         </div>
 
-        <p className="text-xs text-gray-400 font-medium">Escaneá para pedir</p>
+        <p className="text-xs text-text-secondary font-medium">Escaneá para pedir</p>
 
-        <button
+        <Button
           onClick={handlePrint}
-          className="flex items-center gap-2 bg-black text-white px-8 py-3 rounded-xl font-bold hover:bg-gray-800 active:scale-95 transition-all mt-2 w-full justify-center"
+          variant="primary" size="large" type="submit" className="mt-2 w-full"
         >
           <IconPrinter size={17} />
           Imprimir este QR
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -97,14 +99,14 @@ function QRCard({ table, baseUrl, onClick }: { table: TableEntry; baseUrl: strin
   return (
     <button
       onClick={onClick}
-      className="bg-white flex flex-col items-center gap-2 p-4 rounded-2xl border-2 border-gray-200 cursor-pointer hover:shadow-lg hover:-translate-y-0.5 active:scale-95 transition-all w-full"
+      className="bg-background-primary-default flex flex-col items-center gap-2 p-4 rounded-2xl border-2 border-border-table cursor-pointer hover:shadow-lg hover:-translate-y-0.5 active:scale-95 transition-all w-full"
     >
-      <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">{table.zone}</p>
-      <p className="text-5xl font-black text-gray-900 leading-none">{table.label}</p>
+      <p className="text-xs font-semibold text-text-secondary">{table.zone}</p>
+      <p className="text-5xl font-semibold text-text-primary leading-none">{table.label}</p>
       <div className="my-1 pointer-events-none">
         <QRCodeSVG value={url} size={130} level="M" bgColor="#ffffff" fgColor="#000000" />
       </div>
-      <p className="text-[9px] text-gray-400 font-medium">Tocá para imprimir</p>
+      <p className="text-xs text-text-secondary font-medium">Tocá para imprimir</p>
     </button>
   );
 }
@@ -152,44 +154,44 @@ export default function QRCodesPage() {
 
       {/* Header */}
       <div className="flex items-center gap-3">
-        <div className="w-12 h-12 bg-black rounded-2xl flex items-center justify-center">
+        <div className="w-12 h-12 bg-accent-600 rounded-2xl flex items-center justify-center">
           <IconQrcode size={24} className="text-white" />
         </div>
         <div>
-          <h1 className="text-2xl font-black text-gray-900">Códigos QR</h1>
-          <p className="text-gray-400 text-sm font-medium">Abajo 1–9 · Deck 20–27 · Arriba 30–37 — tocá para imprimir</p>
+          <h1 className="text-2xl font-semibold text-text-primary">Códigos QR</h1>
+          <p className="text-text-secondary text-sm font-medium">Abajo 1–9 · Deck 20–27 · Arriba 30–37 — tocá para imprimir</p>
         </div>
       </div>
 
       {/* URL Banner */}
       <div className={`rounded-2xl border-2 p-4 space-y-2 ${isLocalhost ? "border-red-300 bg-red-50" : "border-green-200 bg-green-50"}`}>
         {isLocalhost && (
-          <div className="flex items-center gap-2 text-red-600 font-black text-sm">
+          <div className="flex items-center gap-2 text-red-600 font-semibold text-sm">
             <IconAlertTriangle size={16} />
             Los QR apuntan a localhost — los teléfonos no pueden escanearlos. Ingresá la URL de producción.
           </div>
         )}
         {!isLocalhost && (
-          <p className="text-green-700 font-black text-sm flex items-center gap-1.5">
+          <p className="text-green-700 font-semibold text-sm flex items-center gap-1.5">
             <IconCheck size={15} /> QR apuntan a: <span className="font-medium">{baseUrl}</span>
           </p>
         )}
         {editingUrl ? (
           <div className="flex gap-2">
-            <input
+            <InputBase
               type="url"
               value={urlInput}
               onChange={e => setUrlInput(e.target.value)}
               placeholder="https://tu-app.vercel.app"
-              className="flex-1 px-3 py-2 rounded-xl border-2 border-gray-200 text-sm font-medium outline-none focus:border-black"
+              size="large" fieldClassName="flex-1"
             />
-            <button onClick={saveUrl} className="px-4 py-2 bg-black text-white rounded-xl text-sm font-black">Guardar</button>
-            <button onClick={() => setEditingUrl(false)} className="px-3 py-2 bg-gray-100 rounded-xl text-sm"><IconX size={16} /></button>
+            <Button onClick={saveUrl} variant="primary" size="large" type="submit">Guardar</Button>
+            <Button onClick={() => setEditingUrl(false)} variant="secondary" size="large" type="submit"><IconX size={16} /></Button>
           </div>
         ) : (
           <button
             onClick={() => setEditingUrl(true)}
-            className="flex items-center gap-1.5 text-xs font-bold text-gray-500 hover:text-gray-800 transition-colors"
+            className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary hover:text-text-primary transition-colors"
           >
             <IconPencil size={12} /> Cambiar URL
           </button>
@@ -199,7 +201,7 @@ export default function QRCodesPage() {
       {/* Zones */}
       {ZONES.map(zone => (
         <section key={zone.label}>
-          <h2 className={`text-xs font-black uppercase tracking-widest mb-4 ${zone.color}`}>
+          <h2 className={`text-xs font-semibold mb-4 ${zone.color}`}>
             {zone.label} — mesas {zone.tables[0].label}–{zone.tables[zone.tables.length - 1].label}
           </h2>
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-4">

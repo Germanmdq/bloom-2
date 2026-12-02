@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/base/buttons/button";
 import { normalizePhone, normalizePhoneOrKeep, PHONE_ERROR } from "@/lib/phone";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -126,16 +127,16 @@ export default function ReservationsPage() {
                                 <IconCircleCheck size={44} className="text-green-500" />
                             </div>
                             <div>
-                                <h2 className="text-2xl font-black text-gray-900 mb-2">¡Reserva recibida!</h2>
-                                <p className="text-gray-500 text-sm leading-relaxed">
+                                <h2 className="text-2xl font-semibold text-text-primary mb-2">¡Reserva recibida!</h2>
+                                <p className="text-text-secondary text-sm leading-relaxed">
                                     Te confirmamos por teléfono a la brevedad.<br />
-                                    <span className="font-bold text-gray-700">{form.date} a las {form.time}</span> · {form.guests} {form.guests === 1 ? "persona" : "personas"}
+                                    <span className="font-semibold text-text-secondary">{form.date} a las {form.time}</span> · {form.guests} {form.guests === 1 ? "persona" : "personas"}
                                 </p>
                             </div>
                             <Link href="/menu">
-                                <button className="mt-4 px-8 py-3 bg-bloom-600 hover:bg-bloom-600 text-white font-bold rounded-2xl transition-colors">
+                                <Button variant="primary" size="large" type="submit" className="mt-4">
                                     Ver el Menú
-                                </button>
+                                </Button>
                             </Link>
                         </motion.div>
                     ) : (
@@ -146,13 +147,13 @@ export default function ReservationsPage() {
                             className="space-y-6"
                         >
                             <div>
-                                <h2 className="text-3xl font-black text-gray-900 tracking-tight">Hacé tu reserva</h2>
-                                <p className="text-gray-400 text-sm mt-1">Te confirmamos disponibilidad a la brevedad.</p>
+                                <h2 className="text-3xl font-semibold text-text-primary tracking-tight">Hacé tu reserva</h2>
+                                <p className="text-text-secondary text-sm mt-1">Te confirmamos disponibilidad a la brevedad.</p>
                             </div>
 
                             {/* Nombre */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-black text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                <label className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
                                     <IconUser size={13} /> Nombre
                                 </label>
                                 <input
@@ -160,14 +161,14 @@ export default function ReservationsPage() {
                                     placeholder="Tu nombre completo"
                                     value={form.name}
                                     onChange={e => set("name", e.target.value)}
-                                    className={`w-full px-4 py-3.5 rounded-2xl border-2 bg-white text-gray-900 font-medium placeholder-gray-300 outline-none transition-colors focus:border-bloom-500 ${errors.name ? "border-red-400" : "border-gray-100"}`}
+                                    className={`w-full px-4 py-3.5 rounded-2xl border-2 bg-background-primary-default text-text-primary font-medium placeholder-gray-300 outline-none transition-colors focus:border-bloom-500 ${errors.name ? "border-red-400" : "border-border-table"}`}
                                 />
                                 {errors.name && <p className="text-red-500 text-xs">{errors.name}</p>}
                             </div>
 
                             {/* Teléfono */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-black text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                <label className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
                                     <IconPhone size={13} /> Teléfono
                                 </label>
                                 <input
@@ -175,14 +176,14 @@ export default function ReservationsPage() {
                                     placeholder="Tu número de WhatsApp"
                                     value={form.phone}
                                     onChange={e => set("phone", e.target.value)}
-                                    className={`w-full px-4 py-3.5 rounded-2xl border-2 bg-white text-gray-900 font-medium placeholder-gray-300 outline-none transition-colors focus:border-bloom-500 ${errors.phone ? "border-red-400" : "border-gray-100"}`}
+                                    className={`w-full px-4 py-3.5 rounded-2xl border-2 bg-background-primary-default text-text-primary font-medium placeholder-gray-300 outline-none transition-colors focus:border-bloom-500 ${errors.phone ? "border-red-400" : "border-border-table"}`}
                                 />
                                 {errors.phone && <p className="text-red-500 text-xs">{errors.phone}</p>}
                             </div>
 
                             {/* Fecha */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-black text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                <label className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
                                     <IconCalendar size={13} /> Fecha
                                 </label>
                                 <input
@@ -190,14 +191,14 @@ export default function ReservationsPage() {
                                     min={getTodayStr()}
                                     value={form.date}
                                     onChange={e => set("date", e.target.value)}
-                                    className={`w-full px-4 py-3.5 rounded-2xl border-2 bg-white text-gray-900 font-medium outline-none transition-colors focus:border-bloom-500 ${errors.date ? "border-red-400" : "border-gray-100"}`}
+                                    className={`w-full px-4 py-3.5 rounded-2xl border-2 bg-background-primary-default text-text-primary font-medium outline-none transition-colors focus:border-bloom-500 ${errors.date ? "border-red-400" : "border-border-table"}`}
                                 />
                                 {errors.date && <p className="text-red-500 text-xs">{errors.date}</p>}
                             </div>
 
                             {/* Horario */}
                             <div className="space-y-2">
-                                <label className="text-xs font-black text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                <label className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
                                     <IconClock size={13} /> Horario
                                 </label>
                                 <div className="grid grid-cols-4 gap-2">
@@ -205,9 +206,9 @@ export default function ReservationsPage() {
                                         <button
                                             key={h}
                                             onClick={() => set("time", h)}
-                                            className={`py-2.5 rounded-xl text-sm font-bold border-2 transition-all ${form.time === h
+                                            className={`py-2.5 rounded-xl text-sm font-semibold border-2 transition-all ${form.time === h
                                                 ? "border-bloom-600 bg-bloom-50 text-bloom-700"
-                                                : "border-gray-100 bg-white text-gray-600 hover:border-bloom-200"
+                                                : "border-border-table bg-background-primary-default text-text-secondary hover:border-bloom-200"
                                             }`}
                                         >
                                             {h}
@@ -219,7 +220,7 @@ export default function ReservationsPage() {
 
                             {/* Personas */}
                             <div className="space-y-2">
-                                <label className="text-xs font-black text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                <label className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
                                     <IconUsers size={13} /> Personas
                                 </label>
                                 <div className="flex gap-2 flex-wrap">
@@ -227,9 +228,9 @@ export default function ReservationsPage() {
                                         <button
                                             key={n}
                                             onClick={() => set("guests", n)}
-                                            className={`w-12 h-12 rounded-2xl text-base font-black border-2 transition-all ${form.guests === n
+                                            className={`w-12 h-12 rounded-2xl text-base font-semibold border-2 transition-all ${form.guests === n
                                                 ? "border-bloom-600 bg-bloom-600 text-white"
-                                                : "border-gray-100 bg-white text-gray-600 hover:border-bloom-200"
+                                                : "border-border-table bg-background-primary-default text-text-secondary hover:border-bloom-200"
                                             }`}
                                         >
                                             {n}
@@ -240,29 +241,29 @@ export default function ReservationsPage() {
 
                             {/* Notas */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-black text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
-                                    <IconMessage size={13} /> Aclaraciones <span className="font-normal normal-case text-gray-300">(opcional)</span>
+                                <label className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
+                                    <IconMessage size={13} /> Aclaraciones <span className="font-normal normal-case text-text-tertiary">(opcional)</span>
                                 </label>
                                 <textarea
                                     rows={3}
                                     placeholder="Alergias, cumpleaños, lugar preferido..."
                                     value={form.notes}
                                     onChange={e => set("notes", e.target.value)}
-                                    className="w-full px-4 py-3.5 rounded-2xl border-2 border-gray-100 bg-white text-gray-900 font-medium placeholder-gray-300 outline-none transition-colors focus:border-bloom-500 resize-none"
+                                    className="w-full px-4 py-3.5 rounded-2xl border-2 border-border-table bg-background-primary-default text-text-primary font-medium placeholder-gray-300 outline-none transition-colors focus:border-bloom-500 resize-none"
                                 />
                             </div>
 
                             {sendError && <p role="alert" className="rounded-2xl bg-red-50 p-4 text-base font-semibold text-red-700">{sendError}</p>}
 
-                            <button
+                            <Button
                                 onClick={handleSubmit}
                                 disabled={loading}
-                                className="w-full bg-bloom-600 hover:bg-bloom-600 active:scale-[0.98] text-white font-black text-lg py-4 rounded-2xl transition-all shadow-lg shadow-bloom-200 disabled:opacity-50"
+                                variant="primary" size="large" type="submit" className="w-full"
                             >
                                 {loading ? "Enviando..." : "Confirmar Reserva"}
-                            </button>
+                            </Button>
 
-                            <p className="text-center text-xs text-gray-400 pb-4">
+                            <p className="text-center text-xs text-text-secondary pb-4">
                                 Almirante Brown 2005, Mar del Plata · Lun–Sáb 8 a 21hs
                             </p>
                         </motion.div>

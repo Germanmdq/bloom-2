@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/base/buttons/button";
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -186,18 +187,18 @@ export default function KitchenPage() {
     }
 
     if (isLoading) return (
-        <div className="min-h-screen flex flex-col items-center justify-center p-10 font-black uppercase tracking-widest text-gray-400 gap-4">
-            <IconLoader2 className="animate-spin text-[#FFD60A]" size={48} />
+        <div className="min-h-screen flex flex-col items-center justify-center p-10 font-semibold text-text-secondary gap-4">
+            <IconLoader2 className="animate-spin text-accent-200" size={48} />
             Cargando Cocina...
         </div>
     );
 
     return (
-        <div className="p-4 sm:p-8 bg-crema min-h-screen">
+        <div className="p-4 sm:p-8 bg-background-secondary-default min-h-screen">
             <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
                 <div>
-                    <h1 className="text-4xl sm:text-5xl font-black tracking-tighter text-piedra uppercase">Panel de Cocina</h1>
-                    <p className="text-gris font-bold uppercase text-[11px] tracking-widest mt-2 flex items-center gap-2">
+                    <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-text-primary ">Panel de Cocina</h1>
+                    <p className="text-text-secondary font-semibold text-xs mt-2 flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse" />
                         Comandas en Vivo • {tickets.length} órdenes activas
                     </p>
@@ -207,10 +208,10 @@ export default function KitchenPage() {
                     <button
                         onClick={toggleAutoPrint}
                         aria-pressed={autoPrint}
-                        className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-2xl border px-3 text-xs font-black shadow-sm transition-all ${
+                        className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-2xl border px-3 text-xs font-semibold shadow-sm transition-all ${
                             autoPrint
                                 ? 'bg-emerald-600 text-white border-emerald-700 shadow-emerald-500/20'
-                                : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                                : 'bg-background-primary-default text-text-secondary border-border-table hover:bg-background-secondary-default'
                         }`}
                         title="Imprimir comanda automáticamente al entrar un nuevo pedido"
                         aria-label={`Auto-imprimir: ${autoPrint ? 'ON' : 'OFF'}`}
@@ -224,8 +225,8 @@ export default function KitchenPage() {
                         aria-pressed={soundEnabled}
                         className={`grid min-h-11 min-w-11 place-items-center rounded-2xl border transition-all ${
                             soundEnabled
-                                ? 'bg-white text-piedra border-gray-200 hover:bg-gray-50'
-                                : 'bg-gray-200 text-gray-500 border-gray-300'
+                                ? 'bg-background-primary-default text-text-primary border-border-table hover:bg-background-secondary-default'
+                                : 'bg-background-tertiary-default text-text-secondary border-border-table'
                         }`}
                         title={soundEnabled ? "Desactivar timbre sonoro" : "Activar timbre sonoro"}
                         aria-label={soundEnabled ? "Desactivar sonido" : "Activar sonido"}
@@ -235,15 +236,15 @@ export default function KitchenPage() {
 
                     <button
                         onClick={handleTestSound}
-                        className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-2xl border border-gray-200 bg-white/80 px-3 text-xs font-bold text-gray-700 transition-all hover:bg-white"
+                        className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-2xl border border-border-table bg-white/80 px-3 text-xs font-semibold text-text-secondary transition-all hover:bg-background-primary-default"
                     >
                         🔔 Probar<span className="hidden sm:inline"> timbre</span>
                     </button>
 
-                    <div className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-2xl border border-chocolate/5 bg-white px-3 shadow-sm" aria-label={`Demora: ${estTime} minutos`}>
-                        <IconClock size={16} className="text-gris" />
-                        <span className="hidden text-xs font-bold text-gris sm:inline">Demora:</span>
-                        <span className="text-sm font-black text-piedra">{estTime} min</span>
+                    <div className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-2xl border border-chocolate/5 bg-background-primary-default px-3 shadow-sm" aria-label={`Demora: ${estTime} minutos`}>
+                        <IconClock size={16} className="text-text-secondary" />
+                        <span className="hidden text-xs font-semibold text-text-secondary sm:inline">Demora:</span>
+                        <span className="text-sm font-semibold text-text-primary">{estTime} min</span>
                     </div>
                 </div>
             </header>
@@ -257,7 +258,7 @@ export default function KitchenPage() {
                             initial={{ opacity: 0, scale: 0.9, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.8, x: -50 }}
-                            className={`bg-white rounded-[32px] p-6 sm:p-7 shadow-sm border-[3px] transition-all flex flex-col justify-between ${
+                            className={`bg-background-primary-default rounded-2xl p-6 sm:p-7 shadow-sm border-[3px] transition-all flex flex-col justify-between ${
                                 ticket.status === 'READY' ? 'border-green-500 bg-green-50/20' :
                                 ticket.status === 'PREPARING' ? 'border-bloom-500 bg-bloom-50/20' :
                                 'border-transparent shadow-xl hover:shadow-chocolate/10'
@@ -266,22 +267,22 @@ export default function KitchenPage() {
                             <div>
                                 <div className="flex flex-wrap justify-between items-start gap-3 mb-6">
                                     <div className="flex min-w-0 items-center gap-4">
-                                        <div className="w-16 h-16 shrink-0 overflow-hidden bg-piedra text-crema rounded-2xl flex items-center justify-center text-3xl font-black shadow-inner">
+                                        <div className="w-16 h-16 shrink-0 overflow-hidden bg-accent-700 text-white rounded-2xl flex items-center justify-center text-3xl font-semibold shadow-inner">
                                             {mesaVisible(ticket.table_id) ?? etiquetaComanda(ticket).charAt(0)}
                                         </div>
                                         <div className="min-w-0">
-                                            <h3 className="break-words font-black text-2xl leading-tight text-piedra">{etiquetaComanda(ticket)}</h3>
-                                            <p className="text-sm font-black text-gris uppercase tracking-wider flex items-center gap-1">
+                                            <h3 className="break-words font-semibold text-2xl leading-tight text-text-primary">{etiquetaComanda(ticket)}</h3>
+                                            <p className="text-sm font-semibold text-text-secondary flex items-center gap-1">
                                                 {numeroPedido(ticket.orders ?? {})}
                                                 <IconClock size={16} />
                                                 {new Date(ticket.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                             </p>
                                         </div>
                                     </div>
-                                    <span className={`shrink-0 px-3 py-2 rounded-xl text-sm font-black uppercase tracking-wide text-center min-w-[120px] leading-tight flex items-center justify-center ${
+                                    <span className={`shrink-0 px-3 py-2 rounded-xl text-sm font-semibold text-center min-w-[120px] leading-tight flex items-center justify-center ${
                                         ticket.status === 'READY' ? 'bg-green-500 text-white' :
                                         ticket.status === 'PREPARING' ? 'bg-amber-500 text-white' :
-                                        'bg-[#c4b896] text-[#1a3028]'
+                                        'bg-accent-100 text-text-primary'
                                     }`}>
                                         {ticket.status === 'PENDING' ? (ticket.order_id ? 'Sin empezar' : 'Pendiente') :
                                          ticket.status === 'PREPARING' ? 'En preparación' : ticket.orders?.delivery_type === 'delivery' ? 'En camino' : 'Listo'}
@@ -290,14 +291,14 @@ export default function KitchenPage() {
 
                                 <div className="space-y-3 mb-6">
                                     {ticket.items.map((item, idx) => (
-                                        <div key={idx} className="flex justify-between items-center bg-gray-50/70 p-3.5 rounded-2xl border border-chocolate/5 gap-3">
+                                        <div key={idx} className="flex justify-between items-center bg-background-secondary-default/70 p-3.5 rounded-2xl border border-chocolate/5 gap-3">
                                             <div className="flex-1">
-                                                <span className="font-extrabold text-piedra leading-tight text-xl block">{item.name}</span>
+                                                <span className="font-semibold text-text-primary leading-tight text-xl block">{item.name}</span>
                                                 {item.notes && (
-                                                    <span className="text-base text-amber-800 italic font-bold mt-1 block">↳ {item.notes}</span>
+                                                    <span className="text-base text-amber-800 italic font-semibold mt-1 block">↳ {item.notes}</span>
                                                 )}
                                             </div>
-                                            <span className="bg-chocolate text-crema w-11 h-11 rounded-full flex items-center justify-center text-xl font-black shrink-0">
+                                            <span className="bg-accent-600 text-white w-11 h-11 rounded-full flex items-center justify-center text-xl font-semibold shrink-0">
                                                 {item.quantity}
                                             </span>
                                         </div>
@@ -307,28 +308,28 @@ export default function KitchenPage() {
                                 {ticket.notes && (
                                     <div className="mb-6 p-3.5 bg-yellow-50 rounded-2xl border border-yellow-200 flex gap-2.5">
                                         <IconMessage size={16} className="text-yellow-600 shrink-0 mt-0.5" />
-                                        <p className="text-base font-bold text-yellow-900 leading-snug">{ticket.notes}</p>
+                                        <p className="text-base font-semibold text-yellow-900 leading-snug">{ticket.notes}</p>
                                     </div>
                                 )}
                             </div>
 
                             <div className="space-y-3 pt-2">
                                 {/* Botón Imprimir Ticket */}
-                                <button
+                                <Button
                                     onClick={() => printKitchenTicket(ticket)}
-                                    className="w-full py-3 rounded-2xl font-bold text-xs uppercase tracking-wider bg-gray-100 hover:bg-gray-200 text-piedra flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                                    variant="secondary" size="large" type="submit" className="w-full"
                                     title="Imprimir comanda en impresora térmica 80mm"
                                 >
                                     <IconPrinter size={16} /> Imprimir Comanda
-                                </button>
+                                </Button>
 
                                 {/* Botón Estado */}
                                 <button
                                     onClick={() => void updateStatus(ticket)}
-                                    className={`w-full py-4 rounded-2xl font-black uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2 px-4 text-center text-base ${
+                                    className={`w-full py-4 rounded-2xl font-semibold transition-all shadow-md flex items-center justify-center gap-2 px-4 text-center text-base ${
                                         ticket.status === 'READY' ? 'bg-green-600 text-white hover:bg-green-700' :
-                                        ticket.status === 'PREPARING' ? 'bg-chocolate text-crema hover:opacity-90' :
-                                        'bg-piedra text-crema hover:opacity-90'
+                                        ticket.status === 'PREPARING' ? 'bg-accent-600 text-white hover:opacity-90' :
+                                        'bg-accent-700 text-white hover:opacity-90'
                                     }`}
                                 >
                                     {ticket.status === 'PENDING' && (
@@ -348,9 +349,9 @@ export default function KitchenPage() {
             </div>
 
             {tickets.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-40 gap-6 opacity-30 text-gris">
+                <div className="flex flex-col items-center justify-center py-40 gap-6 opacity-30 text-text-secondary">
                     <IconToolsKitchen size={90} />
-                    <p className="text-xl font-black uppercase tracking-widest">Sin Comandas Pendientes</p>
+                    <p className="text-xl font-semibold ">Sin Comandas Pendientes</p>
                 </div>
             )}
         </div>

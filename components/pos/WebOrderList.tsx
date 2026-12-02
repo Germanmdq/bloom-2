@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/base/buttons/button";
 import { IconLayoutGrid, IconX } from "@tabler/icons-react";
 import { WEB_ORDER_TABLE_DELIVERY, WEB_ORDER_TABLE_RETIRO } from "@/lib/orders/web-virtual-tables";
 
@@ -45,15 +46,15 @@ export function WebOrderList({ tableId, webOrders, onSelectOrder, onClose }: Web
     if (webOrders.length === 0) {
         return (
             <div className="h-full flex flex-col items-center justify-center p-8 bg-[#F8F9FA] text-center">
-                <div className="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center mb-6 text-gray-400">
+                <div className="w-24 h-24 bg-background-tertiary-default rounded-full flex items-center justify-center mb-6 text-text-secondary">
                     <IconLayoutGrid size={48} />
                 </div>
-                <h2 className="text-2xl font-black text-gray-400 uppercase tracking-widest mb-4">
+                <h2 className="text-2xl font-semibold text-text-secondary mb-4">
                     No hay pedidos pendientes
                 </h2>
-                <button onClick={onClose} className="px-8 py-3 bg-black text-white rounded-xl font-bold">
+                <Button onClick={onClose} variant="primary" size="large" type="submit">
                     Volver al Salón
-                </button>
+                </Button>
             </div>
         );
     }
@@ -61,12 +62,12 @@ export function WebOrderList({ tableId, webOrders, onSelectOrder, onClose }: Web
     return (
         <div className="h-full flex flex-col bg-[#F8F9FA] overflow-hidden text-[#1A1C1E] p-8">
             <div className="flex justify-between items-center mb-8">
-                <h2 className="text-3xl font-black uppercase tracking-tight">
+                <h2 className="text-3xl font-semibold tracking-tight">
                     Pedidos Pendientes: {title}
                 </h2>
                 <button
                     onClick={onClose}
-                    className="w-12 h-12 rounded-full bg-black/5 hover:bg-black hover:text-white transition-all flex items-center justify-center"
+                    className="w-12 h-12 rounded-full bg-black/5 hover:bg-accent-600 hover:text-white transition-all flex items-center justify-center"
                 >
                     <IconX />
                 </button>
@@ -84,38 +85,38 @@ export function WebOrderList({ tableId, webOrders, onSelectOrder, onClose }: Web
                         <button
                             key={order.id}
                             onClick={() => onSelectOrder(order)}
-                            className="bg-white p-6 rounded-[2rem] shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all border border-gray-100 flex flex-col text-left group"
+                            className="bg-background-primary-default p-6 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all border border-border-table flex flex-col text-left group"
                         >
                             <div className="flex justify-between items-start mb-4">
-                                <div className="bg-black text-white px-3 py-1 rounded-full text-xs font-bold">
+                                <div className="bg-accent-600 text-white px-3 py-1 rounded-full text-xs font-semibold">
                                     {new Date(order.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                 </div>
-                                <div className="text-2xl font-black text-gray-900">
+                                <div className="text-2xl font-semibold text-text-primary">
                                     ${Number(order.total).toLocaleString('es-AR')}
                                 </div>
                             </div>
 
-                            <h3 className="text-xl font-bold text-gray-800 mb-1">
+                            <h3 className="text-xl font-semibold text-text-primary mb-1">
                                 {displayName}
                             </h3>
                             {phone && (
-                                <p className="text-xs text-gray-400 font-bold mb-4">{phone}</p>
+                                <p className="text-xs text-text-secondary font-semibold mb-4">{phone}</p>
                             )}
 
                             <div className="flex-1 space-y-1 mb-6">
                                 {productItems.slice(0, 3).map((item, idx) => (
-                                    <div key={idx} className="flex justify-between text-sm text-gray-600">
+                                    <div key={idx} className="flex justify-between text-sm text-text-secondary">
                                         <span>{item.quantity}x {item.name}</span>
                                     </div>
                                 ))}
                                 {productItems.length > 3 && (
-                                    <p className="text-xs text-gray-400 italic">
+                                    <p className="text-xs text-text-secondary italic">
                                         ... y {productItems.length - 3} más
                                     </p>
                                 )}
                             </div>
 
-                            <div className="mt-auto w-full bg-[#FFD60A] text-black py-4 rounded-xl font-black text-center uppercase tracking-wider group-hover:scale-[1.02] transition-transform">
+                            <div className="mt-auto w-full bg-accent-100 text-text-primary py-4 rounded-xl font-semibold text-center group-hover:scale-[1.02] transition-transform">
                                 Cobrar Pedido
                             </div>
                         </button>

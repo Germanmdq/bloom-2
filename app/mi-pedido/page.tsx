@@ -51,8 +51,8 @@ export default function MiPedidoPage() {
 
   if (cargando) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-[#f7f5ef]">
-        <IconLoader2 className="h-10 w-10 animate-spin text-[#1a3028]" />
+      <div className="flex min-h-[100dvh] items-center justify-center bg-background-secondary-default">
+        <IconLoader2 className="h-10 w-10 animate-spin text-text-primary" />
       </div>
     );
   }
@@ -60,15 +60,15 @@ export default function MiPedidoPage() {
   if (!pedido) {
     return (
       <main className="bloom-ui flex min-h-[100dvh] flex-col items-center justify-center gap-5 px-6 text-center">
-        <h1 className="text-2xl font-extrabold text-[#1a3028]">
+        <h1 className="text-2xl font-semibold text-text-primary">
           {sinConexion ? "No pudimos conectarnos" : "No tenés un pedido en curso"}
         </h1>
         {sinConexion && (
-          <button onClick={() => void cargar()} className="min-h-[56px] w-full max-w-sm rounded-2xl border-2 border-[#1a3028] text-lg font-extrabold text-[#1a3028]">
+          <button onClick={() => void cargar()} className="min-h-[56px] w-full max-w-sm rounded-2xl border-2 border-accent-600 text-lg font-semibold text-text-primary">
             Probar de nuevo
           </button>
         )}
-        <Link href="/menu" className="flex min-h-[56px] w-full max-w-sm items-center justify-center rounded-2xl bg-[#1a3028] text-lg font-extrabold text-white">
+        <Link href="/menu" className="flex min-h-[56px] w-full max-w-sm items-center justify-center rounded-2xl bg-accent-700 text-lg font-semibold text-white">
           Hacer un pedido
         </Link>
       </main>
@@ -82,7 +82,7 @@ export default function MiPedidoPage() {
   return (
     <div className="bloom-ui min-h-[100dvh] pb-8">
       <header className="px-4 py-3">
-        <Link href="/" className="inline-flex min-h-[44px] items-center gap-2 text-base font-bold text-[#1a3028]">
+        <Link href="/" className="inline-flex min-h-[44px] items-center gap-2 text-base font-semibold text-text-primary">
           <IconArrowLeft size={22} /> Inicio
         </Link>
       </header>
@@ -91,15 +91,15 @@ export default function MiPedidoPage() {
         <section
           role="status"
           aria-live="assertive"
-          className={`rounded-3xl px-5 py-6 text-center text-white ${cancelado ? "bg-red-700" : "bg-[#1a3028]"}`}
+          className={`rounded-2xl px-5 py-6 text-center text-white ${cancelado ? "bg-red-700" : "bg-accent-700"}`}
         >
-          <p className="text-base font-bold opacity-80">Mi pedido{pedido.numero ? ` #${pedido.numero}` : ""}{pedido.mesa ? ` · Mesa ${pedido.mesa}` : ""}</p>
-          <h1 className="mt-1 text-3xl font-extrabold leading-tight">{mensajeCliente(pedido.estado, pedido.delivery)}</h1>
+          <p className="text-base font-semibold opacity-80">Mi pedido{pedido.numero ? ` #${pedido.numero}` : ""}{pedido.mesa ? ` · Mesa ${pedido.mesa}` : ""}</p>
+          <h1 className="mt-1 text-3xl font-semibold leading-tight">{mensajeCliente(pedido.estado, pedido.delivery)}</h1>
           {cancelado && <p className="mt-2 text-lg font-semibold">Si tenés dudas, comunicate con el local.</p>}
         </section>
 
         {sinConexion && (
-          <p className="rounded-2xl bg-amber-100 px-4 py-3 text-base font-bold text-amber-900">Sin conexión. Se actualiza solo cuando vuelva.</p>
+          <p className="rounded-2xl bg-amber-100 px-4 py-3 text-base font-semibold text-amber-900">Sin conexión. Se actualiza solo cuando vuelva.</p>
         )}
 
         {!cancelado && (
@@ -108,13 +108,13 @@ export default function MiPedidoPage() {
               const hecho = i <= actual;
               return (
                 <li key={p} aria-current={i === actual ? "step" : undefined} className="flex items-center gap-4 py-1.5">
-                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${hecho ? "bg-emerald-600 text-white" : "bg-neutral-200 text-neutral-400"}`}>
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${hecho ? "bg-emerald-600 text-white" : "bg-background-tertiary-default text-text-secondary"}`}>
                     {hecho && <IconCheck size={20} stroke={3} />}
                   </span>
-                  <span className={`flex-1 text-lg ${i === actual ? "font-extrabold text-[#1a3028]" : hecho ? "font-bold text-neutral-700" : "font-semibold text-[#5f5c46]"}`}>
+                  <span className={`flex-1 text-lg ${i === actual ? "font-semibold text-text-primary" : hecho ? "font-semibold text-text-secondary" : "font-semibold text-text-secondary"}`}>
                     {ESTADO_LABEL[p]}
                   </span>
-                  {hecho && <span className="text-base font-semibold text-[#5f5c46]">{hora(pedido.horas[p])}</span>}
+                  {hecho && <span className="text-base font-semibold text-text-secondary">{hora(pedido.horas[p])}</span>}
                 </li>
               );
             })}
@@ -125,23 +125,23 @@ export default function MiPedidoPage() {
           <button
             onClick={avisarme}
             disabled={activando}
-            className="flex min-h-[60px] w-full items-center justify-center gap-3 rounded-2xl bg-[#c4b896] px-4 text-lg font-extrabold text-[#1a3028] disabled:opacity-60"
+            className="flex min-h-[60px] w-full items-center justify-center gap-3 rounded-2xl bg-accent-100 px-4 text-lg font-semibold text-text-primary disabled:opacity-60"
           >
             {activando ? <IconLoader2 className="animate-spin" /> : <IconBell size={24} />} Avisarme en el teléfono
           </button>
         )}
-        {activo && push === "activo" && <p className="text-center text-base font-bold text-emerald-800">Te avisamos en este teléfono.</p>}
+        {activo && push === "activo" && <p className="text-center text-base font-semibold text-emerald-800">Te avisamos en este teléfono.</p>}
         {activo && push === "ios-instalar" && (
-          <p className="rounded-2xl bg-white px-4 py-3 text-base font-semibold text-neutral-700">
+          <p className="rounded-2xl bg-background-primary-default px-4 py-3 text-base font-semibold text-text-secondary">
             Para recibir avisos en el iPhone: tocá Compartir y después “Agregar a inicio”. Mientras tanto, esta pantalla se actualiza sola.
           </p>
         )}
 
         <section className="glass-card p-5">
-          <ul className="space-y-1 text-lg font-semibold text-neutral-800">
+          <ul className="space-y-1 text-lg font-semibold text-text-primary">
             {pedido.items.map((i, n) => <li key={n}>{i.quantity} × {i.name}</li>)}
           </ul>
-          <p className="mt-3 flex justify-between border-t border-neutral-200 pt-3 text-xl font-extrabold text-[#1a3028]">
+          <p className="mt-3 flex justify-between border-t border-border-table pt-3 text-xl font-semibold text-text-primary">
             <span>Total</span><span>{arsFormatter.format(pedido.total)}</span>
           </p>
         </section>

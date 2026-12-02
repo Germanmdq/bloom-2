@@ -1,5 +1,6 @@
 "use client";
 
+import { InputBase } from "@/components/base/input/input";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { MenuProductCard } from "./MenuProductCard";
 import { IconX, IconSend, IconMapPin, IconUser, IconChevronRight } from "@tabler/icons-react";
@@ -124,17 +125,17 @@ export function PublicMenu({ categories, products }: { categories: any[], produc
                 if (promoProducts.length === 0) return null;
 
                 return (
-                    <div className="mb-10 mt-6 relative group overflow-hidden bg-[#3E2723] rounded-[2.5rem] p-8 text-white shadow-2xl transition-all border border-white/10">
+                    <div className="mb-10 mt-6 relative group overflow-hidden bg-[#3E2723] rounded-2xl p-8 text-white shadow-dropdown transition-all border border-white/10">
                         {/* Glow effect matching Bloom brand tones (Cafe/Earthy) */}
                         <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#E8A387]/10 rounded-full blur-[80px]" />
                         
                         <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
                             <div className="flex flex-col gap-1 text-center md:text-left">
-                                <span className="bg-white/10 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.15em] text-[#E8A387] border border-white/5 mx-auto md:mx-0 w-fit">
+                                <span className="bg-white/10 px-3 py-1 rounded-full text-xs font-semibold tracking-[0.15em] text-[#E8A387] border border-white/5 mx-auto md:mx-0 w-fit">
                                     Destacado de hoy
                                 </span>
-                                <h4 className="text-3xl font-black tracking-tighter leading-tight mt-2">Oferta del día</h4>
-                                <p className="text-white/40 text-[10px] font-bold uppercase tracking-widest leading-relaxed">
+                                <h4 className="text-3xl font-semibold tracking-tight leading-tight mt-2">Oferta del día</h4>
+                                <p className="text-white/40 text-xs font-semibold leading-relaxed">
                                     Promociones exclusivas por tiempo limitado
                                 </p>
                             </div>
@@ -148,12 +149,12 @@ export function PublicMenu({ categories, products }: { categories: any[], produc
                                             animate={{ opacity: 1, x: 0 }}
                                             exit={{ opacity: 0, x: -20 }}
                                             onClick={() => addToCart(p)}
-                                            className="w-full md:w-64 bg-white text-[#3E2723] rounded-3xl p-5 shadow-xl flex flex-col items-start gap-1 active:scale-95 transition-all group"
+                                            className="w-full md:w-64 bg-background-primary-default text-[#3E2723] rounded-2xl p-5 shadow-xl flex flex-col items-start gap-1 active:scale-95 transition-all group"
                                         >
-                                            <span className="text-[10px] font-black uppercase tracking-widest opacity-40">{p.name}</span>
+                                            <span className="text-xs font-semibold opacity-40">{p.name}</span>
                                             <div className="flex items-baseline gap-2 w-full">
-                                                <span className="text-2xl font-black tracking-tighter">${p.price.toLocaleString('es-AR')}</span>
-                                                <span className="text-[10px] font-black bg-[#E8A387]/20 text-[#C17154] px-2 py-0.5 rounded-full ml-auto">PEDIR AHORA</span>
+                                                <span className="text-2xl font-semibold tracking-tight">${p.price.toLocaleString('es-AR')}</span>
+                                                <span className="text-xs font-semibold bg-[#E8A387]/20 text-[#C17154] px-2 py-0.5 rounded-full ml-auto">PEDIR AHORA</span>
                                             </div>
                                         </motion.button>
                                     ))}
@@ -170,7 +171,7 @@ export function PublicMenu({ categories, products }: { categories: any[], produc
 
                 return (
                     <div key={category.id} className="mb-8">
-                        <h2 className="text-2xl font-black uppercase tracking-widest text-[#6B4E3D] border-b-2 border-[#E8A387]/30 pb-4 mb-4">
+                        <h2 className="text-2xl font-semibold text-[#6B4E3D] border-b-2 border-[#E8A387]/30 pb-4 mb-4">
                             {category.name}
                         </h2>
                         <div className="grid grid-cols-1 gap-4">
@@ -195,16 +196,16 @@ export function PublicMenu({ categories, products }: { categories: any[], produc
                     >
                         <button
                             onClick={() => setIsCartOpen(true)}
-                            className="bg-[#25D366] text-white px-6 py-4 rounded-full shadow-2xl flex items-center gap-4 w-full max-w-sm hover:scale-105 transition-transform"
+                            className="bg-[#25D366] text-white px-6 py-4 rounded-full shadow-dropdown flex items-center gap-4 w-full max-w-sm hover:scale-105 transition-transform"
                         >
-                            <div className="bg-white text-[#25D366] w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">
+                            <div className="bg-background-primary-default text-[#25D366] w-8 h-8 rounded-full flex items-center justify-center font-semibold text-sm">
                                 {cart.reduce((acc, i) => acc + i.quantity, 0)}
                             </div>
                             <div className="flex-1 text-left">
-                                <span className="text-xs font-bold uppercase tracking-widest block opacity-80">Tu Pedido</span>
-                                <span className="font-black text-lg">${total.toLocaleString('es-AR')}</span>
+                                <span className="text-xs font-semibold block opacity-80">Tu Pedido</span>
+                                <span className="font-semibold text-lg">${total.toLocaleString('es-AR')}</span>
                             </div>
-                            <span className="font-bold uppercase tracking-widest text-sm flex items-center gap-1">Ver <IconChevronRight size={16} /></span>
+                            <span className="font-semibold text-sm flex items-center gap-1">Ver <IconChevronRight size={16} /></span>
                         </button>
                     </motion.div>
                 )}
@@ -219,37 +220,37 @@ export function PublicMenu({ categories, products }: { categories: any[], produc
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setIsCartOpen(false)}
-                            className="fixed inset-0 bg-black/60 z-[60] backdrop-blur-sm"
+                            className="fixed inset-0 bg-black/60 z-[60] "
                         />
                         <motion.div
                             initial={{ y: "100%" }}
                             animate={{ y: 0 }}
                             exit={{ y: "100%" }}
-                            className="fixed bottom-0 left-0 right-0 bg-[#FDFBF7] z-[70] rounded-t-[2rem] max-h-[90vh] flex flex-col shadow-[0_-10px_40px_rgba(0,0,0,0.2)]"
+                            className="fixed bottom-0 left-0 right-0 bg-background-secondary-default z-[70] rounded-t-2xl max-h-[90vh] flex flex-col shadow-[0_-10px_40px_rgba(0,0,0,0.2)]"
                         >
                             {/* Header */}
-                            <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-                                <h3 className="text-2xl font-black text-[#6B4E3D] font-serif">Tu Pedido</h3>
-                                <button onClick={() => setIsCartOpen(false)} className="p-2 bg-gray-100 rounded-full hover:bg-gray-200">
-                                    <IconX size={20} className="text-gray-600" />
+                            <div className="p-6 border-b border-border-table flex items-center justify-between">
+                                <h3 className="text-2xl font-semibold text-[#6B4E3D] font-serif">Tu Pedido</h3>
+                                <button onClick={() => setIsCartOpen(false)} className="p-2 bg-background-secondary-default rounded-full hover:bg-background-tertiary-default">
+                                    <IconX size={20} className="text-text-secondary" />
                                 </button>
                             </div>
 
                             {/* Items */}
                             <div className="flex-1 overflow-y-auto p-6 space-y-4">
                                 {cart.length === 0 ? (
-                                    <p className="text-center text-gray-400 py-10">Tu carrito está vacío.</p>
+                                    <p className="text-center text-text-secondary py-10">Tu carrito está vacío.</p>
                                 ) : (
                                     cart.map((item) => (
-                                        <div key={item.product.id} className="flex justify-between items-center bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+                                        <div key={item.product.id} className="flex justify-between items-center bg-background-primary-default p-4 rounded-2xl shadow-sm border border-border-table">
                                             <div className="flex-1">
-                                                <h4 className="font-bold text-[#3E2723]">{item.product.name}</h4>
-                                                <p className="text-sm font-bold text-[#C17154]">${item.product.price.toLocaleString('es-AR')}</p>
+                                                <h4 className="font-semibold text-[#3E2723]">{item.product.name}</h4>
+                                                <p className="text-sm font-semibold text-[#C17154]">${item.product.price.toLocaleString('es-AR')}</p>
                                             </div>
-                                            <div className="flex items-center gap-3 bg-gray-50 rounded-full px-2 py-1">
-                                                <button onClick={() => updateQuantity(item.product.id, -1)} className="w-8 h-8 flex items-center justify-center font-bold text-gray-500 hover:text-black">-</button>
-                                                <span className="font-bold text-gray-900 w-4 text-center">{item.quantity}</span>
-                                                <button onClick={() => updateQuantity(item.product.id, 1)} className="w-8 h-8 flex items-center justify-center font-bold text-gray-500 hover:text-black">+</button>
+                                            <div className="flex items-center gap-3 bg-background-secondary-default rounded-full px-2 py-1">
+                                                <button onClick={() => updateQuantity(item.product.id, -1)} className="w-8 h-8 flex items-center justify-center font-semibold text-text-secondary hover:text-text-primary">-</button>
+                                                <span className="font-semibold text-text-primary w-4 text-center">{item.quantity}</span>
+                                                <button onClick={() => updateQuantity(item.product.id, 1)} className="w-8 h-8 flex items-center justify-center font-semibold text-text-secondary hover:text-text-primary">+</button>
                                             </div>
                                         </div>
                                     ))
@@ -257,43 +258,43 @@ export function PublicMenu({ categories, products }: { categories: any[], produc
                             </div>
 
                             {/* Footer / Checkout */}
-                            <div className="p-8 bg-white border-t border-gray-100 pb-12">
+                            <div className="p-8 bg-background-primary-default border-t border-border-table pb-12">
                                 <div className="space-y-4 mb-6">
                                     <div>
-                                        <label className="flex items-center gap-2 text-xs font-black uppercase text-gray-400 mb-2">
+                                        <label className="flex items-center gap-2 text-xs font-semibold text-text-secondary mb-2">
                                             <IconUser size={14} /> Tu Nombre
                                         </label>
-                                        <input
+                                        <InputBase
                                             type="text"
                                             value={customerName}
                                             onChange={(e) => setCustomerName(e.target.value)}
                                             placeholder="Ej: Juan Perez"
-                                            className="w-full bg-gray-50 border-none rounded-xl px-4 py-3 font-bold text-[#3E2723] outline-none focus:ring-2 ring-[#25D366]"
+                                            size="large" fieldClassName="w-full"
                                         />
                                     </div>
                                     <div>
-                                        <label className="flex items-center gap-2 text-xs font-black uppercase text-gray-400 mb-2">
+                                        <label className="flex items-center gap-2 text-xs font-semibold text-text-secondary mb-2">
                                             <IconMapPin size={14} /> Dirección de Entrega *
                                         </label>
-                                        <input
+                                        <InputBase
                                             type="text"
                                             value={address}
                                             onChange={(e) => setAddress(e.target.value)}
                                             placeholder="Ej: Av. Libertador 1234"
-                                            className="w-full bg-gray-50 border-none rounded-xl px-4 py-3 font-bold text-[#3E2723] outline-none focus:ring-2 ring-[#25D366]"
+                                            size="large" fieldClassName="w-full"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="flex items-center justify-between mb-6">
-                                    <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Total a Pagar</span>
-                                    <span className="text-3xl font-black text-[#6B4E3D]">${total.toLocaleString('es-AR')}</span>
+                                    <span className="text-sm font-semibold text-text-secondary ">Total a Pagar</span>
+                                    <span className="text-3xl font-semibold text-[#6B4E3D]">${total.toLocaleString('es-AR')}</span>
                                 </div>
 
                                 <button
                                     onClick={handleCheckout}
                                     disabled={cart.length === 0}
-                                    className="w-full bg-[#25D366] text-white py-5 rounded-2xl font-black uppercase tracking-widest shadow-xl flex items-center justify-center gap-3 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="w-full bg-[#25D366] text-white py-5 rounded-2xl font-semibold shadow-xl flex items-center justify-center gap-3 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     <IconSend size={20} /> Enviar Pedido por WhatsApp
                                 </button>

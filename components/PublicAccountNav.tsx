@@ -51,16 +51,16 @@ export function PublicAccountNav({ className = "", onAfterNavigate, tone = "defa
 
   const dark = tone === "onDark";
 
-  if (!ready) return <div className={`h-8 w-24 rounded-full animate-pulse ${dark ? "bg-white/20" : "bg-neutral-200/70"} ${className}`} aria-hidden />;
+  if (!ready) return <div className={`h-8 w-24 rounded-full animate-pulse ${dark ? "bg-white/20" : "bg-background-tertiary-default/70"} ${className}`} aria-hidden />;
 
   if (user) {
     return (
       <div className="relative" ref={dropdownRef}>
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className={`flex items-center gap-1.5 text-[13px] font-medium transition-colors ${dark ? "text-white/80 hover:text-white" : "text-neutral-500 hover:text-neutral-900"} ${className}`}
+          className={`flex items-center gap-1.5 text-[13px] font-medium transition-colors ${dark ? "text-white/80 hover:text-white" : "text-text-secondary hover:text-text-primary"} ${className}`}
         >
-          <div className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-500 shadow-sm border border-black/5">
+          <div className="w-8 h-8 rounded-full bg-background-secondary-default flex items-center justify-center text-text-secondary shadow-sm border border-black/5">
             <IconUser size={14} />
           </div>
           <span className="hidden sm:inline">Mi cuenta</span>
@@ -74,17 +74,17 @@ export function PublicAccountNav({ className = "", onAfterNavigate, tone = "defa
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.95 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="absolute right-0 mt-3 w-48 overflow-hidden rounded-2xl border border-black/[0.05] bg-white shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] z-[100] py-1.5"
+              className="absolute right-0 mt-3 w-48 overflow-hidden rounded-2xl border border-black/[0.05] bg-background-primary-default shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] z-[100] py-1.5"
             >
                <Link
                 href="/cuenta"
                 onClick={() => { setIsOpen(false); onAfterNavigate?.(); }}
-                className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
+                className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:bg-background-secondary-default hover:text-text-primary transition-colors"
                 >
-                    <IconSettings size={14} className="text-neutral-400" />
+                    <IconSettings size={14} className="text-text-secondary" />
                     Ver mi cuenta
                 </Link>
-                <div className="h-px bg-neutral-50 mx-3 my-1" />
+                <div className="h-px bg-background-secondary-default mx-3 my-1" />
                 <button
                 onClick={async () => { 
                     setIsOpen(false);
@@ -107,10 +107,10 @@ export function PublicAccountNav({ className = "", onAfterNavigate, tone = "defa
     <Link
       href="/auth"
       onClick={() => onAfterNavigate?.()}
-      className={`inline-flex items-center justify-center rounded-full px-3 py-1.5 text-[12px] sm:text-[13px] font-bold transition-all ${
+      className={`inline-flex items-center justify-center rounded-full px-3 py-1.5 text-[12px] sm:text-[13px] font-semibold transition-all ${
         dark 
           ? "bg-white/10 text-white hover:bg-white/20" 
-          : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+          : "bg-background-secondary-default text-text-secondary hover:bg-background-tertiary-default"
       } ${className}`}
     >
       <IconUser size={14} className="sm:mr-1.5" />

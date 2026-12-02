@@ -1,5 +1,7 @@
 "use client";
 
+import { InputBase } from "@/components/base/input/input";
+import { Button } from "@/components/base/buttons/button";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -43,23 +45,23 @@ export default function CambiarPasswordPage() {
     }
   };
 
-  const field = "w-full min-h-[44px] rounded-xl border border-[#e4dfcf] bg-white px-3 text-sm outline-none";
+  const field = "w-full min-h-[44px] rounded-xl border border-border-table bg-background-primary-default px-3 text-sm outline-none";
 
   return (
     <div className="mx-auto max-w-md">
-      <h1 className="text-2xl font-bold text-[#1a3028]">Cambiar contraseña</h1>
-      <p className="mt-1 text-sm text-gray-500">Elegí una contraseña de al menos {MIN_LENGTH} caracteres que no uses en otro lado.</p>
+      <h1 className="text-2xl font-semibold text-text-primary">Cambiar contraseña</h1>
+      <p className="mt-1 text-sm text-text-secondary">Elegí una contraseña de al menos {MIN_LENGTH} caracteres que no uses en otro lado.</p>
 
-      <form onSubmit={submit} className="mt-6 space-y-4 rounded-2xl bg-white p-5">
-        <label className="block text-sm font-semibold text-gray-700">
+      <form onSubmit={submit} className="mt-6 space-y-4 rounded-2xl bg-background-primary-default p-5">
+        <label className="block text-sm font-semibold text-text-secondary">
           Contraseña actual
           <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className={`${field} mt-1.5`} required />
         </label>
-        <label className="block text-sm font-semibold text-gray-700">
+        <label className="block text-sm font-semibold text-text-secondary">
           Contraseña nueva
           <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} className={`${field} mt-1.5`} minLength={MIN_LENGTH} required />
         </label>
-        <label className="block text-sm font-semibold text-gray-700">
+        <label className="block text-sm font-semibold text-text-secondary">
           Repetí la contraseña nueva
           <input type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} className={`${field} mt-1.5`} minLength={MIN_LENGTH} required />
         </label>
@@ -68,9 +70,9 @@ export default function CambiarPasswordPage() {
           <p role="status" className={`rounded-xl px-3 py-2 text-sm font-semibold ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>
         )}
 
-        <button type="submit" disabled={busy} className="min-h-[46px] w-full rounded-xl bg-[#2d4a3e] px-4 text-sm font-bold text-white disabled:opacity-60">
+        <Button type="submit" disabled={busy} variant="primary" size="large" className="w-full">
           {busy ? "Guardando…" : "Cambiar contraseña"}
-        </button>
+        </Button>
       </form>
     </div>
   );

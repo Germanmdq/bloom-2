@@ -1,5 +1,7 @@
 "use client";
 
+import { InputBase } from "@/components/base/input/input";
+import { Button } from "@/components/base/buttons/button";
 import { enVivo } from "@/lib/supabase/en-vivo";
 import { mesaVisible } from "@/lib/orders/etiqueta";
 import { normalizePhone, PHONE_ERROR } from "@/lib/phone";
@@ -13,7 +15,7 @@ import { useEscape } from "@/lib/hooks/useEscape";
 
 /** El POS se baja aparte: las mesas aparecen antes. Se precarga apenas la pantalla queda libre. */
 const cargarPOS = () => import("@/components/dashboard/OrderSheet").then((m) => m.OrderSheet);
-const OrderSheet = dynamic(cargarPOS, { ssr: false, loading: () => <p className="p-6 text-lg font-semibold text-gray-600">Abriendo…</p> });
+const OrderSheet = dynamic(cargarPOS, { ssr: false, loading: () => <p className="p-6 text-lg font-semibold text-text-secondary">Abriendo…</p> });
 
 type WebOrder = {
     id: string;
@@ -638,15 +640,15 @@ export default function TablesPage() {
     if (!mounted) {
         return (
             <div className="flex flex-col items-center justify-center py-40 gap-4">
-                <IconLoader2 className="animate-spin text-gray-200" size={64} />
-                <p className="text-gray-400 font-bold uppercase tracking-[0.2em] text-xs">Cargando salón...</p>
+                <IconLoader2 className="animate-spin text-text-tertiary" size={64} />
+                <p className="text-text-secondary font-semibold text-xs">Cargando salón...</p>
             </div>
         );
     }
 
     if (selectedTable || selectedWebOrder) {
         return (
-            <section aria-label="Detalle del pedido" className="h-[calc(100dvh-8rem)] min-h-[480px] overflow-hidden rounded-2xl border border-gray-200 bg-white">
+            <section aria-label="Detalle del pedido" className="h-[calc(100dvh-8rem)] min-h-[480px] overflow-hidden rounded-2xl border border-border-table bg-background-primary-default">
                 {selectedWebOrder ? (
                     <OrderSheet
                         key={selectedWebOrder.id}
@@ -686,14 +688,14 @@ export default function TablesPage() {
                             animate={{ opacity: 1, y: 0, x: 0 }}
                             exit={{ opacity: 0, y: -60, x: 20 }}
                             transition={{ type: 'spring', damping: 20, stiffness: 200 }}
-                            className={`fixed top-4 right-4 z-[999] bg-gradient-to-br ${bg} text-white rounded-2xl shadow-2xl px-5 py-4 min-w-[260px] max-w-[320px] cursor-pointer select-none`}
+                            className={`fixed top-4 right-4 z-[999] bg-gradient-to-br ${bg} text-white rounded-2xl shadow-dropdown px-5 py-4 min-w-[260px] max-w-[320px] cursor-pointer select-none`}
                             onClick={() => setNewOrderToasts(prev => prev.filter(t => t.id !== toast.id))}
                         >
                             <div className="flex items-center gap-3">
                                 <div className="text-2xl">🔔</div>
                                 <div className="flex-1">
-                                    <p className="text-xs font-bold uppercase tracking-wider opacity-80 mb-0.5">{label} — Nuevo pedido</p>
-                                    <p className="font-black text-base leading-tight">{toast.customer_name}</p>
+                                    <p className="text-xs font-semibold opacity-80 mb-0.5">{label} — Nuevo pedido</p>
+                                    <p className="font-semibold text-base leading-tight">{toast.customer_name}</p>
                                     <p className="text-sm font-semibold opacity-90 mt-0.5">${toast.total.toLocaleString('es-AR')}</p>
                                 </div>
                                 <button className="opacity-60 hover:opacity-100 text-white">✕</button>
@@ -715,45 +717,45 @@ export default function TablesPage() {
             {/* Quick Pay Modal (F5) */}
             {isQuickPayOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-md" onClick={() => setIsQuickPayOpen(false)} />
+                    <div className="absolute inset-0 bg-black/60 " onClick={() => setIsQuickPayOpen(false)} />
                     <motion.div
                         initial={{ opacity: 0, scale: 0.9, y: 20 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
-                        className="relative bg-white w-full max-w-md rounded-[2.5rem] p-8 shadow-2xl border border-white/20"
+                        className="relative bg-background-primary-default w-full max-w-md rounded-2xl p-8 shadow-dropdown border border-white/20"
                     >
                         <div className="flex items-center gap-4 mb-6">
-                            <div className="w-12 h-12 bg-black rounded-2xl flex items-center justify-center">
-                                <span className="text-white font-black text-xl">$</span>
+                            <div className="w-12 h-12 bg-accent-600 rounded-2xl flex items-center justify-center">
+                                <span className="text-white font-semibold text-xl">$</span>
                             </div>
                             <div>
-                                <h2 className="text-2xl font-black text-gray-900 leading-tight">Cobro Rápido</h2>
-                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Ingrese Mesa o Nombre</p>
+                                <h2 className="text-2xl font-semibold text-text-primary leading-tight">Cobro Rápido</h2>
+                                <p className="text-xs font-semibold text-text-secondary ">Ingrese Mesa o Nombre</p>
                             </div>
                         </div>
 
-                        <input
+                        <InputBase
                             autoFocus
                             type="text"
                             placeholder="Ej: 5 o Germán..."
                             value={quickPayInput}
                             onChange={(e) => setQuickPayInput(e.target.value)}
                             onKeyDown={(e) => { if (e.key === 'Enter') handleQuickPayConfirm(); }}
-                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-6 py-4 font-black text-lg outline-none focus:ring-2 ring-black/5 mb-6"
+                            size="large" fieldClassName="w-full mb-6"
                         />
 
                         <div className="flex gap-4">
                             <button
                                 onClick={() => setIsQuickPayOpen(false)}
-                                className="flex-1 py-4 font-bold text-gray-500 hover:bg-gray-100 rounded-2xl transition-all"
+                                className="flex-1 py-4 font-semibold text-text-secondary hover:bg-background-secondary-default rounded-2xl transition-all"
                             >
                                 Cancelar
                             </button>
-                            <button
+                            <Button
                                 onClick={handleQuickPayConfirm}
-                                className="flex-1 py-4 font-bold text-white bg-black hover:scale-105 active:scale-95 rounded-2xl transition-all shadow-xl"
+                                variant="primary" size="large" type="submit" className="flex-1"
                             >
                                 Seleccionar Mesa
-                            </button>
+                            </Button>
                         </div>
                     </motion.div>
                 </div>
@@ -762,7 +764,7 @@ export default function TablesPage() {
             {isNewTableModalOpen && (
                 <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
                     <div
-                        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                        className="absolute inset-0 bg-black/40 "
                         onClick={() => {
                             setIsNewTableModalOpen(false);
                             setCustomerSearch("");
@@ -778,21 +780,21 @@ export default function TablesPage() {
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        className="relative bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl"
+                        className="relative bg-background-primary-default rounded-2xl p-8 max-w-md w-full shadow-dropdown"
                     >
-                        <h3 className="text-2xl font-bold mb-2 text-gray-900">Abrir Nueva Mesa</h3>
-                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-6">Seleccioná el tipo de pedido</p>
+                        <h3 className="text-2xl font-semibold mb-2 text-text-primary">Abrir Nueva Mesa</h3>
+                        <p className="text-xs font-semibold text-text-secondary mb-6">Seleccioná el tipo de pedido</p>
 
                         {/* PASO 1 — Tipo de pedido */}
                         <div className="space-y-3 mb-6">
-                            <label className="flex items-center gap-3 p-4 border-2 rounded-2xl cursor-pointer transition-all hover:border-black/20 has-[:checked]:border-black has-[:checked]:bg-black/5">
+                            <label className="flex items-center gap-3 p-4 border-2 rounded-2xl cursor-pointer transition-all hover:border-black/20 has-[:checked]:border-accent-600 has-[:checked]:bg-black/5">
                                 <input
                                     type="radio" name="tableType" value="LOCAL"
                                     checked={newTableType === 'LOCAL'}
                                     onChange={() => setNewTableType('LOCAL')}
                                     className="w-5 h-5 accent-black"
                                 />
-                                <span className="font-bold text-gray-800">🍽️ Mesa en Local <span className="text-[10px] text-gray-400 ml-1">(1)</span></span>
+                                <span className="font-semibold text-text-primary">🍽️ Mesa en Local <span className="text-xs text-text-secondary ml-1">(1)</span></span>
                             </label>
 
                             <label className="flex items-center gap-3 p-4 border-2 rounded-2xl cursor-pointer transition-all hover:border-black/20 has-[:checked]:border-red-500 has-[:checked]:bg-red-50">
@@ -802,7 +804,7 @@ export default function TablesPage() {
                                     onChange={() => setNewTableType('DELIVERY')}
                                     className="w-5 h-5 accent-red-500"
                                 />
-                                <span className="font-bold text-gray-800">🛵 Delivery <span className="text-[10px] text-gray-400 ml-1">(2)</span></span>
+                                <span className="font-semibold text-text-primary">🛵 Delivery <span className="text-xs text-text-secondary ml-1">(2)</span></span>
                             </label>
 
                             <label className="flex items-center gap-3 p-4 border-2 rounded-2xl cursor-pointer transition-all hover:border-black/20 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50">
@@ -812,23 +814,23 @@ export default function TablesPage() {
                                     onChange={() => setNewTableType('TAKEAWAY')}
                                     className="w-5 h-5 accent-emerald-600"
                                 />
-                                <span className="font-bold text-gray-800">🏃 Retiro en Local <span className="text-[10px] text-gray-400 ml-1">(3)</span></span>
+                                <span className="font-semibold text-text-primary">🏃 Retiro en Local <span className="text-xs text-text-secondary ml-1">(3)</span></span>
                             </label>
                         </div>
 
                         {/* Divider */}
-                        <div className="border-t border-gray-100 mb-6" />
+                        <div className="border-t border-border-table mb-6" />
 
                         {/* PASO 2 — Identificador */}
                         <div className="mb-4">
-                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
+                            <p className="text-xs font-semibold text-text-secondary mb-2">
                                 {newTableType === 'LOCAL' ? 'Nº Mesa o Nombre' : 'Nombre del cliente'}
                             </p>
                             {newTableCustomerId ? (
                                 /* Cliente ya vinculado */
-                                <div className="flex items-center justify-between p-3 bg-gray-900 rounded-xl">
+                                <div className="flex items-center justify-between p-3 bg-accent-700 rounded-xl">
                                     <div className="flex items-center gap-3 flex-1 min-w-0">
-                                        <span className="text-sm font-black text-white truncate">✓ {newTableName}</span>
+                                        <span className="text-sm font-semibold text-white truncate">✓ {newTableName}</span>
                                     </div>
                                     <button
                                         onClick={() => { setNewTableCustomerId(null); setNewTableCustomerBalance(null); setNewTableName(""); setNewTableIdInput(""); setCustomerSearch(""); setShowRegisterNew(false); }}
@@ -839,7 +841,7 @@ export default function TablesPage() {
                                 </div>
                             ) : (
                                 <div className="relative">
-                                    <input
+                                    <InputBase
                                         autoFocus
                                         type="text"
                                         placeholder={
@@ -864,15 +866,15 @@ export default function TablesPage() {
                                             }
                                         }}
                                         onKeyDown={(e) => { if (e.key === 'Enter' && !showRegisterNew) handleOpenTable(); }}
-                                        className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-5 py-4 font-bold text-base outline-none focus:border-black focus:ring-2 ring-black/5 transition-all"
+                                        size="large" fieldClassName="w-full"
                                     />
                                     {isSearching && (
-                                        <IconLoader2 className="absolute right-4 top-1/2 -translate-y-1/2 animate-spin text-gray-300" size={16} />
+                                        <IconLoader2 className="absolute right-4 top-1/2 -translate-y-1/2 animate-spin text-text-tertiary" size={16} />
                                     )}
 
                                     {/* Resultados de búsqueda */}
                                     {customerResults.length > 0 && (
-                                        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-100 rounded-xl shadow-2xl z-[70] overflow-hidden">
+                                        <div className="absolute left-0 right-0 top-full mt-1 bg-background-primary-default border border-border-table rounded-xl shadow-dropdown z-[70] overflow-hidden">
                                             {customerResults.map(c => (
                                                 <button
                                                     key={c.id}
@@ -885,15 +887,15 @@ export default function TablesPage() {
                                                         setCustomerSearch("");
                                                         setShowRegisterNew(false);
                                                     }}
-                                                    className="w-full px-4 py-3 text-left hover:bg-gray-50 flex items-center justify-between border-b border-gray-50 last:border-0"
+                                                    className="w-full px-4 py-3 text-left hover:bg-background-secondary-default flex items-center justify-between border-b border-border-table last:border-0"
                                                 >
                                                     <div className="flex items-center gap-3">
-                                                        <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-xs font-black text-gray-500">
+                                                        <div className="w-7 h-7 rounded-full bg-background-secondary-default flex items-center justify-center text-xs font-semibold text-text-secondary">
                                                             {c.full_name.charAt(0).toUpperCase()}
                                                         </div>
                                                         <div>
-                                                            <p className="text-sm font-bold text-gray-800">{c.full_name}</p>
-                                                            {c.phone && <p className="text-xs text-gray-400">{c.phone}</p>}
+                                                            <p className="text-sm font-semibold text-text-primary">{c.full_name}</p>
+                                                            {c.phone && <p className="text-xs text-text-secondary">{c.phone}</p>}
                                                         </div>
                                                     </div>
                                                 </button>
@@ -906,19 +908,19 @@ export default function TablesPage() {
 
                         {/* Registro de nuevo cliente inline */}
                         {showRegisterNew && !newTableCustomerId && (
-                            <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-4">
-                                <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-3">
+                            <div className="bg-background-secondary-default border border-border-table rounded-2xl p-4 mb-4">
+                                <p className="text-xs font-semibold text-text-secondary mb-3">
                                     ✦ Registrar nuevo cliente
                                 </p>
-                                <p className="text-sm font-bold text-gray-700 mb-3">
+                                <p className="text-sm font-semibold text-text-secondary mb-3">
                                     &ldquo;{customerSearch}&rdquo; no está registrado. ¿Querés guardarlo?
                                 </p>
-                                <input
+                                <InputBase
                                     type="tel"
                                     placeholder="Teléfono (opcional)"
                                     value={newCustomerPhone}
                                     onChange={(e) => setNewCustomerPhone(e.target.value)}
-                                    className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 font-bold text-sm outline-none focus:border-black mb-3 transition-all"
+                                    size="large" fieldClassName="w-full mb-3"
                                 />
                                 <div className="flex gap-2">
                                     <button
@@ -926,17 +928,17 @@ export default function TablesPage() {
                                             setNewTableName(customerSearch.trim());
                                             setShowRegisterNew(false);
                                         }}
-                                        className="flex-1 py-2.5 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-xl transition-all"
+                                        className="flex-1 py-2.5 text-xs font-semibold text-text-secondary hover:bg-background-secondary-default rounded-xl transition-all"
                                     >
                                         Usar sin registrar
                                     </button>
-                                    <button
+                                    <Button
                                         onClick={handleRegisterNewCustomer}
                                         disabled={isRegisteringCustomer}
-                                        className="flex-1 py-2.5 text-xs font-bold text-white bg-gray-900 hover:bg-black rounded-xl transition-all disabled:opacity-50"
+                                        variant="primary" size="large" type="submit" className="flex-1"
                                     >
                                         {isRegisteringCustomer ? 'Guardando...' : newCustomerPhone.trim() ? 'Guardar cliente' : 'Usar como alias'}
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
                         )}
@@ -954,17 +956,17 @@ export default function TablesPage() {
                                     setNewTableCustomerId(null);
                                     setNewTableCustomerBalance(null);
                                 }}
-                                className="flex-1 py-4 font-bold text-gray-500 hover:bg-gray-100 rounded-2xl transition-all"
+                                className="flex-1 py-4 font-semibold text-text-secondary hover:bg-background-secondary-default rounded-2xl transition-all"
                             >
                                 Cancelar
                             </button>
-                            <button
+                            <Button
                                 onClick={() => handleOpenTable()}
                                 disabled={abriendo}
-                                className="flex-1 py-4 font-bold text-white bg-black hover:scale-105 active:scale-95 rounded-2xl transition-all shadow-xl"
+                                variant="primary" size="large" type="submit" className="flex-1"
                             >
                                 {abriendo ? "Abriendo…" : "Abrir Mesa"}
-                            </button>
+                            </Button>
                         </div>
                     </motion.div>
                 </div>
@@ -973,28 +975,28 @@ export default function TablesPage() {
             <div className="flex flex-wrap justify-between items-center gap-4 mb-6 sm:mb-8">
                 <div className="flex flex-wrap items-center gap-4 sm:gap-6">
                     <div>
-                        <h1 className="text-4xl font-black text-gray-900 tracking-tighter">
-                            Bloom <span className="text-gray-300 font-light italic">OS</span>
+                        <h1 className="text-4xl font-semibold text-text-primary tracking-tight">
+                            Bloom <span className="text-text-tertiary font-light italic">OS</span>
                         </h1>
                     </div>
                     <div className="flex w-full sm:w-auto items-center gap-2">
                         <div className="relative flex-1 sm:flex-none">
-                            <input
+                            <InputBase
                                 id="table-search"
                                 type="text"
                                 placeholder="Buscar mesa, cliente o proveedor (F1)..."
                                 value={tableSearch}
                                 onChange={(e) => setTableSearch(e.target.value)}
-                                className="w-full sm:w-64 bg-white border border-gray-200 rounded-xl px-4 py-2 font-bold outline-none focus:border-black focus:ring-2 focus:ring-black/5 transition-all shadow-sm"
+                                size="large" fieldClassName="w-full"
                             />
                             {isGlobalSearching && (
-                                <IconLoader2 className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-gray-300" size={16} />
+                                <IconLoader2 className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-text-tertiary" size={16} />
                             )}
                             {(globalSearchClients.length > 0 || globalSearchProveedores.length > 0) && (
-                                <div className="absolute right-0 top-full mt-2 w-80 bg-white border border-gray-100 rounded-xl shadow-2xl z-[70] overflow-hidden">
+                                <div className="absolute right-0 top-full mt-2 w-80 bg-background-primary-default border border-border-table rounded-xl shadow-dropdown z-[70] overflow-hidden">
                                     {globalSearchClients.length > 0 && (
-                                        <div className="p-2 border-b border-gray-100">
-                                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 px-2">Clientes</p>
+                                        <div className="p-2 border-b border-border-table">
+                                            <p className="text-xs font-semibold text-text-secondary mb-1 px-2">Clientes</p>
                                             {globalSearchClients.map(c => (
                                                 <button
                                                     key={`client-${c.id}`}
@@ -1005,33 +1007,33 @@ export default function TablesPage() {
                                                         setNewTableName(c.full_name);
                                                         setNewTableCustomerBalance(c.balance);
                                                     }}
-                                                    className="w-full px-3 py-2 text-left hover:bg-gray-50 flex items-center justify-between rounded-lg transition-colors"
+                                                    className="w-full px-3 py-2 text-left hover:bg-background-secondary-default flex items-center justify-between rounded-lg transition-colors"
                                                 >
                                                     <div className="flex-1 min-w-0 pr-2">
-                                                        <p className="text-sm font-bold text-gray-800 truncate">{c.full_name}</p>
-                                                        {c.phone && <p className="text-xs text-gray-400 truncate">{c.phone}</p>}
+                                                        <p className="text-sm font-semibold text-text-primary truncate">{c.full_name}</p>
+                                                        {c.phone && <p className="text-xs text-text-secondary truncate">{c.phone}</p>}
                                                     </div>
                                                 </button>
                                             ))}
                                         </div>
                                     )}
                                     {globalSearchProveedores.length > 0 && (
-                                        <div className="p-2 border-t border-gray-100">
-                                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 px-2">Proveedores</p>
+                                        <div className="p-2 border-t border-border-table">
+                                            <p className="text-xs font-semibold text-text-secondary mb-1 px-2">Proveedores</p>
                                             {globalSearchProveedores.map(p => (
                                                 <button
                                                     key={`prov-${p.id}`}
                                                     onClick={() => {
                                                         window.location.href = `/dashboard/compras-y-stock?proveedor=${p.id}`;
                                                     }}
-                                                    className="w-full px-3 py-2 text-left hover:bg-gray-50 flex items-center justify-between rounded-lg transition-colors"
+                                                    className="w-full px-3 py-2 text-left hover:bg-background-secondary-default flex items-center justify-between rounded-lg transition-colors"
                                                 >
                                                     <div className="flex-1 min-w-0 pr-2">
-                                                        <p className="text-sm font-bold text-gray-800 truncate">{p.nombre}</p>
-                                                        {p.telefono && <p className="text-xs text-gray-400 truncate">{p.telefono}</p>}
+                                                        <p className="text-sm font-semibold text-text-primary truncate">{p.nombre}</p>
+                                                        {p.telefono && <p className="text-xs text-text-secondary truncate">{p.telefono}</p>}
                                                     </div>
                                                     {Number(p.saldo_cc || 0) > 0 && (
-                                                        <span className="shrink-0 text-[10px] font-black text-amber-600 bg-amber-50 px-2 py-1 rounded-lg border border-amber-100">
+                                                        <span className="shrink-0 text-xs font-semibold text-amber-600 bg-amber-50 px-2 py-1 rounded-lg border border-amber-100">
                                                             SALDO: ${Number(p.saldo_cc).toLocaleString('es-AR')}
                                                         </span>
                                                     )}
@@ -1040,21 +1042,21 @@ export default function TablesPage() {
                                         </div>
                                     )}
                                     {globalSearchProducts.length > 0 && (
-                                        <div className="p-2 border-t border-gray-100">
-                                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 px-2">Productos</p>
+                                        <div className="p-2 border-t border-border-table">
+                                            <p className="text-xs font-semibold text-text-secondary mb-1 px-2">Productos</p>
                                             {globalSearchProducts.map(p => (
                                                 <button
                                                     key={`prod-${p.id}`}
                                                     onClick={() => {
                                                         window.location.href = `/dashboard/products?search=${p.name}`;
                                                     }}
-                                                    className="w-full px-3 py-2 text-left hover:bg-gray-50 flex items-center justify-between rounded-lg transition-colors"
+                                                    className="w-full px-3 py-2 text-left hover:bg-background-secondary-default flex items-center justify-between rounded-lg transition-colors"
                                                 >
                                                     <div className="flex-1 min-w-0 pr-2">
-                                                        <p className="text-sm font-bold text-gray-800 truncate">{p.name}</p>
-                                                        <p className="text-xs text-indigo-600 font-black">${p.price?.toLocaleString('es-AR')}</p>
+                                                        <p className="text-sm font-semibold text-text-primary truncate">{p.name}</p>
+                                                        <p className="text-xs text-indigo-600 font-semibold">${p.price?.toLocaleString('es-AR')}</p>
                                                     </div>
-                                                    <div className="w-8 h-8 rounded-lg bg-gray-50 overflow-hidden shrink-0">
+                                                    <div className="w-8 h-8 rounded-lg bg-background-secondary-default overflow-hidden shrink-0">
                                                         {p.image_url ? (
                                                             <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" />
                                                         ) : (
@@ -1068,32 +1070,32 @@ export default function TablesPage() {
                                 </div>
                             )}
                         </div>
-                        <button
+                        <Button
                             onClick={() => setIsNewTableModalOpen(true)}
-                            className="bg-black text-white px-6 py-2 rounded-xl font-bold uppercase tracking-widest text-xs hover:scale-105 active:scale-95 transition-all shadow-xl"
+                            variant="primary" size="large" type="submit" className="shrink-0 whitespace-nowrap"
                         >
                             + Abrir Mesa
-                        </button>
+                        </Button>
                     </div>
                 </div>
                 <div className="flex items-center gap-4">
                     {totalActiveCount > 0 && (
                         <div className="bg-amber-50 border border-amber-200/60 px-3 py-1.5 rounded-xl flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                            <span className="text-xs font-black text-amber-900">
+                            <span className="text-xs font-semibold text-amber-900">
                                 {totalActiveCount} {totalActiveCount === 1 ? 'Activa' : 'Activas'}
                             </span>
                         </div>
                     )}
 
                     <div className="flex gap-3">
-                        <div className="flex items-center gap-1.5 text-xs text-gray-500 font-bold">
+                        <div className="flex items-center gap-1.5 text-xs text-text-secondary font-semibold">
                             <div className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.4)]" /> Salón
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs text-gray-500 font-bold">
+                        <div className="flex items-center gap-1.5 text-xs text-text-secondary font-semibold">
                             <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.4)]" /> Retiro
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs text-gray-500 font-bold">
+                        <div className="flex items-center gap-1.5 text-xs text-text-secondary font-semibold">
                             <div className="w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.4)]" /> Delivery
                         </div>
                     </div>
@@ -1102,36 +1104,36 @@ export default function TablesPage() {
 
             {loading && tables.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-40 gap-4">
-                    <IconLoader2 className="animate-spin text-gray-200" size={64} />
-                    <p className="text-gray-400 font-bold uppercase tracking-[0.2em] text-xs">Sincronizando salón...</p>
+                    <IconLoader2 className="animate-spin text-text-tertiary" size={64} />
+                    <p className="text-text-secondary font-semibold text-xs">Sincronizando salón...</p>
                 </div>
             ) : error ? (
                 <div className="flex flex-col items-center justify-center py-40 gap-4 text-center">
                     <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mb-2">
                         <span className="text-2xl">⚠️</span>
                     </div>
-                    <p className="text-red-500 font-bold uppercase tracking-[0.2em] text-xs">Error de Conexión</p>
-                    <p className="text-gray-500 text-sm max-w-md">{error}</p>
+                    <p className="text-red-500 font-semibold text-xs">Error de Conexión</p>
+                    <p className="text-text-secondary text-sm max-w-md">{error}</p>
                     <button
                         onClick={() => fetchTables()}
-                        className="mt-4 px-6 py-2 bg-gray-900 text-white rounded-full text-xs font-bold uppercase tracking-widest hover:bg-gray-800 transition-colors"
+                        className="mt-4 px-6 py-2 bg-accent-700 text-white rounded-full text-xs font-semibold hover:bg-accent-700 transition-colors"
                     >
                         Reintentar
                     </button>
                 </div>
             ) : filteredSortedTables.length === 0 && filteredWebOrders.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-40 gap-4 text-center">
-                    <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-2">
+                    <div className="w-16 h-16 rounded-full bg-background-secondary-default flex items-center justify-center mb-2">
                         <span className="text-2xl opacity-50">🍽️</span>
                     </div>
-                    <p className="text-gray-400 font-bold uppercase tracking-[0.2em] text-xs">Salón Vacío</p>
-                    <p className="text-gray-400 text-sm max-w-md">{tableSearch ? 'No se encontraron resultados para la búsqueda.' : 'No hay mesas abiertas en este momento.'}</p>
-                    <button
+                    <p className="text-text-secondary font-semibold text-xs">Salón Vacío</p>
+                    <p className="text-text-secondary text-sm max-w-md">{tableSearch ? 'No se encontraron resultados para la búsqueda.' : 'No hay mesas abiertas en este momento.'}</p>
+                    <Button
                         onClick={() => setIsNewTableModalOpen(true)}
-                        className="mt-2 px-6 py-3 bg-black text-white text-xs font-bold uppercase tracking-widest rounded-2xl hover:scale-105 active:scale-95 transition-all shadow-lg"
+                        variant="primary" size="large" type="submit" className="mt-2"
                     >
                         + Abrir Mesa
-                    </button>
+                    </Button>
                 </div>
             ) : (
                 <>
@@ -1146,20 +1148,20 @@ export default function TablesPage() {
                     // Celular/tablet: tamaños fijos legibles. Desde lg se usan los tamaños por cantidad de tarjetas.
                     const s = cols === 3 ? {
                         minH: 'min-h-[150px] lg:min-h-[170px]', pad: 'p-3.5 lg:p-5', gap: 'gap-3 lg:gap-5',
-                        name: 'text-lg lg:text-2xl', badge: 'text-[10px] lg:text-[9px]', meta: 'text-[10px]',
+                        name: 'text-lg lg:text-2xl', badge: 'text-xs lg:text-xs', meta: 'text-xs',
                         total: 'text-lg lg:text-xl', time: 'text-xs lg:text-sm', iconSize: 14,
                     } : cols === 4 ? {
                         minH: 'min-h-[150px] lg:min-h-[155px]', pad: 'p-3.5 lg:p-4', gap: 'gap-3 lg:gap-4',
-                        name: 'text-lg lg:text-xl', badge: 'text-[10px] lg:text-[8px]', meta: 'text-[10px] lg:text-[9px]',
+                        name: 'text-lg lg:text-xl', badge: 'text-xs lg:text-xs', meta: 'text-xs lg:text-xs',
                         total: 'text-lg', time: 'text-xs', iconSize: 12,
                     } : cols === 5 ? {
                         minH: 'min-h-[150px] lg:min-h-[140px]', pad: 'p-3.5 lg:p-4', gap: 'gap-3',
-                        name: 'text-lg', badge: 'text-[10px] lg:text-[7px]', meta: 'text-[10px] lg:text-[8px]',
-                        total: 'text-lg lg:text-base', time: 'text-xs lg:text-[10px]', iconSize: 11,
+                        name: 'text-lg', badge: 'text-xs lg:text-xs', meta: 'text-xs lg:text-xs',
+                        total: 'text-lg lg:text-base', time: 'text-xs lg:text-xs', iconSize: 11,
                     } : {
                         minH: 'min-h-[150px] lg:min-h-[125px]', pad: 'p-3.5 lg:p-3', gap: 'gap-3 lg:gap-2',
-                        name: 'text-lg lg:text-base', badge: 'text-[10px] lg:text-[6px]', meta: 'text-[10px] lg:text-[7px]',
-                        total: 'text-lg lg:text-sm', time: 'text-xs lg:text-[9px]', iconSize: 10,
+                        name: 'text-lg lg:text-base', badge: 'text-xs lg:text-[6px]', meta: 'text-xs lg:text-xs',
+                        total: 'text-lg lg:text-sm', time: 'text-xs lg:text-xs', iconSize: 10,
                     };
 
                     return (
@@ -1183,7 +1185,7 @@ export default function TablesPage() {
                                          whileHover={{ scale: 1.03 }}
                                          whileTap={{ scale: 0.97 }}
                                          onClick={() => setSelectedWebOrder(order)}
-                                         className={`rounded-[22px] ${s.pad} flex flex-col justify-between cursor-pointer transition-all duration-300 relative overflow-hidden ${s.minH} ${
+                                         className={`rounded-2xl ${s.pad} flex flex-col justify-between cursor-pointer transition-all duration-300 relative overflow-hidden ${s.minH} ${
                                              isDelivery ? 'bg-red-500 shadow-[0_22px_70px_rgba(0,0,0,0.18)]' : 'bg-emerald-500 shadow-[0_22px_70px_rgba(0,0,0,0.18)]'
                                          }`}
                                      >
@@ -1191,13 +1193,13 @@ export default function TablesPage() {
                                          <div className="flex items-center justify-between w-full">
                                              <span
                                                  title={orderLabel}
-                                                 className={`${s.badge} font-black uppercase tracking-[0.15em] px-2 py-0.5 rounded-full bg-white/20 text-white`}
+                                                 className={`${s.badge} font-semibold tracking-[0.15em] px-2 py-0.5 rounded-full bg-white/20 text-white`}
                                              >
                                                  {orderLabel}
                                              </span>
                                              <span
                                                  title={`${minutesElapsed} minutos activa`}
-                                                 className={`flex items-center gap-0.5 ${s.time} ${minutesElapsed >= 60 ? 'font-black' : 'font-semibold'} opacity-80 text-white`}
+                                                 className={`flex items-center gap-0.5 ${s.time} ${minutesElapsed >= 60 ? 'font-semibold' : 'font-semibold'} opacity-80 text-white`}
                                              >
                                                  <IconClock size={s.iconSize} strokeWidth={minutesElapsed >= 60 ? 2.5 : 1.8} />
                                                  {displayTime}
@@ -1206,16 +1208,16 @@ export default function TablesPage() {
 
                                          {/* Nombre del cliente y dirección — izquierda */}
                                          <div className="flex-1 flex flex-col justify-center min-w-0">
-                                             <span className={`${s.name} font-black leading-tight tracking-tight break-words w-full text-white`}>
+                                             <span className={`${s.name} font-semibold leading-tight tracking-tight break-words w-full text-white`}>
                                                  {displayName}
                                              </span>
                                              {order.delivery_info && (
-                                                 <span className="text-[11px] font-bold text-white/90 truncate mt-0.5 flex items-center gap-1">
+                                                 <span className="text-xs font-semibold text-white/90 truncate mt-0.5 flex items-center gap-1">
                                                      📍 {order.delivery_info}
                                                  </span>
                                              )}
                                              {!order.delivery_info && order.customer_phone && (
-                                                 <span className="text-[11px] font-bold text-white/80 truncate mt-0.5 flex items-center gap-1">
+                                                 <span className="text-xs font-semibold text-white/80 truncate mt-0.5 flex items-center gap-1">
                                                      📞 {order.customer_phone}
                                                  </span>
                                              )}
@@ -1226,10 +1228,10 @@ export default function TablesPage() {
 
                                          {/* Fila inferior: items izquierda + total derecha */}
                                          <div className="flex items-center justify-between w-full">
-                                             <span className={`${s.meta} font-bold uppercase tracking-widest opacity-60 text-white`}>
+                                             <span className={`${s.meta} font-semibold opacity-60 text-white`}>
                                                  {itemCount > 0 ? `${itemCount} items` : '—'}
                                              </span>
-                                             <span className={`${s.total} font-black tracking-tight text-white whitespace-nowrap`}>
+                                             <span className={`${s.total} font-semibold tracking-tight text-white whitespace-nowrap`}>
                                                  ${Number(order.total || 0).toLocaleString('es-AR')}
                                              </span>
                                          </div>
@@ -1274,20 +1276,20 @@ export default function TablesPage() {
                                                 setSelectedTable(table);
                                             }
                                         }}
-                                        className={`rounded-[22px] ${s.pad} flex flex-col justify-between cursor-pointer transition-all duration-300 relative overflow-hidden ${s.minH} ${styles.bg}`}
+                                        className={`rounded-2xl ${s.pad} flex flex-col justify-between cursor-pointer transition-all duration-300 relative overflow-hidden ${s.minH} ${styles.bg}`}
                                     >
                                         {/* Fila superior: chip tipo + tiempo con reloj */}
                                         <div className="flex items-center justify-between w-full">
                                             <span
                                                 title={isFree ? 'Libre' : orderLabel}
-                                                className={`${s.badge} font-black uppercase tracking-[0.15em] px-2 py-0.5 rounded-full ${styles.badgeBg}`}
+                                                className={`${s.badge} font-semibold tracking-[0.15em] px-2 py-0.5 rounded-full ${styles.badgeBg}`}
                                             >
                                                 {isFree ? 'Libre' : orderLabel}
                                             </span>
                                             {!isFree && (
                                                 <span
                                                     title={`${minutesElapsed} minutos activa`}
-                                                    className={`flex items-center gap-0.5 ${s.time} ${minutesElapsed >= 60 ? 'font-black' : 'font-semibold'} opacity-80 ${styles.textColor}`}
+                                                    className={`flex items-center gap-0.5 ${s.time} ${minutesElapsed >= 60 ? 'font-semibold' : 'font-semibold'} opacity-80 ${styles.textColor}`}
                                                 >
                                                     <IconClock size={s.iconSize} strokeWidth={minutesElapsed >= 60 ? 2.5 : 1.8} />
                                                     {displayTime}
@@ -1305,11 +1307,11 @@ export default function TablesPage() {
                                                 </div>
                                             ) : (
                                                 <div className="flex flex-col">
-                                                    <span className={`${s.name} font-black leading-tight tracking-tight break-words w-full ${styles.textColor}`}>
+                                                    <span className={`${s.name} font-semibold leading-tight tracking-tight break-words w-full ${styles.textColor}`}>
                                                         {displayName}
                                                     </span>
                                                     {isFree && (
-                                                        <span className="text-[11px] font-bold text-amber-600/80 mt-0.5">
+                                                        <span className="text-xs font-semibold text-amber-600/80 mt-0.5">
                                                             + Abrir comanda
                                                         </span>
                                                     )}
@@ -1318,14 +1320,14 @@ export default function TablesPage() {
                                         </div>
 
                                         {/* Divider sutil */}
-                                        <div className={`w-full h-px mb-1 ${isFree ? 'bg-gray-100' : (styles.textColor === 'text-white' ? 'bg-white/20' : 'bg-black/10')}`} />
+                                        <div className={`w-full h-px mb-1 ${isFree ? 'bg-background-secondary-default' : (styles.textColor === 'text-white' ? 'bg-white/20' : 'bg-black/10')}`} />
 
                                         {/* Fila inferior: items izquierda + total derecha */}
                                         <div className="flex items-center justify-between w-full">
-                                            <span className={`${s.meta} font-bold uppercase tracking-widest ${isFree ? 'text-gray-400' : 'opacity-60'} ${styles.textColor}`}>
+                                            <span className={`${s.meta} font-semibold ${isFree ? 'text-text-secondary' : 'opacity-60'} ${styles.textColor}`}>
                                                 {isFree ? 'Disponible' : (itemCount > 0 ? `${itemCount} items` : '—')}
                                             </span>
-                                            <span className={`${s.total} font-black tracking-tight whitespace-nowrap ${isFree ? 'text-gray-300' : styles.textColor}`}>
+                                            <span className={`${s.total} font-semibold tracking-tight whitespace-nowrap ${isFree ? 'text-text-tertiary' : styles.textColor}`}>
                                                 {isFree ? '$0' : `$${Number(table.total || 0).toLocaleString('es-AR')}`}
                                             </span>
                                         </div>

@@ -58,23 +58,23 @@ export function DashboardClientLayout({
   return (
     <PedidosWebProvider>
     <div
-      className="flex h-screen w-full overflow-hidden bg-[#f7f5ef]"
+      className="flex h-screen w-full overflow-hidden bg-background-secondary-default"
     >
       <div className="dashboard-scope flex h-screen w-full">
         <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
         <main className="relative h-full flex-1 overflow-y-auto">
           <header className="dashboard-header sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 md:px-8">
-            <button onClick={() => setSidebarOpen(true)} className="rounded-md p-2 text-gray-600 hover:bg-gray-100 md:hidden" aria-label="Abrir menú">
+            <button onClick={() => setSidebarOpen(true)} className="rounded-md p-2 text-text-secondary hover:bg-background-secondary-default md:hidden" aria-label="Abrir menú">
               <IconMenu2 size={20} />
             </button>
-            <div className="hidden text-sm font-medium capitalize text-gray-500 sm:block">Panel / <span className="text-gray-900">{sectionTitle}</span></div>
-            <div className="ml-auto hidden w-full max-w-xs items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-400 lg:flex">
+            <div className="hidden text-sm font-medium capitalize text-text-secondary sm:block">Panel / <span className="text-text-primary">{sectionTitle}</span></div>
+            <div className="ml-auto hidden w-full max-w-xs items-center gap-2 rounded-md border border-border-table bg-background-primary-default px-3 py-2 text-sm text-text-secondary lg:flex">
               <IconSearch size={16} />
               <span>Buscar en Bloom...</span>
-              <kbd className="ml-auto text-[10px]">⌘ K</kbd>
+              <kbd className="ml-auto text-xs">⌘ K</kbd>
             </div>
-            <button className="rounded-md p-2 text-gray-500 hover:bg-gray-100" aria-label="Notificaciones"><IconBell size={19} /></button>
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2d4a3e] text-xs font-bold text-white">B</div>
+            <button className="rounded-md p-2 text-text-secondary hover:bg-background-secondary-default" aria-label="Notificaciones"><IconBell size={19} /></button>
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-600 text-xs font-semibold text-white">B</div>
           </header>
           <div className="mx-auto min-h-[calc(100%-4rem)] max-w-7xl p-4 pb-20 md:p-8 md:pb-8">
             <PedidosSinTomar oculto={pathname === "/dashboard/pedidos"} />

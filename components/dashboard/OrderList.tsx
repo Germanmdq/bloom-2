@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@/components/base/buttons/button";
+import { InputBase } from "@/components/base/input/input";
+import { NativeSelect } from "@/components/base/select/native-select";
 import { etiquetaPedido, mesaVisible, numeroPedido } from "@/lib/orders/etiqueta";
 import { formatARS } from "@/lib/format";
 import { useCallback, useEffect, useState, useMemo } from "react";
@@ -302,21 +305,21 @@ export function OrderList() {
     if (loading) {
         return (
             <div className="flex flex-col items-center justify-center py-40 gap-4">
-                <IconLoader2 className="animate-spin text-[#FFD60A]" size={64} />
-                <p className="text-gray-400 font-bold uppercase tracking-[0.2em] text-xs">Cargando historial...</p>
+                <IconLoader2 className="animate-spin text-accent-200" size={64} />
+                <p className="text-text-secondary font-semibold text-xs">Cargando historial...</p>
             </div>
         );
     }
 
     if (fetchError) {
         return (
-            <div className="rounded-3xl border-2 border-red-200 bg-red-50/90 p-6 space-y-3">
-                <p className="font-black text-red-900">No se pudo cargar el historial</p>
+            <div className="rounded-2xl border-2 border-red-200 bg-red-50/90 p-6 space-y-3">
+                <p className="font-semibold text-red-900">No se pudo cargar el historial</p>
                 <p className="text-sm text-red-800 leading-relaxed">{fetchError}</p>
                 <button
                     type="button"
                     onClick={() => void fetchOrders()}
-                    className="rounded-xl bg-red-900 text-white px-4 py-2 text-sm font-bold hover:bg-red-800"
+                    className="rounded-xl bg-red-900 text-white px-4 py-2 text-sm font-semibold hover:bg-red-800"
                 >
                     Reintentar
                 </button>
@@ -327,20 +330,20 @@ export function OrderList() {
     return (
         <div className="space-y-6">
             {/* Resumen impagos */}
-            <div className={`rounded-3xl border-2 p-5 flex flex-wrap items-center justify-between gap-4 ${unpaidSummary.count > 0 ? "border-amber-400 bg-amber-50/90" : "border-gray-200 bg-white"}`}>
+            <div className={`rounded-2xl border-2 p-5 flex flex-wrap items-center justify-between gap-4 ${unpaidSummary.count > 0 ? "border-amber-400 bg-amber-50/90" : "border-border-table bg-background-primary-default"}`}>
                 <div className="flex items-center gap-3">
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${unpaidSummary.count > 0 ? "bg-amber-200 text-amber-900" : "bg-gray-100 text-gray-500"}`}>
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${unpaidSummary.count > 0 ? "bg-amber-200 text-amber-900" : "bg-background-secondary-default text-text-secondary"}`}>
                         <IconAlertCircle size={24} />
                     </div>
                     <div>
                         <div className="flex items-center gap-2">
-                             <p className="text-[10px] font-black uppercase tracking-widest text-gray-500">Cuentas por cobrar</p>
-                             <span className="bg-amber-200 text-amber-900 text-[8px] font-black px-1.5 py-0.5 rounded uppercase">Reciente</span>
+                             <p className="text-xs font-semibold text-text-secondary">Cuentas por cobrar</p>
+                             <span className="bg-amber-200 text-amber-900 text-xs font-semibold px-1.5 py-0.5 rounded ">Reciente</span>
                         </div>
-                        <p className="text-xl font-black text-gray-900">
+                        <p className="text-xl font-semibold text-text-primary">
                              {unpaidSummary.count} pedido{unpaidSummary.count === 1 ? "" : "s"} sugerido{unpaidSummary.count === 1 ? "" : "s"}
                         </p>
-                        <p className="text-sm font-bold text-amber-800">
+                        <p className="text-sm font-semibold text-amber-800">
                             Pendientes (últimos {dias} días): <span className="text-lg">${Number(unpaidSummary.total || 0).toLocaleString("es-AR", { maximumFractionDigits: 0 })}</span>
                         </p>
                     </div>
@@ -348,16 +351,16 @@ export function OrderList() {
                 <button
                     type="button"
                     onClick={() => setUnpaidOnly((v) => !v)}
-                    className={`px-4 py-2.5 rounded-2xl text-sm font-black uppercase tracking-wide transition-all ${unpaidOnly ? "bg-black text-[#FFD60A]" : "bg-white border border-gray-200 text-gray-700 hover:border-amber-300"}`}
+                    className={`px-4 py-2.5 rounded-2xl text-sm font-semibold transition-all ${unpaidOnly ? "bg-accent-600 text-accent-200" : "bg-background-primary-default border border-border-table text-text-secondary hover:border-amber-300"}`}
                 >
                     {unpaidOnly ? "Ver todos" : "Ver solo impagos"}
                 </button>
             </div>
 
             {/* Leyenda de canales */}
-            <div className="rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
-                <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Leyenda</p>
-                <p className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-black text-gray-800 leading-relaxed">
+            <div className="rounded-2xl border border-border-table bg-background-primary-default px-4 py-3 shadow-sm">
+                <p className="mb-2 text-xs font-semibold text-text-secondary">Leyenda</p>
+                <p className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-text-primary leading-relaxed">
                     <span>🔴 Mesa</span>
                     <span>🟢 Delivery</span>
                     <span>🟡 Retiro en sucursal</span>
@@ -366,10 +369,10 @@ export function OrderList() {
 
             {/* CONTROLS */}
             <div className="flex flex-wrap gap-3 items-center">
-                <div className="bg-white rounded-2xl p-1.5 shadow-sm border border-gray-100 flex gap-1 flex-wrap">
+                <div className="bg-background-primary-default rounded-2xl p-1.5 shadow-sm border border-border-table flex gap-1 flex-wrap">
                     {(['day', 'week', 'fortnight', 'month'] as ViewMode[]).map(mode => (
                         <button key={mode} onClick={() => setViewMode(mode)}
-                            className={`px-3 py-2 rounded-xl text-xs font-black uppercase tracking-wide transition-all ${viewMode === mode ? "bg-[#FFD60A] text-black shadow-sm" : "text-gray-400 hover:text-gray-700"}`}
+                            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all ${viewMode === mode ? "bg-accent-100 text-text-primary shadow-sm" : "text-text-secondary hover:text-text-secondary"}`}
                         >
                             {mode === 'day' ? 'Día' : mode === 'week' ? 'Semana' : mode === 'fortnight' ? 'Quincena' : 'Mes'}
                         </button>
@@ -379,21 +382,21 @@ export function OrderList() {
                 <button
                     type="button"
                     onClick={() => setShowFilters(!showFilters)}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold shadow-sm transition-all active:scale-95 border ${showFilters ? "bg-black text-[#FFD60A] border-black" : "bg-white border-gray-200 text-gray-700 hover:border-black/20"}`}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-semibold shadow-sm transition-all active:scale-95 border ${showFilters ? "bg-accent-600 text-accent-200 border-accent-600" : "bg-background-primary-default border-border-table text-text-secondary hover:border-black/20"}`}
                 >
                     <IconFilter size={16} /> {showFilters ? "Ocultar Filtros" : "Búsqueda Avanzada"}
                 </button>
 
                 <div className="ml-auto flex flex-wrap items-center gap-2">
-                    <button
+                    <Button
                         type="button"
                         onClick={() => void fetchOrders({ silent: true })}
-                        className="flex items-center gap-2 border border-gray-200 bg-white hover:bg-gray-50 text-gray-800 px-4 py-2.5 rounded-2xl text-sm font-bold shadow-sm transition-all active:scale-95"
+                        variant="secondary" size="large"
                     >
                         <IconRefresh size={16} /> Actualizar
-                    </button>
+                    </Button>
                     <button onClick={exportToExcel}
-                        className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-2xl text-sm font-bold shadow transition-all active:scale-95"
+                        className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-2xl text-sm font-semibold shadow transition-all active:scale-95"
                     >
                         <IconDownload size={16} /> Excel
                     </button>
@@ -409,44 +412,44 @@ export function OrderList() {
                         exit={{ height: 0, opacity: 0 }}
                         className="overflow-hidden"
                     >
-                        <div className="bg-white rounded-[2rem] border border-gray-100 p-6 shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="bg-background-primary-default rounded-2xl border border-border-table p-6 shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Cliente / Mesa</label>
-                                <input
+                                <label className="text-xs font-semibold text-text-secondary ml-1">Cliente / Mesa</label>
+                                <InputBase
                                     type="text"
                                     placeholder="Nombre o Nº Mesa..."
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-black transition-all"
+                                    size="large" fieldClassName="w-full"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Fecha</label>
-                                <input
+                                <label className="text-xs font-semibold text-text-secondary ml-1">Fecha</label>
+                                <InputBase
                                     type="date"
                                     value={dateFilter}
                                     onChange={(e) => setDateFilter(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-black transition-all"
+                                    size="large" fieldClassName="w-full"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Monto Mínimo</label>
-                                <input
+                                <label className="text-xs font-semibold text-text-secondary ml-1">Monto Mínimo</label>
+                                <InputBase
                                     type="number"
                                     placeholder="$ Min"
                                     value={minAmount}
                                     onChange={(e) => setMinAmount(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-black transition-all"
+                                    size="large" fieldClassName="w-full"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Monto Máximo</label>
-                                <input
+                                <label className="text-xs font-semibold text-text-secondary ml-1">Monto Máximo</label>
+                                <InputBase
                                     type="number"
                                     placeholder="$ Max"
                                     value={maxAmount}
                                     onChange={(e) => setMaxAmount(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-black transition-all"
+                                    size="large" fieldClassName="w-full"
                                 />
                             </div>
                             {(searchTerm || dateFilter || minAmount || maxAmount) && (
@@ -458,7 +461,7 @@ export function OrderList() {
                                             setMinAmount("");
                                             setMaxAmount("");
                                         }}
-                                        className="text-[10px] font-black uppercase tracking-widest bg-red-50 text-red-600 px-3 py-1.5 rounded-lg hover:bg-red-100 transition-colors"
+                                        className="text-xs font-semibold bg-red-50 text-red-600 px-3 py-1.5 rounded-lg hover:bg-red-100 transition-colors"
                                     >
                                         Limpiar Filtros
                                     </button>
@@ -473,7 +476,7 @@ export function OrderList() {
             {groupedOrders.length === 0 ? (
                 <div className="text-center py-20 opacity-50">
                     <IconFilter size={48} className="mx-auto mb-4" />
-                    <p className="font-bold">No hay órdenes para mostrar</p>
+                    <p className="font-semibold">No hay órdenes para mostrar</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -482,20 +485,20 @@ export function OrderList() {
                             onClick={() => setSelectedGroup(group)}
                             initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: idx * 0.04 }}
-                            className="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all text-left"
+                            className="bg-background-primary-default rounded-2xl p-5 border border-border-table shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all text-left"
                         >
-                            <p className="text-[10px] font-black text-[#FFD60A] uppercase tracking-widest mb-1.5 bg-black w-fit px-2 py-0.5 rounded-md">
+                            <p className="text-xs font-semibold text-accent-200 mb-1.5 bg-accent-600 w-fit px-2 py-0.5 rounded-md">
                                 {group.subLabel}
                             </p>
-                            <h3 className="text-lg font-black text-gray-900 capitalize leading-tight mb-4">{group.label}</h3>
+                            <h3 className="text-lg font-semibold text-text-primary capitalize leading-tight mb-4">{group.label}</h3>
                             <div className="space-y-1">
                                 <div className="flex justify-between items-baseline">
-                                    <span className="text-[11px] font-bold text-gray-400 uppercase">Ventas</span>
-                                    <span className="text-2xl font-black text-gray-900">${Number(group.total || 0).toLocaleString('es-AR')}</span>
+                                    <span className="text-xs font-semibold text-text-secondary ">Ventas</span>
+                                    <span className="text-2xl font-semibold text-text-primary">${Number(group.total || 0).toLocaleString('es-AR')}</span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-[11px] font-bold text-gray-400 uppercase">Órdenes</span>
-                                    <span className="text-sm font-bold text-gray-600">{group.count}</span>
+                                    <span className="text-xs font-semibold text-text-secondary ">Órdenes</span>
+                                    <span className="text-sm font-semibold text-text-secondary">{group.count}</span>
                                 </div>
                             </div>
                         </motion.button>
@@ -509,29 +512,29 @@ export function OrderList() {
                     <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-6">
                         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                             onClick={() => setSelectedGroup(null)}
-                            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                            className="absolute inset-0 bg-black/60 "
                         />
                         <motion.div layoutId={`card-${selectedGroup.id}`}
-                            className="bg-white w-full sm:max-w-2xl max-h-[92vh] sm:max-h-[88vh] rounded-t-[2rem] sm:rounded-[2rem] overflow-hidden shadow-2xl relative flex flex-col"
+                            className="bg-background-primary-default w-full sm:max-w-2xl max-h-[92vh] sm:max-h-[88vh] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-dropdown relative flex flex-col"
                         >
                             {/* Header */}
-                            <div className="bg-[#FFD60A] px-5 py-5 sm:px-8 sm:py-7 flex justify-between items-start shrink-0">
+                            <div className="bg-accent-100 px-5 py-5 sm:px-8 sm:py-7 flex justify-between items-start shrink-0">
                                 <div>
-                                    <p className="text-[10px] font-black text-black/50 uppercase tracking-widest mb-0.5">{selectedGroup.subLabel}</p>
-                                    <h2 className="text-xl sm:text-3xl font-black text-black capitalize leading-tight">{selectedGroup.label}</h2>
+                                    <p className="text-xs font-semibold text-black/50 mb-0.5">{selectedGroup.subLabel}</p>
+                                    <h2 className="text-xl sm:text-3xl font-semibold text-text-primary capitalize leading-tight">{selectedGroup.label}</h2>
                                     <div className="flex items-center gap-3 mt-3">
-                                        <div className="bg-black text-white px-3 py-1.5 rounded-xl">
-                                            <p className="text-[9px] font-black uppercase opacity-60">Total</p>
-                                            <p className="text-lg font-black">${Number(selectedGroup.total || 0).toLocaleString('es-AR')}</p>
+                                        <div className="bg-accent-600 text-white px-3 py-1.5 rounded-xl">
+                                            <p className="text-xs font-semibold opacity-60">Total</p>
+                                            <p className="text-lg font-semibold">${Number(selectedGroup.total || 0).toLocaleString('es-AR')}</p>
                                         </div>
                                         <div className="bg-white/60 px-3 py-1.5 rounded-xl">
-                                            <p className="text-[9px] font-black uppercase opacity-60">Órdenes</p>
-                                            <p className="text-lg font-black">{selectedGroup.count}</p>
+                                            <p className="text-xs font-semibold opacity-60">Órdenes</p>
+                                            <p className="text-lg font-semibold">{selectedGroup.count}</p>
                                         </div>
                                     </div>
                                 </div>
                                 <button onClick={() => setSelectedGroup(null)}
-                                    className="w-9 h-9 rounded-full bg-black/10 hover:bg-black hover:text-white transition-colors flex items-center justify-center shrink-0"
+                                    className="w-9 h-9 rounded-full bg-black/10 hover:bg-accent-600 hover:text-white transition-colors flex items-center justify-center shrink-0"
                                 >
                                     <IconX size={18} />
                                 </button>
@@ -549,31 +552,31 @@ export function OrderList() {
                                     const { label: typeLabel, icon: typeIcon } = orderTypeLabel(o);
                                     const time = new Date(o.created_at).toLocaleTimeString("es-AR", { hour: '2-digit', minute: '2-digit' });
                                     const frame = paid
-                                        ? "border border-gray-200 bg-white shadow-sm"
+                                        ? "border border-border-table bg-background-primary-default shadow-sm"
                                         : "border-2 border-red-500 bg-red-50 shadow-lg shadow-red-900/10";
                                     return (
                                         <div
                                             key={o.id}
-                                            className={`rounded-3xl transition-all flex flex-col gap-2 p-2 ${frame} ${chLeft}`}
+                                            className={`rounded-2xl transition-all flex flex-col gap-2 p-2 ${frame} ${chLeft}`}
                                         >
                                             <button type="button" onClick={() => setSelectedOrder(o)}
-                                                className="w-full hover:bg-white rounded-2xl px-3 py-3 text-left flex items-center gap-3 transition-colors"
+                                                className="w-full hover:bg-background-primary-default rounded-2xl px-3 py-3 text-left flex items-center gap-3 transition-colors"
                                             >
                                                 <span
-                                                    className={`shrink-0 rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-wide shadow-sm ${chBadge}`}
+                                                    className={`shrink-0 rounded-xl px-3 py-2 text-xs font-semibold shadow-sm ${chBadge}`}
                                                     title={chShort}
                                                 >
                                                     {chShort}
                                                 </span>
-                                                <div className={`shrink-0 ${paid ? "text-gray-400" : "text-red-500"}`}>{typeIcon}</div>
+                                                <div className={`shrink-0 ${paid ? "text-text-secondary" : "text-red-500"}`}>{typeIcon}</div>
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="text-[11px] font-black uppercase tracking-widest text-red-600 mb-0.5">
+                                                    <p className="text-xs font-semibold text-red-600 mb-0.5">
                                                         {numeroPedido(o as any) ? `Pedido ${numeroPedido(o as any)}` : "Pedido"}
                                                     </p>
-                                                    <p className="font-black text-gray-950 text-base truncate">
+                                                    <p className="font-semibold text-text-primary text-base truncate">
                                                         {etiquetaPedido(o as any)}
                                                     </p>
-                                                    <p className="text-xs text-gray-500 flex items-center gap-1.5 mt-1 flex-wrap">
+                                                    <p className="text-xs text-text-secondary flex items-center gap-1.5 mt-1 flex-wrap">
                                                         <span>{time}</span>
                                                         <span className="w-1 h-1 bg-gray-300 rounded-full" />
                                                         <span>{typeLabel}</span>
@@ -583,23 +586,23 @@ export function OrderList() {
                                                                 <span>{o.customer_phone}</span>
                                                             </>
                                                         )}
-                                                        <span className={`ml-1 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wide ${paid ? "bg-emerald-100 text-emerald-800" : "bg-red-600 text-white shadow-sm shadow-red-600/20"}`}>
+                                                        <span className={`ml-1 px-2.5 py-1 rounded-lg text-xs font-semibold ${paid ? "bg-emerald-100 text-emerald-800" : "bg-red-600 text-white shadow-sm shadow-red-600/20"}`}>
                                                             {paid ? "Pagado" : (o as any).estado_pago === "parcial" ? `Parcial: faltan ${formatARS((o as any).falta)}` : "Impago"}
                                                         </span>
                                                     </p>
                                                 </div>
                                                 <div className="text-right shrink-0">
-                                                    <p className={`font-black text-lg ${paid ? "text-gray-950" : "text-red-700"}`}>${Number(o.total).toLocaleString('es-AR')}</p>
-                                                    {!paid && <p className="text-[9px] font-black uppercase tracking-widest text-red-500">Sin cobrar</p>}
+                                                    <p className={`font-semibold text-lg ${paid ? "text-text-primary" : "text-red-700"}`}>${Number(o.total).toLocaleString('es-AR')}</p>
+                                                    {!paid && <p className="text-xs font-semibold text-red-500">Sin cobrar</p>}
                                                 </div>
                                             </button>
                                             <div className="flex flex-col items-stretch gap-2 px-2 pb-2 sm:flex-row sm:items-center sm:justify-end">
                                                 {isDeliveryOrder(o) && (
                                                     <div className="flex items-center gap-2 sm:mr-auto">
-                                                        <label className="text-[10px] font-black uppercase text-gray-500 shrink-0">
+                                                        <label className="text-xs font-semibold text-text-secondary shrink-0">
                                                             Repartidor
                                                         </label>
-                                                        <select
+                                                        <NativeSelect
                                                             value={
                                                                 o.delivery_person_id != null
                                                                     ? String(o.delivery_person_id)
@@ -615,7 +618,7 @@ export function OrderList() {
                                                                     v === "" ? null : Number(v)
                                                                 );
                                                             }}
-                                                            className="text-xs font-bold rounded-xl border border-gray-200 bg-white px-2 py-1.5 min-w-[7rem]"
+                                                            
                                                         >
                                                             <option value="">Sin asignar</option>
                                                             {[1, 2, 3, 4, 5].map((n) => (
@@ -623,14 +626,14 @@ export function OrderList() {
                                                                     {n}
                                                                 </option>
                                                             ))}
-                                                        </select>
+                                                        </NativeSelect>
                                                     </div>
                                                 )}
                                                 {!(o as any).es_cc && <button
                                                     type="button"
                                                     disabled={togglingId === o.id}
                                                     onClick={(e) => { e.stopPropagation(); void setOrderPaid(o.id, !paid); }}
-                                                    className={`inline-flex items-center justify-center gap-1.5 text-xs font-black uppercase px-4 py-2 rounded-2xl transition-all ${paid ? "bg-white border border-red-200 text-red-600 hover:bg-red-50" : "bg-emerald-600 text-white shadow-lg shadow-emerald-700/20 hover:bg-emerald-700"}`}
+                                                    className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-2xl transition-all ${paid ? "bg-background-primary-default border border-red-200 text-red-600 hover:bg-red-50" : "bg-emerald-600 text-white shadow-lg shadow-emerald-700/20 hover:bg-emerald-700"}`}
                                                 >
                                                     {togglingId === o.id ? <IconLoader2 className="animate-spin" size={14} /> : paid ? <><IconAlertCircle size={14} /> Marcar impago</> : <><IconCircleCheck size={14} /> Marcar pagado</>}
                                                 </button>}
@@ -650,36 +653,36 @@ export function OrderList() {
                     <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center sm:p-6">
                         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                             onClick={() => setSelectedOrder(null)}
-                            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                            className="absolute inset-0 bg-black/60 "
                         />
                         <motion.div initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }}
-                            className={`bg-white w-full sm:max-w-md max-h-[85vh] rounded-t-[2rem] sm:rounded-[2rem] overflow-hidden shadow-2xl relative flex flex-col border-2 border-gray-200 ${CHANNEL_LEFT[getOrderChannel(selectedOrder)]}`}
+                            className={`bg-background-primary-default w-full sm:max-w-md max-h-[85vh] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-dropdown relative flex flex-col border-2 border-border-table ${CHANNEL_LEFT[getOrderChannel(selectedOrder)]}`}
                         >
-                            <div className="px-5 pt-7 pb-4 border-b border-gray-100 flex items-start justify-between shrink-0">
+                            <div className="px-5 pt-7 pb-4 border-b border-border-table flex items-start justify-between shrink-0">
                                 <div>
                                     <span
-                                        className={`inline-flex rounded-lg px-2.5 py-1 text-[10px] font-black uppercase tracking-wide mb-2 ${CHANNEL_BADGE[getOrderChannel(selectedOrder)]}`}
+                                        className={`inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold mb-2 ${CHANNEL_BADGE[getOrderChannel(selectedOrder)]}`}
                                     >
                                         {CHANNEL_LABEL[getOrderChannel(selectedOrder)]}
                                     </span>
-                                    <p className="font-black text-gray-900 text-lg">{etiquetaPedido(selectedOrder as any)}</p>
-                                    <p className="text-[11px] font-black uppercase tracking-widest text-red-600 mt-1">
+                                    <p className="font-semibold text-text-primary text-lg">{etiquetaPedido(selectedOrder as any)}</p>
+                                    <p className="text-xs font-semibold text-red-600 mt-1">
                                         {numeroPedido(selectedOrder as any) ? `Pedido ${numeroPedido(selectedOrder as any)}` : "Pedido"}
                                     </p>
                                     {selectedOrder.customer_phone && (
-                                        <a href={`tel:${selectedOrder.customer_phone}`} className="text-sm text-bloom-600 font-bold">{selectedOrder.customer_phone}</a>
+                                        <a href={`tel:${selectedOrder.customer_phone}`} className="text-sm text-bloom-600 font-semibold">{selectedOrder.customer_phone}</a>
                                     )}
                                     <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                                        <span className="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded-lg flex items-center gap-1">
+                                        <span className="text-xs font-semibold text-text-secondary bg-background-secondary-default px-2 py-1 rounded-lg flex items-center gap-1">
                                             {orderTypeLabel(selectedOrder).icon} {orderTypeLabel(selectedOrder).label}
                                         </span>
                                         {selectedOrder.delivery_info && (
-                                            <span className="text-xs text-gray-400 bg-gray-50 px-2 py-1 rounded-lg max-w-xs truncate">{selectedOrder.delivery_info}</span>
+                                            <span className="text-xs text-text-secondary bg-background-secondary-default px-2 py-1 rounded-lg max-w-xs truncate">{selectedOrder.delivery_info}</span>
                                         )}
                                     </div>
                                 </div>
                                 <button onClick={() => setSelectedOrder(null)}
-                                    className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center shrink-0"
+                                    className="w-9 h-9 rounded-full bg-background-secondary-default hover:bg-background-tertiary-default flex items-center justify-center shrink-0"
                                 >
                                     <IconX size={18} />
                                 </button>
@@ -687,47 +690,47 @@ export function OrderList() {
 
                             <div className="flex-1 overflow-y-auto p-5 space-y-2">
                                 {(selectedOrder.items || []).length === 0 ? (
-                                    <p className="text-gray-400 text-sm">Sin detalle de items</p>
+                                    <p className="text-text-secondary text-sm">Sin detalle de items</p>
                                 ) : (
                                     (selectedOrder.items as any[]).map((item: any, i: number) => (
-                                        <div key={i} className="flex items-start justify-between gap-3 py-2 border-b border-gray-50 last:border-0">
+                                        <div key={i} className="flex items-start justify-between gap-3 py-2 border-b border-border-table last:border-0">
                                             <div className="flex-1">
-                                                <p className="font-bold text-gray-900 text-sm">{item.quantity > 1 && <span className="text-bloom-600 font-black">{item.quantity}x </span>}{item.name}</p>
+                                                <p className="font-semibold text-text-primary text-sm">{item.quantity > 1 && <span className="text-bloom-600 font-semibold">{item.quantity}x </span>}{item.name}</p>
                                                 {item.variants?.length > 0 && (
-                                                    <p className="text-xs text-gray-400 mt-0.5">{item.variants.join(", ")}</p>
+                                                    <p className="text-xs text-text-secondary mt-0.5">{item.variants.join(", ")}</p>
                                                 )}
                                                 {item.observations && (
-                                                    <p className="text-xs text-gray-400 italic">
+                                                    <p className="text-xs text-text-secondary italic">
                                                         {`\u201C${item.observations}\u201D`}
                                                     </p>
                                                 )}
                                             </div>
-                                            <p className="text-sm font-black text-gray-700 shrink-0">${((item.price || 0) * (item.quantity || 1)).toLocaleString('es-AR')}</p>
+                                            <p className="text-sm font-semibold text-text-secondary shrink-0">${((item.price || 0) * (item.quantity || 1)).toLocaleString('es-AR')}</p>
                                         </div>
                                     ))
                                 )}
                             </div>
 
-                            <div className="shrink-0 px-5 py-4 border-t border-gray-100 flex flex-col gap-3 bg-gray-50">
+                            <div className="shrink-0 px-5 py-4 border-t border-border-table flex flex-col gap-3 bg-background-secondary-default">
                                 <div className="flex justify-between items-center">
                                     <div>
-                                        <p className="text-xs text-gray-400">{new Date(selectedOrder.created_at).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p>
+                                        <p className="text-xs text-text-secondary">{new Date(selectedOrder.created_at).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p>
                                         {selectedOrder.payment_method && (
                                             <div className="flex items-center gap-1 mt-0.5">
                                                 {getPaymentIcon(selectedOrder.payment_method)}
-                                                <span className="text-xs font-bold text-gray-500">{getPaymentLabel(selectedOrder.payment_method)}</span>
+                                                <span className="text-xs font-semibold text-text-secondary">{getPaymentLabel(selectedOrder.payment_method)}</span>
                                             </div>
                                         )}
                                     </div>
-                                    <p className="text-2xl font-black text-gray-900">${Number(selectedOrder.total).toLocaleString('es-AR')}</p>
+                                    <p className="text-2xl font-semibold text-text-primary">${Number(selectedOrder.total).toLocaleString('es-AR')}</p>
                                 </div>
                                 <div className="flex flex-col gap-3">
                                     {isDeliveryOrder(selectedOrder as Order) && (
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="text-[10px] font-black uppercase text-gray-500">
+                                            <span className="text-xs font-semibold text-text-secondary">
                                                 Repartidor
                                             </span>
-                                            <select
+                                            <NativeSelect
                                                 value={
                                                     selectedOrder.delivery_person_id != null
                                                         ? String(selectedOrder.delivery_person_id)
@@ -741,7 +744,7 @@ export function OrderList() {
                                                         v === "" ? null : Number(v)
                                                     );
                                                 }}
-                                                className="text-xs font-bold rounded-xl border border-gray-200 bg-white px-2 py-2 min-w-[8rem]"
+                                                
                                             >
                                                 <option value="">Sin asignar</option>
                                                 {[1, 2, 3, 4, 5].map((n) => (
@@ -749,36 +752,36 @@ export function OrderList() {
                                                         {n}
                                                     </option>
                                                 ))}
-                                            </select>
+                                            </NativeSelect>
                                         </div>
                                     )}
                                     <div className="flex items-center justify-between gap-2">
-                                    <span className={`text-xs font-black uppercase px-3 py-2 rounded-xl ${isOrderPaid(selectedOrder) ? "bg-emerald-100 text-emerald-800" : "bg-red-600 text-white shadow-sm shadow-red-600/20"}`}>
+                                    <span className={`text-xs font-semibold px-3 py-2 rounded-xl ${isOrderPaid(selectedOrder) ? "bg-emerald-100 text-emerald-800" : "bg-red-600 text-white shadow-sm shadow-red-600/20"}`}>
                                         {isOrderPaid(selectedOrder) ? "Pagado" : "Impago"}
                                     </span>
                                     <button
                                         type="button"
                                         disabled={togglingId === selectedOrder.id}
                                         onClick={() => void setOrderPaid(selectedOrder.id, !isOrderPaid(selectedOrder))}
-                                        className={`text-xs font-black uppercase px-4 py-2 rounded-xl ${isOrderPaid(selectedOrder) ? "bg-white border border-red-200 text-red-600 hover:bg-red-50" : "bg-emerald-600 text-white hover:bg-emerald-700"}`}
+                                        className={`text-xs font-semibold px-4 py-2 rounded-xl ${isOrderPaid(selectedOrder) ? "bg-background-primary-default border border-red-200 text-red-600 hover:bg-red-50" : "bg-emerald-600 text-white hover:bg-emerald-700"}`}
                                     >
                                         {togglingId === selectedOrder.id ? "…" : isOrderPaid(selectedOrder) ? "Marcar impago" : "Marcar pagado"}
                                     </button>
                                     </div>
 
                                     {/* ── REIMPRIMIR TICKET / FACTURA ── */}
-                                    <div className="flex items-center gap-2 pt-1 border-t border-gray-200">
-                                        <button
+                                    <div className="flex items-center gap-2 pt-1 border-t border-border-table">
+                                        <Button
                                             type="button"
                                             onClick={() => {
                                                 setReprintOrder(selectedOrder);
                                                 setReprintCaeData(null);
                                                 setReprintMode('ticket');
                                             }}
-                                            className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-900 hover:text-white font-black text-[10px] uppercase tracking-widest transition-all active:scale-95"
+                                            variant="secondary" size="large" className="flex-1"
                                         >
                                             <IconPrinter size={16} /> Ticket
-                                        </button>
+                                        </Button>
                                         <button
                                             type="button"
                                             disabled={isEmittingFactura}
@@ -825,7 +828,7 @@ export function OrderList() {
                                                     setIsEmittingFactura(false);
                                                 }
                                             }}
-                                            className={`flex-1 flex items-center justify-center gap-2 h-11 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 ${
+                                            className={`flex-1 flex items-center justify-center gap-2 h-11 rounded-xl font-semibold text-xs transition-all active:scale-95 disabled:opacity-40 ${
                                                 (selectedOrder as any).cae
                                                     ? 'bg-green-50 text-green-700 hover:bg-green-100'
                                                     : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
@@ -881,8 +884,8 @@ export function OrderList() {
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.9 }}
-                            className={`pointer-events-auto px-8 py-5 rounded-2xl shadow-2xl font-black text-sm ${
-                                reprintFeedback.type === 'success' ? 'bg-gray-900 text-white' : 'bg-white text-red-500 border border-red-100'
+                            className={`pointer-events-auto px-8 py-5 rounded-2xl shadow-dropdown font-semibold text-sm ${
+                                reprintFeedback.type === 'success' ? 'bg-accent-700 text-white' : 'bg-background-primary-default text-red-500 border border-red-100'
                             }`}
                         >
                             {reprintFeedback.message}
@@ -891,9 +894,9 @@ export function OrderList() {
                 )}
             </AnimatePresence>
             {dias < 365 && (
-                <button type="button" onClick={() => setExtra((n) => n + 30)} className="min-h-[48px] w-full rounded-2xl border border-gray-200 bg-white text-base font-bold text-gray-700">
+                <Button type="button" onClick={() => setExtra((n) => n + 30)} variant="secondary" size="large" className="w-full">
                     Ver 30 días más
-                </button>
+                </Button>
             )}
         </div>
     );
