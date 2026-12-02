@@ -123,8 +123,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                     })}
                 </nav>
 
-                <div className="mt-4 shrink-0 border-t border-border-table pt-4 px-4 pb-4 space-y-3">
-                    <Link href="/" onClick={onClose} className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-text-secondary hover:bg-background-secondary-default"><IconHome size={18} /> Ver sitio público</Link>
+                <div className="mt-4 shrink-0 border-t border-border-table pt-4 px-4 pb-4">
                     <button
                         onClick={handleSignOut}
                         className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-text-secondary hover:bg-red-50 hover:text-red-500 transition-all duration-200 text-sm font-medium"
