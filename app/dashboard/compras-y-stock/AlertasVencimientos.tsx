@@ -4,7 +4,7 @@ import { Button } from "@/components/base/buttons/button";
 import { InputBase } from "@/components/base/input/input";
 import { NativeSelect } from "@/components/base/select/native-select";
 import { useMarcarGastoPagado, useAbonarGastoFijo, useCreateGastoFijo, useDeleteGastoFijo, useUpdateGastoFijo } from "@/lib/hooks/use-compras-stock";
-import { IconAlertTriangle, IconCalendarDue, IconCheck, IconCoin, IconHistory, IconX, IconPlus, IconEdit, IconTrash } from "@tabler/icons-react";
+import { IconAlertTriangle, IconCalendarDue, IconCheck, IconChevronDown, IconCoin, IconHistory, IconX, IconPlus, IconEdit, IconTrash } from "@tabler/icons-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 
@@ -31,6 +31,7 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
     const [metodoPago, setMetodoPago] = useState<'Efectivo' | 'Transferencia'>('Efectivo');
     const [gastoModal, setGastoModal] = useState<Partial<GastoFijo> | null>(null);
     const [editingMonto, setEditingMonto] = useState<{ id: string; value: string } | null>(null);
+    const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
     useEffect(() => {
         const handleEscape = (e: KeyboardEvent) => {
@@ -205,22 +206,42 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                         Agregar primer gasto
                     </Button>
                 </div>
-            ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {proximos.map((g, i) => {
+            ) : (() => {
+                const GRUPOS: { key: string; label: string }[] = [
+                    { key: "servicios", label: "Servicios" },
+                    { key: "impuestos", label: "Impuestos y tasas" },
+                    { key: "sueldos_alquiler", label: "Sueldos y alquiler" },
+                    { key: "proveedores", label: "Proveedores y otros" },
+                ];
+                const categorizar = (g: GastoFijo): string => {
+                    const n = (g.nombre || "").toLowerCase();
+                    if (/\b(gas|luz|agua|osse|internet|telefono|teléfono|cable|edesal|edenor|edesur|metrogas|camuzzi|expensas|servicio)\b/.test(n)) return "servicios";
+                    if (/\b(tsh|tsu|tasa|tasas|municipal|municipales|impuesto|impuestos|afip|arca|iibb|monotributo|iva|patente|arba|rentas)\b/.test(n)) return "impuestos";
+                    if (/\b(sueldo|sueldos|alquiler|alquileres)\b/.test(n)) return "sueldos_alquiler";
+                    return "proveedores";
+                };
+                const allGastos = [...proximos, ...otros];
+                const renderCard = (g: GastoFijo, i: number, isProximo: boolean) => {
                     const estado = diasRestantes(g.fecha_vencimiento);
-                    const vencido = estado === 'VENCIDO';
+                    const vencido = isProximo && estado === 'VENCIDO';
                     const hasHistory = Array.isArray(g.historial_pagos) && g.historial_pagos.length > 0;
+                    const cardClass = isProximo
+                        ? (vencido ? 'border-red-300 bg-red-50 hover:bg-red-100' : 'border-amber-200 bg-amber-50/60 hover:bg-amber-100/60')
+                        : 'border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100/60';
+                    const iconClass = isProximo
+                        ? (vencido ? 'bg-red-200 text-red-700' : 'bg-amber-200 text-amber-700')
+                        : 'bg-emerald-100 text-emerald-600';
+                    const badgeClass = isProximo
+                        ? (vencido ? 'text-red-600' : 'text-amber-600')
+                        : 'text-emerald-500';
                     return (
                         <motion.div
                             key={g.id}
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: i * 0.05 }}
+                            transition={{ delay: i * 0.03 }}
                             onClick={() => setHistoryModal(g)}
-                            className={`p-6 rounded-2xl border-2 cursor-pointer transition-all hover:scale-[1.02] ${
-                                vencido ? 'border-red-300 bg-red-50 hover:bg-red-100' : 'border-amber-200 bg-amber-50/60 hover:bg-amber-100/60'
-                            } relative group`}
+                            className={`p-6 rounded-2xl border-2 cursor-pointer transition-all hover:scale-[1.02] ${cardClass} relative group`}
                         >
                             {vencido && (
                                 <div className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-red-600 text-white text-xs font-semibold animate-pulse">
@@ -228,17 +249,11 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                                 </div>
                             )}
                             <div className="flex items-start justify-between mb-3">
-                                <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                                    vencido ? 'bg-red-200 text-red-700' : 'bg-amber-200 text-amber-700'
-                                }`}>
+                                <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${iconClass}`}>
                                     <IconCalendarDue size={16} />
                                 </div>
                                 <div className="flex flex-col items-end gap-1">
-                                    <span className={`text-xs font-semibold ${
-                                        vencido ? 'text-red-600' : 'text-amber-600'
-                                    }`}>
-                                        {estado}
-                                    </span>
+                                    <span className={`text-xs font-semibold ${badgeClass}`}>{estado}</span>
                                     {hasHistory && (
                                         <span className="text-xs font-semibold text-text-secondary flex items-center gap-1 bg-white/50 px-2 py-0.5 rounded-full">
                                             <IconHistory size={10} /> Pagos parciales
@@ -286,77 +301,44 @@ export function AlertasVencimientos({ gastos }: { gastos: GastoFijo[] }) {
                             </div>
                         </motion.div>
                     );
-                })}
-
-                {otros.map((g, i) => {
-                    const hasHistory = Array.isArray(g.historial_pagos) && g.historial_pagos.length > 0;
-                    return (
-                        <motion.div
-                            key={g.id}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: (proximos.length + i) * 0.05 }}
-                            onClick={() => setHistoryModal(g)}
-                            className="p-6 rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100/60 cursor-pointer transition-all hover:scale-[1.02] group"
-                        >
-                            <div className="flex items-start justify-between mb-3">
-                                <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
-                                    <IconCalendarDue size={16} />
-                                </div>
-                                <div className="flex flex-col items-end gap-1">
-                                    <span className="text-xs font-semibold text-emerald-500">
-                                        {diasRestantes(g.fecha_vencimiento)}
-                                    </span>
-                                    {hasHistory && (
-                                        <span className="text-xs font-semibold text-text-secondary flex items-center gap-1 bg-white/50 px-2 py-0.5 rounded-full">
-                                            <IconHistory size={10} /> Pagos parciales
-                                        </span>
+                };
+                const proximoIds = new Set(proximos.map(g => g.id));
+                return (
+                    <div className="space-y-3">
+                        {GRUPOS.map(grupo => {
+                            const items = allGastos.filter(g => categorizar(g) === grupo.key);
+                            if (items.length === 0) return null;
+                            const isOpen = !!openGroups[grupo.key];
+                            const totalGrupo = items.filter(g => g.estado !== 'pagado').reduce((s, g) => s + (g.monto || 0), 0);
+                            const vencidosCount = items.filter(g => proximoIds.has(g.id) && diasRestantes(g.fecha_vencimiento) === 'VENCIDO').length;
+                            return (
+                                <div key={grupo.key} className="rounded-2xl border border-border-table bg-background-secondary-default overflow-hidden">
+                                    <button
+                                        type="button"
+                                        onClick={() => setOpenGroups(prev => ({ ...prev, [grupo.key]: !prev[grupo.key] }))}
+                                        className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-black/5 transition-colors"
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <IconChevronDown size={18} className={`text-text-secondary transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                                            <span className="font-semibold text-text-primary text-sm">{grupo.label}</span>
+                                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-black/5 text-text-secondary">{items.length}</span>
+                                            {vencidosCount > 0 && (
+                                                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">{vencidosCount} vencidos</span>
+                                            )}
+                                        </div>
+                                        <span className="text-sm font-semibold text-text-primary">${totalGrupo.toLocaleString('es-AR')}</span>
+                                    </button>
+                                    {isOpen && (
+                                        <div className="p-4 pt-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                                            {items.map((g, i) => renderCard(g, i, proximoIds.has(g.id)))}
+                                        </div>
                                     )}
                                 </div>
-                            </div>
-                            <h3 className="font-semibold text-text-primary text-sm mb-1">{g.nombre}</h3>
-                            {editingMonto?.id === g.id ? (
-                                <InputBase
-                                    autoFocus
-                                    type="number"
-                                    value={editingMonto.value}
-                                    onChange={e => setEditingMonto({ id: g.id, value: e.target.value })}
-                                    onBlur={() => handleSaveMonto(g.id)}
-                                    onKeyDown={e => { if (e.key === 'Enter') handleSaveMonto(g.id); if (e.key === 'Escape') setEditingMonto(null); }}
-                                    onClick={e => e.stopPropagation()}
-                                    size="large" fieldClassName="w-full"
-                                />
-                            ) : (
-                                <p
-                                    className="text-xl font-semibold text-emerald-700 cursor-text hover:text-emerald-500 transition-colors"
-                                    onClick={e => { e.stopPropagation(); setEditingMonto({ id: g.id, value: g.monto.toString() }); }}
-                                    title="Clic para editar"
-                                >
-                                    {g.monto > 0 ? `$${g.monto.toLocaleString('es-AR')}` : 'S/monto'}
-                                </p>
-                            )}
-                            <p className="text-xs font-semibold text-text-secondary mt-1">
-                                Restante | Vence {formatFecha(g.fecha_vencimiento)}
-                            </p>
-                            <div className="mt-4 flex gap-2">
-                                <Button
-                                    onClick={(e) => handleOpenPagoModal(e, g)}
-                                    variant="secondary" size="large" type="submit" className="flex-1"
-                                >
-                                    <IconCoin size={13} /> Pagar
-                                </Button>
-                                <button onClick={(e) => { e.stopPropagation(); setGastoModal(g); }} className="w-9 h-10 rounded-xl bg-white/70 border border-emerald-200 flex items-center justify-center text-text-secondary hover:bg-accent-600 hover:text-white transition-all">
-                                    <IconEdit size={13} />
-                                </button>
-                                <button onClick={(e) => { e.stopPropagation(); if (confirm('¿Eliminar este gasto?')) deleteGasto.mutateAsync(g.id); }} className="w-9 h-10 rounded-xl bg-white/70 border border-emerald-200 flex items-center justify-center text-red-400 hover:bg-red-500 hover:text-white transition-all">
-                                    <IconTrash size={13} />
-                                </button>
-                            </div>
-                        </motion.div>
-                    );
-                })}
-            </div>
-            )}
+                            );
+                        })}
+                    </div>
+                );
+            })()}
 
             {/* Modal Historial */}
             <AnimatePresence>
