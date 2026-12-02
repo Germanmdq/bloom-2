@@ -60,7 +60,16 @@ export async function POST(request: Request) {
         if (payment_method === "MERCADO_PAGO" && (numericTableId || !pagoOnlineDisponible())) {
             return NextResponse.json({ error: "El pago online todavía no está disponible. Elegí efectivo." }, { status: 409 });
         }
-        const finalDeliveryType = numericTableId ? "salon" : delivery_type === "delivery" ? "delivery" : "retiro";
+        // Para llevar es solo delivery: no se aceptan pedidos nuevos de retiro.
+        if (!numericTableId && delivery_type !== "delivery" && delivery_type !== "salon") {
+            return NextResponse.json({ error: "Para llevar hacemos solo delivery: cargá tu dirección." }, { status: 400 });
+        }
+        // Cuenta corriente: solo un cliente con sesión y solo delivery (en el salón se cobra al cerrar la mesa).
+        const aCuenta = payment_method === "CUENTA_CORRIENTE";
+        if (aCuenta && (!accountId || numericTableId)) {
+            return NextResponse.json({ error: accountId ? "En el salón se cobra al cerrar la mesa." : "Para pedir a cuenta corriente, entrá con tu teléfono." }, { status: 400 });
+        }
+        const finalDeliveryType = numericTableId ? "salon" : "delivery";
         const finalOrderType = numericTableId ? "LOCAL" : (finalDeliveryType === "delivery" ? "DELIVERY" : "TAKEAWAY");
         if (numericTableId !== null && !esMesaDelSalon(numericTableId)) {
             return NextResponse.json({ error: "Esa mesa no existe en el salón. Revisá el número." }, { status: 400 });
@@ -146,7 +155,9 @@ export async function POST(request: Request) {
             stock_applied: true,
             stock_deducted: true,
             // Efectivo o tarjeta: se cobra al entregar (paid=false). Solo Mercado Pago espera el pago online.
-            payment_method: isMercadoPago ? "MERCADO_PAGO" : payment_method === "CARD" ? "CARD" : "CASH",
+            payment_method: isMercadoPago ? "MERCADO_PAGO" : aCuenta ? "CUENTA_CORRIENTE" : payment_method === "CARD" ? "CARD" : "CASH",
+            // A cuenta: el saldo lo mueve el trigger orders_saldo (es_cc).
+            ...(aCuenta ? { cuenta_corriente: true } : {}),
             payment_notes: notes || null,
             created_at: new Date().toISOString()
         };

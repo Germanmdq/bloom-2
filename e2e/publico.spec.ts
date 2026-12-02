@@ -39,17 +39,18 @@ for (const [modo, boton, otra] of [["Para llevar", /TAKE AWAY/, "Desayunos y Mer
   });
 }
 
-test("carrito para llevar: retiro o delivery, sin mesa, efectivo o tarjeta", async ({ page }) => {
+test("carrito para llevar: solo delivery, sin mesa; pago online, efectivo y cuenta corriente en ese orden", async ({ page }) => {
   await page.goto("/menu");
   await page.getByRole("button", { name: /TAKE AWAY/ }).click();
   await page.locator(".product-card").first().click();
   await page.getByText(/Agregar al pedido/).click();
   await page.getByRole("button", { name: /Abrir carrito|Ver mi pedido/ }).first().click();
-  await expect(page.getByRole("button", { name: "Retiro en el local" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Delivery", exact: true })).toBeVisible();
+  await expect(page.getByText(/Retiro|retirar/)).toHaveCount(0);
+  await expect(page.getByText(/Delivery: te lo llevamos/)).toBeVisible();
   await expect(page.getByLabel("Número de mesa")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^Efectivo/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Tarjeta/ })).toBeVisible();
+  const medios = await page.locator("button[aria-pressed]").filter({ hasText: /^(Pago online|Pago simulado|Efectivo|Cuenta corriente)/ }).allInnerTexts();
+  expect(medios.map((t) => t.split("\n")[0])).toEqual([expect.stringMatching(/^Pago (online|simulado)/), "Efectivo", "Cuenta corriente"]);
+  await expect(page.getByRole("button", { name: /^Tarjeta/ })).toHaveCount(0);
 });
 
 test("salón: mesa entre las 25 reales; el QR fija la mesa y uno inventado no", async ({ page }) => {

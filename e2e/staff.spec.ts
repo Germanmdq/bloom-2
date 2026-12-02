@@ -81,7 +81,7 @@ test("clientes: ficha, 'Ver como lo ve el cliente' y registrar pago visibles", a
 });
 
 /** Cliente en el celular y dueño en la compu a la vez: cada cambio del dueño le llega al cliente sin recargar. */
-async function circuito(browser: Browser, forma: "retiro" | "delivery") {
+async function circuito(browser: Browser, forma: "delivery") {
   const cel = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const pc = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const cliente = await cel.newPage();
@@ -90,7 +90,7 @@ async function circuito(browser: Browser, forma: "retiro" | "delivery") {
   await duenio.goto("/dashboard/tables");
   await duenio.getByRole("button", { name: /activar el sonido/ }).click().catch(() => {});
 
-  await entrarComoCliente(cliente, telefonoPrueba(forma === "retiro" ? 2 : 3));
+  await entrarComoCliente(cliente, telefonoPrueba(3));
   const id = await hacerPedido(cliente, forma);
   const cuenta = await cel.newPage();
   await cuenta.goto("/cuenta");
@@ -109,7 +109,7 @@ async function circuito(browser: Browser, forma: "retiro" | "delivery") {
   await duenio.goto("/dashboard/reports");
   await expect(aviso).toBeVisible();
   await expect(duenio.locator(`[data-aviso="${id}"]`)).toBeVisible({ timeout: 60_000 });
-  await expect(aviso).toContainText(forma === "retiro" ? "Retiro · " : "Delivery · ");
+  await expect(aviso).toContainText("Delivery · ");
   await aviso.getByRole("button", { name: "Ver" }).click();
   await expect(duenio.locator("[data-aviso-detalle]")).toBeVisible();
   await aviso.getByRole("button", { name: "Aceptar" }).click();
@@ -147,11 +147,6 @@ async function circuito(browser: Browser, forma: "retiro" | "delivery") {
   await cel.close();
   await pc.close();
 }
-
-test("circuito retiro: cliente en celular y dueño en compu", async ({ browser, isMobile }) => {
-  test.skip(isMobile, "se corre una vez, con las dos pantallas");
-  await circuito(browser, "retiro");
-});
 
 test("circuito delivery: cliente en celular y dueño en compu", async ({ browser, isMobile }) => {
   test.skip(isMobile, "se corre una vez, con las dos pantallas");

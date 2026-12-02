@@ -37,13 +37,13 @@ export function usePestana(): [Pestana, (p: Pestana) => void] {
   return [pestana, elegir];
 }
 
-/** Tres pestañas grandes: Salón · Retiro · Delivery, con pedidos activos y nuevos sin aceptar (en rojo). */
+/** Dos pestañas grandes: Salón · Delivery, con pedidos activos y nuevos sin aceptar (en rojo). */
 export function PestanasPedidos({ valor, onCambio, mesasOcupadas = 0 }: { valor: Pestana; onCambio: (p: Pestana) => void; mesasOcupadas?: number }) {
   const { pedidos, sinTomar } = usePedidosWeb();
   const activos = (t: Pestana) => pedidos.filter((p) => pestanaDe(p) === t).length + (t === "salon" ? mesasOcupadas : 0);
   const nuevos = (t: Pestana) => sinTomar.filter((p) => pestanaDe(p) === t).length;
   return (
-    <div role="tablist" aria-label="Tipo de pedido" className="mb-5 grid grid-cols-3 gap-2">
+    <div role="tablist" aria-label="Tipo de pedido" className="mb-5 grid grid-cols-2 gap-2">
       {(Object.keys(NOMBRE) as Pestana[]).map((t) => {
         const sel = valor === t;
         return (

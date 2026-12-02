@@ -117,14 +117,15 @@ function MenuContent() {
   const [orderNotes, setOrderNotes] = useState("");
   const [repeatOrderLoaded, setRepeatOrderLoaded] = useState(false);
 
-  // Para llevar: retiro o delivery. En el local: siempre mesa.
-  const [entrega, setEntrega] = useState<"retiro" | "delivery">("retiro");
-  const orderModality: Entrega = modalidad === "local" ? "mesa" : entrega;
-  const [pagoElegido, setPaymentMethod] = useState<"cash" | "card" | "mercadopago">("cash");
+  // Para llevar es solo delivery (con dirección). En el local: siempre mesa.
+  const orderModality: Entrega = modalidad === "local" ? "mesa" : "delivery";
+  // Medios: pago online, efectivo y cuenta corriente (esta, solo con sesión y para delivery).
+  const [pagoElegido, setPaymentMethod] = useState<"cash" | "mercadopago" | "cc">("cash");
   // Pago online: solo para llevar y solo si está configurado en el servidor.
   const [pagoDisponible, setPagoDisponible] = useState(false);
   const pagoOnline = pagoDisponible && modalidad === "llevar";
-  const paymentMethod = pagoElegido === "mercadopago" && !pagoOnline ? "cash" : pagoElegido;
+  const ccDisponible = modalidad === "llevar";
+  const paymentMethod = (pagoElegido === "mercadopago" && !pagoOnline) || (pagoElegido === "cc" && !ccDisponible) ? "cash" : pagoElegido;
   useEffect(() => {
     fetch("/api/pagos/online").then((r) => r.json()).then((d) => setPagoDisponible(Boolean(d.disponible))).catch(() => {});
   }, []);
@@ -240,6 +241,34 @@ function MenuContent() {
     }
     loadData();
   }, [supabase, intento]);
+
+  // Último pedido del cliente con sesión: en el inicio reemplaza al video ("Repetir último pedido").
+  const [ultimo, setUltimo] = useState<{ salon: boolean; items: Array<{ id: string | null; name: string; quantity: number }> } | null>(null);
+  useEffect(() => {
+    fetch("/api/ultimo-pedido", { cache: "no-store" }).then((r) => r.json()).then((d) => setUltimo(d?.pedido ?? null)).catch(() => {});
+  }, []);
+  const repetir = useMemo(() => {
+    if (!ultimo || products.length === 0 || categories.length === 0) return null;
+    const m: Modalidad = tableId ? "local" : ultimo.salon ? "local" : "llevar";
+    const ofrecidos = productosDe(m, categories, products);
+    const items = ultimo.items.map((item) => {
+      const product = ofrecidos.find((p: any) => (item.id && p.id === item.id) || p.name === item.name);
+      return product && Number(product.price) > 0
+        ? { id: product.id, name: product.name, price: precioDe(product, ajustes), quantity: item.quantity, image_url: product.image_url }
+        : null;
+    }).filter(Boolean) as CartItem[];
+    if (items.length === 0) return null;
+    return { m, items, faltan: ultimo.items.length - items.length, total: items.reduce((a, i) => a + i.price * i.quantity, 0) };
+  }, [ultimo, products, categories, ajustes, tableId]);
+  const repetirPedido = () => {
+    if (!repetir) return;
+    setCart(repetir.items);
+    aplicarModalidad(repetir.m, true);
+    setIsCartOpen(true);
+    toast.success("Cargamos tu último pedido", {
+      description: repetir.faltan > 0 ? "Algunos productos ya no están disponibles. Revisalo antes de confirmar." : "Revisalo antes de confirmar.",
+    });
+  };
 
   // Viene desde "Mi cuenta": rearmar el carrito con el precio vigente del catálogo.
   useEffect(() => {
@@ -465,11 +494,10 @@ function MenuContent() {
         toast.error("Por favor ingresá tu nombre.");
         return;
       }
-    } else if (orderModality === "retiro") {
-      if (!customerName.trim()) {
-        toast.error("Por favor ingresá tu nombre para retirar en el local.");
-        return;
-      }
+    }
+    if (paymentMethod === "cc" && !account) {
+      toast.error("Para pedir a cuenta corriente, entrá con tu teléfono.", { action: { label: "Entrar", onClick: () => { window.location.href = "/acceso?redirect=/"; } } });
+      return;
     }
 
     setIsSending(true);
@@ -480,7 +508,7 @@ function MenuContent() {
     const orderPayload = {
       client_id: crypto.randomUUID(),
       table_id: numericTable,
-      delivery_type: orderModality === "mesa" ? "salon" : (orderModality === "delivery" ? "delivery" : "takeaway"),
+      delivery_type: orderModality === "mesa" ? "salon" : "delivery",
       delivery_info: orderModality === "delivery" ? deliveryAddress.trim() : null,
       customer_name: computedCustomerName,
       customer_phone: normalizePhoneOrKeep(customerPhone),
@@ -492,7 +520,7 @@ function MenuContent() {
         price: i.price,
       })),
       total: cartTotal,
-      payment_method: paymentMethod === "mercadopago" ? "MERCADO_PAGO" : paymentMethod === "card" ? "CARD" : "CASH",
+      payment_method: paymentMethod === "mercadopago" ? "MERCADO_PAGO" : paymentMethod === "cc" ? "CUENTA_CORRIENTE" : "CASH",
     };
 
     // 1. Si no hay conexión a internet, guardar de inmediato en la cola offline
@@ -572,9 +600,7 @@ function MenuContent() {
       toast.success(
         orderModality === "mesa"
           ? `¡Pedido enviado para Mesa ${numericTable}! 🎉`
-          : orderModality === "delivery"
-          ? "¡Pedido para Delivery registrado! 🛵"
-          : "¡Pedido para Retiro registrado! 🏃"
+          : "¡Pedido para Delivery registrado! 🛵"
       );
       setTimeout(() => {
         setOrderSuccess(false);
@@ -745,7 +771,7 @@ function MenuContent() {
               >
                 <TakeAwayIcon size={44} />
                 <span className="text-base font-semibold ">TAKE AWAY</span>
-                <span className="text-xs text-white font-semibold">Para llevar</span>
+                <span className="text-xs text-white font-semibold">Delivery</span>
               </button>
               <button
                 type="button"
@@ -758,7 +784,34 @@ function MenuContent() {
               </button>
             </div>
 
-            {/* Video destacado: mantiene vivo el inicio sin cambiar los accesos de pedido. */}
+            {/* Con sesión y un pedido anterior: "Repetir último pedido". Si no, el video de siempre. */}
+            {repetir ? (
+            <div className="home-media-section px-4 md:px-0 mb-7">
+              <section className="rounded-2xl border border-border-table/40 bg-background-primary-default p-4 shadow-md" aria-labelledby="repetir-titulo">
+                <h2 id="repetir-titulo" className="text-lg font-semibold text-text-primary">Repetir último pedido</h2>
+                <ul className="mt-3 space-y-1.5">
+                  {repetir.items.map((i) => (
+                    <li key={i.id} className="flex justify-between gap-3 text-base">
+                      <span className="min-w-0 break-words text-text-primary">{i.quantity}× {nombrePublico(i.name)}</span>
+                      <span className="shrink-0 text-text-secondary">{formatCurrency(i.price * i.quantity)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {repetir.faltan > 0 && <p className="mt-2 text-sm text-text-secondary">{repetir.faltan === 1 ? "Un producto ya no está disponible." : `${repetir.faltan} productos ya no están disponibles.`}</p>}
+                <div className="mt-3 flex items-center justify-between border-t border-border-table/40 pt-3">
+                  <span className="text-base font-semibold text-text-primary">Total</span>
+                  <span className="text-xl font-semibold text-text-primary">{formatCurrency(repetir.total)}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={repetirPedido}
+                  className="mt-3 flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-accent-600 text-base font-semibold text-white shadow-md active:scale-[0.98] transition-transform"
+                >
+                  Repetir pedido
+                </button>
+              </section>
+            </div>
+            ) : (
             <div className="home-media-section px-4 md:px-0 mb-7">
               <div className="home-feature-video relative rounded-2xl overflow-hidden bg-accent-700 border border-border-table/25 shadow-md">
                 <AutoplayVideo
@@ -769,6 +822,7 @@ function MenuContent() {
                 />
               </div>
             </div>
+            )}
             </div>
 
             <div className="home-col">
@@ -870,7 +924,7 @@ function MenuContent() {
               >
                 <TakeAwayIcon size={44} />
                 <span className="text-base font-semibold ">TAKE AWAY</span>
-                <span className="text-xs text-white font-semibold">Para llevar</span>
+                <span className="text-xs text-white font-semibold">Delivery</span>
               </button>
               <button
                 type="button"
@@ -1120,8 +1174,6 @@ function MenuContent() {
                   <div className="mb-4 rounded-full bg-accent-700 text-white px-4 py-2 text-xs font-semibold shadow-sm">
                     {orderModality === "mesa"
                       ? `🍽️ Para consumir en el local · Mesa ${selectedTableNum}`
-                      : orderModality === "retiro"
-                      ? "🏃 Para retirar en el local"
                       : "🛵 Envío a domicilio"}
                   </div>
                   <p className="text-sm text-text-secondary max-w-xs leading-relaxed">
@@ -1195,28 +1247,13 @@ function MenuContent() {
                         <div className="space-y-2">
                           <p className="text-base font-semibold text-text-primary">¿Cómo querés pedir?</p>
                           <div className="grid grid-cols-2 gap-2">
-                            <Button type="button" onClick={() => changeCatalogMode("llevar")} variant="primary" size="large">Para llevar</Button>
+                            <Button type="button" onClick={() => changeCatalogMode("llevar")} variant="primary" size="large">Delivery</Button>
                             <Button type="button" onClick={() => changeCatalogMode("local")} variant="secondary" size="large">Salón</Button>
                           </div>
                         </div>
                       ) : modalidad === "llevar" ? (
                         <div className="space-y-2">
-                          <p className="text-base font-semibold text-text-primary">Para llevar: ¿lo retirás o te lo enviamos?</p>
-                          <div className="grid grid-cols-2 gap-2">
-                            {([["retiro", "Retiro en el local"], ["delivery", "Delivery"]] as const).map(([id, label]) => (
-                              <button
-                                key={id}
-                                type="button"
-                                aria-pressed={entrega === id}
-                                onClick={() => setEntrega(id)}
-                                className={`min-h-[60px] rounded-2xl border-2 px-3 text-base font-semibold transition-colors ${
-                                  entrega === id ? "border-accent-600 bg-accent-700 text-white" : "border-border-table bg-background-primary-default text-text-primary"
-                                }`}
-                              >
-                                {label}
-                              </button>
-                            ))}
-                          </div>
+                          <p className="text-base font-semibold text-text-primary">🛵 Delivery: te lo llevamos a tu dirección</p>
                         </div>
                       ) : (
                         <p className="text-base font-semibold text-text-primary">
@@ -1317,38 +1354,6 @@ function MenuContent() {
                         </div>
                       )}
 
-                      {!account && modalidad === "llevar" && orderModality === "retiro" && (
-                        <div className="space-y-2 bg-background-secondary-default p-3 rounded-2xl border border-border-table/30">
-                          <p className="text-xs font-semibold text-text-secondary ">Datos para retirar</p>
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <label className="text-xs font-semibold text-text-secondary block mb-1">
-                                Tu Nombre *
-                              </label>
-                              <InputBase
-                                type="text"
-                                value={customerName}
-                                onChange={(e) => setCustomerName(e.target.value)}
-                                placeholder="Ej: Juan"
-                                size="large" fieldClassName="w-full"
-                              />
-                            </div>
-                            <div>
-                              <label className="text-xs font-semibold text-text-secondary block mb-1 flex items-center gap-1">
-                                <Phone size={11} className="text-text-secondary" /> Teléfono
-                              </label>
-                              <InputBase
-                                type="tel"
-                                value={customerPhone}
-                                onChange={(e) => setCustomerPhone(e.target.value)}
-                                placeholder="223 555-1234"
-                                size="large" fieldClassName="w-full"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
                       {!account && orderModality === "delivery" && (
                         <div className="space-y-2 bg-background-secondary-default p-3 rounded-2xl border border-border-table/30">
                           <p className="text-xs font-semibold text-text-secondary ">Datos para delivery</p>
@@ -1407,40 +1412,43 @@ function MenuContent() {
                       <div className="grid grid-cols-3 gap-2">
                         <button
                           type="button"
+                          aria-pressed={paymentMethod === "mercadopago"}
+                          onClick={() => setPaymentMethod("mercadopago")}
+                          disabled={!pagoOnline}
+                          className={`disabled:opacity-60 rounded-xl border-2 px-2 py-2.5 text-sm font-semibold transition-colors ${
+                            paymentMethod === "mercadopago"
+                              ? "border-accent-600 bg-accent-700 text-white"
+                              : "border-border-table/40 text-text-secondary hover:border-accent-600/40"
+                          }`}
+                        >
+                          {PAYMENTS_SIMULATION ? "Pago simulado" : "Pago online"}
+                          <span className="block text-xs font-medium">{!pagoOnline ? (modalidad === "local" ? "Solo delivery" : "Próximamente") : "Mercado Pago"}</span>
+                        </button>
+                        <button
+                          type="button"
                           aria-pressed={paymentMethod === "cash"}
                           onClick={() => setPaymentMethod("cash")}
-                          className={`rounded-xl border-2 px-2 py-2.5 text-sm font-semibold transition-colors ${
+                          disabled={false}
+                          className={`disabled:opacity-60 rounded-xl border-2 px-2 py-2.5 text-sm font-semibold transition-colors ${
                             paymentMethod === "cash"
                               ? "border-accent-600 bg-accent-700 text-white"
                               : "border-border-table/40 text-text-secondary hover:border-accent-600/40"
                           }`}
                         >
-                          Efectivo<span className="block text-xs font-medium">{orderModality === "retiro" ? " al retirar" : orderModality === "delivery" ? " al recibir" : " en la mesa"}</span>
+                          Efectivo<span className="block text-xs font-medium">{orderModality === "delivery" ? "al recibir" : "en la mesa"}</span>
                         </button>
                         <button
                           type="button"
-                          aria-pressed={paymentMethod === "card"}
-                          onClick={() => setPaymentMethod("card")}
-                          className={`rounded-xl border-2 px-2 py-2.5 text-sm font-semibold transition-colors ${
-                            paymentMethod === "card"
+                          aria-pressed={paymentMethod === "cc"}
+                          onClick={() => setPaymentMethod("cc")}
+                          disabled={!ccDisponible}
+                          className={`disabled:opacity-60 rounded-xl border-2 px-2 py-2.5 text-sm font-semibold transition-colors ${
+                            paymentMethod === "cc"
                               ? "border-accent-600 bg-accent-700 text-white"
                               : "border-border-table/40 text-text-secondary hover:border-accent-600/40"
                           }`}
                         >
-                          Tarjeta<span className="block text-xs font-medium">{orderModality === "retiro" ? " al retirar" : orderModality === "delivery" ? " al recibir" : " en la mesa"}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPaymentMethod("mercadopago")}
-                          disabled={!pagoOnline}
-                          className={`disabled:opacity-60 rounded-xl border-2 px-2 py-2.5 text-sm font-semibold transition-colors ${
-                            paymentMethod === "mercadopago"
-                              ? "border-[#009ee3] bg-[#e8f7ff] text-[#007eb8]"
-                              : "border-border-table/40 text-text-secondary hover:border-[#009ee3]/50"
-                          }`}
-                        >
-                          {PAYMENTS_SIMULATION ? "Pago simulado" : "Mercado Pago"}
-                          {!pagoOnline && <span className="block text-xs font-semibold">Próximamente</span>}
+                          Cuenta corriente<span className="block text-xs font-medium">{!ccDisponible ? "Solo delivery" : account ? "a tu cuenta" : "con tu cuenta"}</span>
                         </button>
                       </div>
                     </div>

@@ -7,7 +7,7 @@ import { normalizarEstado } from "@/lib/orders/estados";
 import { usePedidosWeb } from "./PedidosWeb";
 import { DetallePedido, PedidoWebCard } from "./TarjetasPedido";
 
-/** Pedidos web de una pestaña (Retiro, Delivery o los de mesa por QR): activos, sin cobrar y esperando pago online. */
+/** Pedidos web de una pestaña (Delivery o los de mesa por QR): activos, sin cobrar y esperando pago online. */
 export function ListaPedidosWeb({ tipo }: { tipo: Pestana }) {
   const { pedidos, sinCobrar, esperandoPago, cargando, error } = usePedidosWeb();
   const de = (lista: typeof pedidos) => lista.filter((p) => pestanaDe(p) === tipo);
@@ -36,7 +36,7 @@ export function ListaPedidosWeb({ tipo }: { tipo: Pestana }) {
         <IconLoader2 className="mx-auto my-16 animate-spin text-text-secondary" size={36} />
       ) : activos.length === 0 && cobrar.length === 0 && online.length === 0 ? (
         <p className="rounded-2xl bg-background-primary-default p-8 text-center text-lg font-semibold text-text-secondary">
-          {tipo === "salon" ? "No hay pedidos por QR de mesa en curso." : `No hay pedidos de ${tipo === "retiro" ? "retiro" : "delivery"} en curso.`}
+          {tipo === "salon" ? "No hay pedidos por QR de mesa en curso." : "No hay pedidos de delivery en curso."}
         </p>
       ) : (
         <>

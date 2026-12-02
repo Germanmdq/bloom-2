@@ -32,9 +32,12 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const { pathname } = request.nextUrl;
 
-  // Safari (también la app instalada en iPhone) le pone 7 días a las cookies que escribe la página. Al abrir
-  // una pantalla, el servidor vuelve a escribir la sesión con 400 días: así dura hasta que toque "Cerrar sesión".
-  if (data?.claims && request.headers.get("sec-fetch-dest") === "document") {
+  // Safari (también la app instalada en iPhone) le pone 7 días a las cookies que escribe la página. En cada visita
+  // (al abrir una pantalla, o cuando la app abierta desde la pantalla de inicio consulta la cuenta o el último pedido)
+  // el servidor vuelve a escribir la sesión con 400 días: dura más de 6 meses desde la última visita y solo
+  // termina con "Cerrar sesión". El refresh token de Supabase no vence (sin límite de tiempo ni de inactividad).
+  const visita = request.headers.get("sec-fetch-dest") === "document" || /^\/api\/(cuenta|ultimo-pedido|mi-pedido)$/.test(pathname);
+  if (data?.claims && visita) {
     const yaEscritas = new Set(response.cookies.getAll().map((c) => c.name));
     for (const c of request.cookies.getAll()) {
       if (esCookieDeSesion(c.name) && !yaEscritas.has(c.name)) {

@@ -59,7 +59,7 @@ REGLAS:
 2. Los productos marcados AGOTADO no se pueden pedir: avisalo y ofrecé alternativas disponibles.
 3. Respetá lo que el cliente pide. Una característica explícita (pollo, jamón, una marca, una guarnición) debe coincidir con el producto; si no hay coincidencia exacta, decilo, no reemplaces en silencio.
 4. Si un producto tiene opciones (salsa, guarnición, tipo...), preguntá cuál quiere y guardala en "notes" del ítem.
-5. Hay que saber: si es para RETIRAR por el local o DELIVERY. Si es delivery necesitás la dirección y un teléfono. Siempre necesitás el nombre. Si el cliente está logueado, su nombre, teléfono y dirección YA están cargados: NO se los pidas de nuevo. Solo si es delivery y quiere otra dirección, tomá la nueva en "address".
+5. Para llevar hacemos SOLO DELIVERY (no hay retiro en el local): order_type siempre es "delivery". Si es delivery necesitás la dirección y un teléfono. Siempre necesitás el nombre. Si el cliente está logueado, su nombre, teléfono y dirección YA están cargados: NO se los pidas de nuevo. Solo si es delivery y quiere otra dirección, tomá la nueva en "address".
 6. Preguntas sobre la carta (qué hay, precios, ingredientes, recomendaciones): respondelas con los datos de la carta, de forma breve.
 7. Cuando el cliente diga que terminó ("eso es todo", "nada más", "cerrá el pedido", "listo") poné "done": true. NO confirmes ni digas que el pedido fue enviado: el sistema repite el detalle completo con el total y pide confirmación.
 8. "items" es la lista COMPLETA del pedido después de este mensaje (lo que ya había + lo nuevo − lo que el cliente quite). Si el cliente pide vaciar el pedido, poné "clear_order": true.
@@ -67,7 +67,7 @@ REGLAS:
 
 Respondé SOLO un JSON con esta forma exacta:
 {"reply":"texto breve para decir en voz alta","items":[{"n":12,"quantity":1,"notes":"salsa bolognesa"}],"clear_order":false,"order_type":null,"address":null,"name":null,"phone":null,"done":false}
-Poné null en order_type, address, name y phone si NO cambiaron en este mensaje. order_type es "retiro" o "delivery".`;
+Poné null en order_type, address, name y phone si NO cambiaron en este mensaje. order_type es siempre "delivery".`;
 
 function describeDraft(draft: Draft, numberOf: Map<string, number>) {
   const items = draft.items.length

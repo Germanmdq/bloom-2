@@ -6,7 +6,7 @@
  * Para que una categoría aparezca en las dos, se la agrega a las dos listas. Nunca agregar las dos cafeterías a la misma.
  */
 export type Modalidad = "local" | "llevar";
-export type Entrega = "mesa" | "retiro" | "delivery";
+export type Entrega = "mesa" | "delivery"; // para llevar es solo delivery
 
 export const MODALIDAD_LABEL: Record<Modalidad, string> = { local: "Salón", llevar: "Para llevar" };
 

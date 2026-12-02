@@ -27,13 +27,13 @@ const avisos: Record<string, string> = {
   entregado: "¡Listo, que lo disfrutes!",
 };
 
-for (const forma of ["retiro", "delivery", "mesa"] as const) {
+for (const forma of ["delivery", "mesa"] as const) {
   test(`pedido ${forma}: precio de la base, en Mi cuenta al instante y cada estado en vivo`, async ({ page, context }) => {
     await entrarComoCliente(page, TEL);
-    const id = await hacerPedido(page, forma, forma === "delivery" ? "Tarjeta" : "Efectivo");
+    const id = await hacerPedido(page, forma, "Efectivo");
     const p0 = pedido(id);
     expect(p0.st).toBe("recibido");
-    expect(p0.medio).toBe(forma === "delivery" ? "CARD" : "CASH");
+    expect(p0.medio).toBe("CASH");
     expect(p0.pagado).toBe(false);
     expect(p0.ticket).toEqual(["PENDING"]);
 
@@ -45,7 +45,7 @@ for (const forma of ["retiro", "delivery", "mesa"] as const) {
     for (const e of pasos) {
       cambiarEstado(id, e);
       await expect(cuenta.locator("[data-sonner-toast]", { hasText: avisos[e] }).first()).toBeVisible();
-      if (e === "tomado" && forma === "retiro") {
+      if (e === "tomado" && forma === "delivery") {
         // Edición: se agrega un producto, se quita el que había y cambia la nota; el cliente lo ve sin recargar.
         const antes = itemsDe(id)!;
         const nuevo = otroProducto(antes.items.map((i) => i.id))!;

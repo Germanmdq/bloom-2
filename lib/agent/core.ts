@@ -53,7 +53,8 @@ export function sanitizeDraft(raw: unknown): Draft {
   }
   return {
     items,
-    orderType: r.orderType === "retiro" || r.orderType === "delivery" ? r.orderType : null,
+    // Para llevar es solo delivery: un "retiro" que llegue se toma como delivery (pide dirección y teléfono).
+    orderType: r.orderType === "retiro" || r.orderType === "delivery" ? "delivery" : null,
     address: clean(r.address, 300),
     name: clean(r.name, 100),
     phone: clean(r.phone, 30),
@@ -107,7 +108,7 @@ export function missingFields(draft: Draft): Missing[] {
 
 export const QUESTION: Record<Missing, string> = {
   items: "¿Qué te gustaría pedir?",
-  orderType: "¿Es para retirar por el local o para delivery?",
+  orderType: "¿Te lo enviamos por delivery? Decime la dirección.",
   address: "¿A qué dirección te lo llevamos?",
   name: "¿A nombre de quién lo dejo?",
   phone: "¿Me pasás un teléfono de contacto para el delivery?",

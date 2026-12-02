@@ -15,7 +15,8 @@ export async function entrarComoCliente(page: Page, tel: string, nombre = NOMBRE
   await page.waitForURL((u) => u.pathname === "/menu");
 }
 
-export async function hacerPedido(page: Page, forma: "retiro" | "delivery" | "mesa", medio: "Efectivo" | "Tarjeta" = "Efectivo") {
+/** Para llevar es solo delivery. Medios: "Efectivo" o "Cuenta corriente" (este, con sesión de cliente). */
+export async function hacerPedido(page: Page, forma: "delivery" | "mesa", medio: "Efectivo" | "Cuenta corriente" = "Efectivo") {
   await page.goto("/menu");
   await page.getByRole("button", { name: forma === "mesa" ? /SALÓN/ : /TAKE AWAY/ }).click();
   await page.locator(".filter-chip", { hasText: /^Cafetería$/ }).click();
@@ -24,7 +25,6 @@ export async function hacerPedido(page: Page, forma: "retiro" | "delivery" | "me
   await page.getByRole("button", { name: /Abrir carrito|Ver mi pedido/ }).first().click();
   if (forma === "mesa") await page.getByLabel("Número de mesa").selectOption("37");
   if (forma === "delivery") {
-    await page.getByRole("button", { name: "Delivery", exact: true }).click();
     const dir = page.getByPlaceholder(/Calle/).first();
     if (await dir.isVisible().catch(() => false)) await dir.fill("Calle de prueba 123");
   }
