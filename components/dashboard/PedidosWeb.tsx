@@ -26,6 +26,8 @@ export type PedidoWeb = {
   delivery_info: string | null;
   payment_notes: string | null;
   table_id: number | null;
+  customer_id: string | null;
+  payment_method: string | null;
   paid: boolean;
   es_cc: boolean;
   es_comanda: boolean;
@@ -34,11 +36,13 @@ export type PedidoWeb = {
 type Ctx = {
   pedidos: PedidoWeb[];
   sinCobrar: PedidoWeb[];
+  esperandoPago: PedidoWeb[];
   sinTomar: PedidoWeb[];
   cargando: boolean;
   error: boolean;
   ocupado: string | null;
   cambiar: (p: PedidoWeb, estado: EstadoPedido) => Promise<void>;
+  cobrar: (p: PedidoWeb, cambio: { payment_method?: string; cuenta_corriente?: boolean }) => Promise<void>;
 };
 
 const PedidosWebContext = createContext<Ctx | null>(null);
@@ -49,13 +53,14 @@ export function usePedidosWeb() {
 }
 
 const COLS =
-  "id, numero_dia, origen, status, total, items, created_at, customer_name, customer_phone, delivery_type, delivery_info, payment_notes, table_id, paid, es_cc, es_comanda";
+  "id, numero_dia, origen, status, total, items, created_at, customer_name, customer_phone, delivery_type, delivery_info, payment_notes, table_id, customer_id, payment_method, paid, es_cc, es_comanda";
 
 /** Única fuente de pedidos web del panel: Realtime + control cada 10 s. La alarma suena hasta que se toman todos. */
 export function PedidosWebProvider({ children }: { children: React.ReactNode }) {
   const [supabase] = useState(() => createClient());
   const [activos, setActivos] = useState<PedidoWeb[]>([]);
   const [sinCobrar, setSinCobrar] = useState<PedidoWeb[]>([]);
+  const [esperandoPago, setEsperandoPago] = useState<PedidoWeb[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(false);
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -63,18 +68,20 @@ export function PedidosWebProvider({ children }: { children: React.ReactNode }) 
 
   const cargar = useCallback(async () => {
     const base = () => supabase.from("orders").select(COLS).eq("origen", "web");
-    const [a, b] = await Promise.all([
+    const [a, b, c] = await Promise.all([
       base().in("status", ["recibido", "tomado", "en_preparacion", "listo", "en_camino"]).order("created_at").limit(200),
       base().eq("status", "entregado").eq("paid", false).eq("es_cc", false).eq("es_comanda", false).order("created_at").limit(100),
+      base().eq("status", "pending_payment").order("created_at", { ascending: false }).limit(30),
     ]);
     setCargando(false);
-    setError(Boolean(a.error || b.error));
-    if (a.error || b.error) return;
-    const firma = JSON.stringify([a.data, b.data]);
+    setError(Boolean(a.error || b.error || c.error || c.error));
+    if (a.error || b.error || c.error || c.error) return;
+    const firma = JSON.stringify([a.data, b.data, c.data]);
     if (firma === vistos.current) return;
     vistos.current = firma;
     setActivos(a.data as PedidoWeb[]);
     setSinCobrar(b.data as PedidoWeb[]);
+    setEsperandoPago(c.data as PedidoWeb[]);
     window.dispatchEvent(new CustomEvent("bloom-refresh-tables"));
   }, [supabase]);
 
@@ -131,6 +138,29 @@ export function PedidosWebProvider({ children }: { children: React.ReactNode }) 
     [cargar],
   );
 
+  const cobrar = useCallback(
+    async (p: PedidoWeb, cambio: { payment_method?: string; cuenta_corriente?: boolean }) => {
+      setOcupado(p.id);
+      vistos.current = "";
+      try {
+        const res = await fetch("/api/orders/paid", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId: p.id, ...(cambio.cuenta_corriente ? { cuenta_corriente: true } : { paid: true, payment_method: cambio.payment_method }) }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) toast.error(json.error ?? "No se pudo registrar el cobro.");
+        else toast.success(cambio.cuenta_corriente ? "Cargado a la cuenta corriente" : "Cobrado");
+      } catch {
+        toast.error("Sin conexión. Probá de nuevo.");
+      } finally {
+        await cargar().catch(() => {});
+        setOcupado(null);
+      }
+    },
+    [cargar],
+  );
+
   // Nuevos primero; después, por orden de llegada.
   const pedidos = useMemo(
     () => [...sinTomar, ...activos.filter((p) => normalizarEstado(p.status) !== "recibido")],
@@ -138,8 +168,8 @@ export function PedidosWebProvider({ children }: { children: React.ReactNode }) 
   );
 
   const valor = useMemo(
-    () => ({ pedidos, sinCobrar, sinTomar, cargando, error, ocupado, cambiar }),
-    [pedidos, sinCobrar, sinTomar, cargando, error, ocupado, cambiar],
+    () => ({ pedidos, sinCobrar, esperandoPago, sinTomar, cargando, error, ocupado, cambiar, cobrar }),
+    [pedidos, sinCobrar, esperandoPago, sinTomar, cargando, error, ocupado, cambiar, cobrar],
   );
 
   return (
@@ -149,11 +179,26 @@ export function PedidosWebProvider({ children }: { children: React.ReactNode }) 
   );
 }
 
+const MEDIO: Record<string, string> = { CASH: "efectivo", CARD: "tarjeta", BANK_TRANSFER: "transferencia", MERCADO_PAGO: "Mercado Pago", SANTANDER_RIO: "Santander", GETNET: "Getnet" };
+
+/** Estado del pago en palabras: va aparte del estado del pedido. */
+export function textoPago(p: PedidoWeb): string {
+  if (p.status === "pending_payment") return "Esperando el pago con Mercado Pago";
+  if (p.es_comanda) return "Se cobra al cerrar la mesa";
+  if (p.es_cc) return "A cuenta corriente";
+  if (p.paid) return `Cobrado${MEDIO[p.payment_method ?? ""] ? ` (${MEDIO[p.payment_method ?? ""]})` : ""}`;
+  const medio = p.payment_method === "CARD" ? "tarjeta" : "efectivo";
+  return `Sin cobrar: paga con ${medio} ${esDelivery(p) ? "al recibir" : p.table_id ? "en la mesa" : "al retirar"}`;
+}
+
 export function PedidoWebCard({ pedido: p }: { pedido: PedidoWeb }) {
-  const { cambiar, ocupado } = usePedidosWeb();
+  const { cambiar, cobrar, ocupado } = usePedidosWeb();
   const [cancelando, setCancelando] = useState(false);
+  const [cobrando, setCobrando] = useState(false);
+  const esperaPago = p.status === "pending_payment";
+  const puedeCobrar = !p.paid && !p.es_cc && !p.es_comanda && !esperaPago && p.status !== "cancelado";
   const estado = normalizarEstado(p.status) as EstadoPedido;
-  const paso = siguientePaso(p.status, esDelivery(p));
+  const paso = p.status === "pending_payment" ? null : siguientePaso(p.status, esDelivery(p));
   const nuevo = estado === "recibido";
   const [fondo, borde, texto] = esDelivery(p)
     ? ["bg-red-500", "border-red-500", "text-red-600"]
@@ -171,7 +216,7 @@ export function PedidoWebCard({ pedido: p }: { pedido: PedidoWeb }) {
         </div>
         <div className="min-w-0">
           <span className={`text-sm font-semibold ${texto}`}>
-            {numeroPedido(p)} · {nuevo ? "Nuevo pedido" : ESTADO_LABEL[estado]}
+            {numeroPedido(p)} · {nuevo ? "Nuevo pedido" : esperaPago ? "Sin pagar" : ESTADO_LABEL[estado]}
           </span>
           <h4 className="break-words text-xl font-semibold leading-tight text-text-primary">{etiquetaPedido(p)}</h4>
         </div>
@@ -183,6 +228,12 @@ export function PedidoWebCard({ pedido: p }: { pedido: PedidoWeb }) {
         </span>
         <span className="text-lg font-semibold text-text-primary">{formatARS(p.total)}</span>
       </div>
+      <dl className="mb-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-base">
+        <dt className="font-semibold text-text-secondary">Pedido</dt>
+        <dd className="font-semibold text-text-primary">{esperaPago ? "No se prepara hasta que se pague" : ESTADO_LABEL[estado]}</dd>
+        <dt className="font-semibold text-text-secondary">Pago</dt>
+        <dd className={`font-semibold ${p.paid || p.es_cc ? "text-emerald-700" : "text-text-primary"}`}>{textoPago(p)}</dd>
+      </dl>
 
       <div className="mb-4 flex-1 rounded-2xl border border-border-table p-3">
         <ul className="space-y-3">
@@ -232,13 +283,31 @@ export function PedidoWebCard({ pedido: p }: { pedido: PedidoWeb }) {
               {espera ? <IconLoader2 className="animate-spin" /> : paso.boton}
             </button>
           )}
+          {cobrando && (
+            <div className="rounded-2xl border border-border-table p-3">
+              <p className="mb-2 text-base font-semibold text-text-primary">¿Cómo pagó?</p>
+              <div className="grid grid-cols-2 gap-2">
+                {([["CASH", "Efectivo"], ["CARD", "Tarjeta"], ["BANK_TRANSFER", "Transferencia"], ["MERCADO_PAGO", "Mercado Pago"]] as const).map(([medio, label]) => (
+                  <Button key={medio} disabled={espera} onClick={() => void cobrar(p, { payment_method: medio }).then(() => setCobrando(false))} variant="secondary" size="large" type="button">
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              {p.customer_id && (
+                <Button disabled={espera} onClick={() => void cobrar(p, { cuenta_corriente: true }).then(() => setCobrando(false))} variant="secondary" size="large" type="button" className="mt-2 w-full">
+                  A cuenta corriente
+                </Button>
+              )}
+              <button type="button" onClick={() => setCobrando(false)} className="mt-1 min-h-[44px] w-full text-base font-semibold text-text-secondary">Volver</button>
+            </div>
+          )}
           <div className="flex gap-2">
-            {!p.paid && !p.es_cc && !p.es_comanda && !nuevo && (
-              <Link href={`/dashboard/tables?order=${p.id}`} className="flex min-h-[48px] flex-1 items-center justify-center rounded-2xl border-2 border-accent-600 text-base font-semibold text-accent-700">
-                Cobrar
-              </Link>
+            {puedeCobrar && !cobrando && (
+              <Button onClick={() => setCobrando(true)} disabled={espera} variant={estado === "entregado" ? "primary" : "secondary"} size="large" type="button" className="flex-1">
+                Marcar cobrado
+              </Button>
             )}
-            {paso && (
+            {(paso || esperaPago) && (
               <button onClick={() => setCancelando(true)} className="min-h-[48px] flex-1 rounded-2xl text-base font-semibold text-red-700">
                 Cancelar
               </button>
@@ -250,9 +319,12 @@ export function PedidoWebCard({ pedido: p }: { pedido: PedidoWeb }) {
   );
 }
 
-/** Aviso fijo en todo el panel: no se puede cerrar, desaparece cuando se toman los pedidos. */
+/**
+ * Aviso de pedido nuevo: chico, abajo en el celular y arriba a la derecha en la compu. Suena hasta que alguien toca
+ * "Aceptar" (toma el pedido). Si entran varios, se ven dos y un contador.
+ */
 export function PedidosSinTomar({ oculto = false }: { oculto?: boolean }) {
-  const { sinTomar } = usePedidosWeb();
+  const { sinTomar, cambiar, ocupado } = usePedidosWeb();
   const [bloqueado, setBloqueado] = useState(false);
 
   // El navegador no deja sonar nada hasta el primer toque en la página.
@@ -265,29 +337,48 @@ export function PedidosSinTomar({ oculto = false }: { oculto?: boolean }) {
     return () => window.removeEventListener("pointerdown", listo);
   }, []);
 
+  if (sinTomar.length === 0 && !bloqueado) return null;
+  const visibles = oculto ? [] : sinTomar.slice(0, 2);
+  const resto = sinTomar.length - visibles.length;
+
   return (
-    <>
+    <div
+      role="region"
+      aria-label="Pedidos nuevos"
+      className="pointer-events-none fixed inset-x-3 bottom-20 z-[90] flex flex-col items-stretch gap-2 md:inset-x-auto md:bottom-auto md:right-4 md:top-20 md:w-[360px]"
+    >
       {bloqueado && (
         <button
           onClick={() => soundAlerts.playOrderAlert()}
-          className="mb-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-amber-200 px-4 text-base font-semibold text-amber-950"
+          className="pointer-events-auto flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-200 px-3 text-sm font-semibold text-amber-950 shadow-dropdown"
         >
-          <IconVolumeOff size={22} /> Tocá acá para activar el sonido
+          <IconVolumeOff size={18} /> Tocá acá para activar el sonido
         </button>
       )}
-      {sinTomar.length > 0 && (
-        <section role="alert" className="mb-5 rounded-2xl bg-red-100 p-3">
-          <Link href="/dashboard/pedidos" className="flex min-h-[48px] items-center gap-3 px-1 text-xl font-semibold text-red-800">
-            <IconBellRinging size={28} />
-            {sinTomar.length === 1 ? "1 pedido sin tomar" : `${sinTomar.length} pedidos sin tomar`}
-          </Link>
-          {!oculto && (
-            <div className="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {sinTomar.slice(0, 3).map((p) => <PedidoWebCard key={p.id} pedido={p} />)}
-            </div>
-          )}
-        </section>
+      {visibles.map((p) => (
+        <div key={p.id} role="alert" data-aviso={p.id} className="pointer-events-auto rounded-xl border border-red-200 bg-background-primary-default p-3 shadow-dropdown">
+          <div className="flex items-center gap-2">
+            <IconBellRinging size={20} className="shrink-0 text-red-600" />
+            <p className="min-w-0 flex-1 truncate text-base font-semibold text-text-primary">
+              {numeroPedido(p)} · {etiquetaPedido(p)}
+            </p>
+            <span className="shrink-0 text-base font-semibold text-text-primary">{formatARS(p.total)}</span>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <Button disabled={ocupado === p.id} onClick={() => void cambiar(p, "tomado")} variant="primary" size="large" type="button">
+              {ocupado === p.id ? <IconLoader2 className="size-5 animate-spin" /> : "Aceptar"}
+            </Button>
+            <Link href="/dashboard/pedidos" className="flex min-h-12 items-center justify-center rounded-xl border border-border-button-default bg-background-primary-default text-base font-medium text-text-primary shadow-xs">
+              Ver
+            </Link>
+          </div>
+        </div>
+      ))}
+      {resto > 0 && (
+        <Link href="/dashboard/pedidos" className="pointer-events-auto flex min-h-11 items-center justify-center rounded-xl bg-red-600 px-3 text-sm font-semibold text-white shadow-dropdown">
+          {oculto ? `${sinTomar.length} pedido${sinTomar.length === 1 ? "" : "s"} sin aceptar` : `y ${resto} más sin aceptar`}
+        </Link>
       )}
-    </>
+    </div>
   );
 }

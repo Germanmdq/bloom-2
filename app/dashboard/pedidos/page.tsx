@@ -4,7 +4,7 @@ import { IconLoader2 } from "@tabler/icons-react";
 import { PedidoWebCard, usePedidosWeb } from "@/components/dashboard/PedidosWeb";
 
 export default function PedidosPage() {
-  const { pedidos, sinCobrar, cargando, error } = usePedidosWeb();
+  const { pedidos, sinCobrar, esperandoPago, cargando, error } = usePedidosWeb();
 
   return (
     <div className="space-y-6">
@@ -22,6 +22,16 @@ export default function PedidosPage() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {pedidos.map((p) => <PedidoWebCard key={p.id} pedido={p} />)}
         </div>
+      )}
+
+      {esperandoPago.length > 0 && (
+        <section>
+          <h2 className="mb-1 text-xl font-semibold text-text-primary">Esperando pago con Mercado Pago ({esperandoPago.length})</h2>
+          <p className="mb-3 text-base text-text-secondary">No se preparan hasta que se paguen. Si el cliente no lo va a pagar, cancelalo.</p>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {esperandoPago.map((p) => <PedidoWebCard key={p.id} pedido={p} />)}
+          </div>
+        </section>
       )}
 
       {sinCobrar.length > 0 && (

@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requireDashboardAdmin } from "@/lib/dashboard/require-admin-api";
+
+const MEDIOS = ["CASH", "CARD", "BANK_TRANSFER", "MERCADO_PAGO", "SANTANDER_RIO", "GETNET"];
 
 /** Marcar pedido como pagado / impago / cuenta corriente (dashboard staff; RLS orders_staff_update). */
 export async function POST(request: NextRequest) {
@@ -8,7 +11,9 @@ export async function POST(request: NextRequest) {
       orderId?: string;
       paid?: boolean;
       cuenta_corriente?: boolean;
+      payment_method?: string;
     };
+    if (!(await requireDashboardAdmin())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
     const orderId = body.orderId?.trim();
     if (!orderId) {
       return NextResponse.json({ error: "orderId requerido" }, { status: 400 });
@@ -18,12 +23,16 @@ export async function POST(request: NextRequest) {
     if (typeof body.paid === "boolean") {
       patch.paid = body.paid;
     }
+    if (body.payment_method !== undefined) {
+      if (!MEDIOS.includes(body.payment_method)) return NextResponse.json({ error: "Medio de pago inválido." }, { status: 400 });
+      patch.payment_method = body.payment_method;
+    }
     if (typeof body.cuenta_corriente === "boolean") {
       patch.cuenta_corriente = body.cuenta_corriente;
       // NO tocar payment_method — "CUENTA_CORRIENTE" no está en el ENUM de Postgres
     }
     if (Object.keys(patch).length === 0) {
-      return NextResponse.json({ error: "paid o cuenta_corriente requerido" }, { status: 400 });
+      return NextResponse.json({ error: "Falta qué cambiar." }, { status: 400 });
     }
 
     const supabase = await createClient();
@@ -33,6 +42,11 @@ export async function POST(request: NextRequest) {
     } = await supabase.auth.getUser();
     if (userErr || !user) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+    }
+
+    if (patch.cuenta_corriente === true) {
+      const { data: o } = await supabase.from("orders").select("customer_id").eq("id", orderId).maybeSingle();
+      if (!o?.customer_id) return NextResponse.json({ error: "El pedido no tiene un cliente: no se puede cargar a una cuenta." }, { status: 400 });
     }
 
     // Un pedido a cuenta se paga con abonos (Clientes → Registrar pago), nunca marcándolo a mano.

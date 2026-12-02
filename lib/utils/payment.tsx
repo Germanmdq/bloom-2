@@ -14,6 +14,12 @@ export function getPaymentLabel(method: string): string {
         case 'CASH': return 'Efectivo';
         case 'CARD': return 'Tarjeta';
         case 'MERCADO_PAGO': return 'Mercado Pago';
-        default: return method;
+        case 'CUENTA_CORRIENTE': return 'Cuenta corriente';
+        case 'BANK_TRANSFER':
+        case 'TRANSFER': return 'Transferencia';
+        case 'SANTANDER_RIO': return 'Santander';
+        case 'GETNET': return 'Getnet';
+        case 'PENDING': return 'Efectivo o tarjeta';
+        default: return method || 'Sin definir';
     }
 }

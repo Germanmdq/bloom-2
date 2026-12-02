@@ -1,5 +1,6 @@
 "use client";
 
+import { PasswordInput } from "@/components/base/input/password-input";
 import { InputBase } from "@/components/base/input/input";
 import { Button } from "@/components/base/buttons/button";
 import { useEffect, useState } from "react";
@@ -135,6 +136,9 @@ export default function AccesoPage() {
                   inputMode="tel"
                   autoComplete="tel"
                   placeholder="Ej. 223 615 1152"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={phone}
                   onChange={(event) => { setPhone(event.target.value); setError(""); setNeedsRegistration(false); setNeedsPassword(false); setPassword(""); }}
                   size="large" fieldClassName="w-full pl-12"
@@ -146,8 +150,7 @@ export default function AccesoPage() {
             {needsPassword && (
               <div>
                 <label className="block text-[14px] font-semibold text-text-secondary mb-1.5">Contraseña</label>
-                <InputBase
-                  type="password"
+                <PasswordInput
                   autoComplete="current-password"
                   placeholder="Tu contraseña"
                   value={password}

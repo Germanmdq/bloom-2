@@ -145,7 +145,8 @@ export async function POST(request: Request) {
             paid: false,
             stock_applied: true,
             stock_deducted: true,
-            payment_method: isMercadoPago ? "MERCADO_PAGO" : "PENDING",
+            // Efectivo o tarjeta: se cobra al entregar (paid=false). Solo Mercado Pago espera el pago online.
+            payment_method: isMercadoPago ? "MERCADO_PAGO" : payment_method === "CARD" ? "CARD" : "CASH",
             payment_notes: notes || null,
             created_at: new Date().toISOString()
         };

@@ -1,5 +1,6 @@
 "use client";
 
+import { PasswordInput } from "@/components/base/input/password-input";
 import { InputBase } from "@/components/base/input/input";
 import { Button } from "@/components/base/buttons/button";
 import { useState } from "react";
@@ -45,7 +46,6 @@ export default function CambiarPasswordPage() {
     }
   };
 
-  const field = "w-full min-h-[44px] rounded-xl border border-border-table bg-background-primary-default px-3 text-sm outline-none";
 
   return (
     <div className="mx-auto max-w-md">
@@ -55,15 +55,15 @@ export default function CambiarPasswordPage() {
       <form onSubmit={submit} className="mt-6 space-y-4 rounded-2xl bg-background-primary-default p-5">
         <label className="block text-sm font-semibold text-text-secondary">
           Contraseña actual
-          <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className={`${field} mt-1.5`} required />
+          <PasswordInput autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} fieldClassName="mt-1.5 w-full" required />
         </label>
         <label className="block text-sm font-semibold text-text-secondary">
           Contraseña nueva
-          <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} className={`${field} mt-1.5`} minLength={MIN_LENGTH} required />
+          <PasswordInput autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} fieldClassName="mt-1.5 w-full" minLength={MIN_LENGTH} required />
         </label>
         <label className="block text-sm font-semibold text-text-secondary">
           Repetí la contraseña nueva
-          <input type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} className={`${field} mt-1.5`} minLength={MIN_LENGTH} required />
+          <PasswordInput autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} fieldClassName="mt-1.5 w-full" minLength={MIN_LENGTH} required />
         </label>
 
         {msg && (

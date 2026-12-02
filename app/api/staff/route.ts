@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { createClient as createSessionClient } from '@/lib/supabase/server';
-import { normalizePhone, phoneVariants } from '@/lib/phone';
+import { normalizePhone } from '@/lib/phone';
 import { requireManager } from '@/lib/dashboard/require-admin-api';
 
 export async function POST(req: Request) {
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
         if (!phoneClean) throw new Error("Teléfono inválido (característica y número, ej. 223 615 1152).");
 
         // El teléfono identifica a la persona: no puede estar ya en otra cuenta (cliente o personal).
-        const { data: taken } = await supabase.from('profiles').select('id').in('phone', phoneVariants(phoneClean)).limit(1);
+        const { data: taken } = await supabase.from('profiles').select('id').eq('tel_norm', phoneClean).limit(1);
         if (taken?.length) throw new Error('Ese teléfono ya pertenece a otra cuenta.');
 
         // 1. Crear usuario en Auth. El email es interno (solo lo exige Supabase); se ingresa con teléfono + contraseña.

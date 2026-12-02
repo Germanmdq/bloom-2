@@ -133,15 +133,17 @@ export function useCreateOrder() {
 export async function traerComandas() {
     const { data, error } = await supabase
         .from('kitchen_tickets')
-        .select('*, orders(numero_dia, customer_name, delivery_type, order_type, origen, table_id)')
+        .select('*, orders(numero_dia, customer_name, delivery_type, order_type, origen, table_id, status)')
         .in('status', ['PENDING', 'PREPARING', 'READY'])
         .order('created_at', { ascending: true });
     if (error) throw error;
-    const virtuales = [...new Set(data.filter((t) => !t.orders && t.table_id && !mesaVisible(t.table_id)).map((t) => t.table_id))];
-    if (virtuales.length === 0) return data;
+    // Un pedido con Mercado Pago sin pagar (o cancelado) no se prepara: su comanda no se muestra.
+    const listas = data.filter((t) => !['pending_payment', 'cancelado'].includes(t.orders?.status));
+    const virtuales = [...new Set(listas.filter((t) => !t.orders && t.table_id && !mesaVisible(t.table_id)).map((t) => t.table_id))];
+    if (virtuales.length === 0) return listas;
     const { data: mesas } = await supabase.from('salon_tables').select('id, items, order_type').in('id', virtuales);
     const porId = new Map((mesas ?? []).map((m) => [m.id, { items: m.items, order_type: m.order_type }]));
-    return data.map((t) => ({ ...t, mesa: porId.get(t.table_id) ?? null }));
+    return listas.map((t) => ({ ...t, mesa: porId.get(t.table_id) ?? null }));
 }
 
 export function useKitchenTickets() {

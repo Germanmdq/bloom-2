@@ -1155,8 +1155,12 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                 notes: notes || "",
             });
         } catch (ticketErr: any) {
-            console.error("⚠️ Error enviando ticket a cocina:", ticketErr.message);
-            // No bloqueamos — la mesa ya está guardada
+            // La mesa quedó guardada, pero la comanda no llegó: se avisa en lugar de decir "Enviado".
+            console.error("[POS] comanda", ticketErr?.message);
+            setFeedback({ message: `La mesa se guardó, pero la comanda no llegó a cocina: ${ticketErr?.message ?? "probá de nuevo"}`, type: 'error' });
+            setTimeout(() => setFeedback(null), 4000);
+            setIsFinishing(false);
+            return;
         }
 
         // Stock se descuenta solo al cobrar (finishOrder), no al mandar a cocina

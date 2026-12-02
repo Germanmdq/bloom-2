@@ -120,11 +120,11 @@ function MenuContent() {
   // Para llevar: retiro o delivery. En el local: siempre mesa.
   const [entrega, setEntrega] = useState<"retiro" | "delivery">("retiro");
   const orderModality: Entrega = modalidad === "local" ? "mesa" : entrega;
-  const [pagoElegido, setPaymentMethod] = useState<"cash" | "mercadopago">("cash");
+  const [pagoElegido, setPaymentMethod] = useState<"cash" | "card" | "mercadopago">("cash");
   // Pago online: solo para llevar y solo si está configurado en el servidor.
   const [pagoDisponible, setPagoDisponible] = useState(false);
   const pagoOnline = pagoDisponible && modalidad === "llevar";
-  const paymentMethod = pagoOnline ? pagoElegido : "cash";
+  const paymentMethod = pagoElegido === "mercadopago" && !pagoOnline ? "cash" : pagoElegido;
   useEffect(() => {
     fetch("/api/pagos/online").then((r) => r.json()).then((d) => setPagoDisponible(Boolean(d.disponible))).catch(() => {});
   }, []);
@@ -492,7 +492,7 @@ function MenuContent() {
         price: i.price,
       })),
       total: cartTotal,
-      payment_method: paymentMethod === "mercadopago" ? "MERCADO_PAGO" : "PENDING",
+      payment_method: paymentMethod === "mercadopago" ? "MERCADO_PAGO" : paymentMethod === "card" ? "CARD" : "CASH",
     };
 
     // 1. Si no hay conexión a internet, guardar de inmediato en la cola offline
@@ -1404,23 +1404,36 @@ function MenuContent() {
                   <div className="p-4 sm:p-5 bg-background-primary-default border-t border-border-table/25 space-y-2.5">
                     <div className="space-y-2 pb-1">
                       <p className="text-xs font-semibold text-text-primary">Forma de pago</p>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-3 gap-2">
                         <button
                           type="button"
+                          aria-pressed={paymentMethod === "cash"}
                           onClick={() => setPaymentMethod("cash")}
-                          className={`rounded-xl border-2 px-3 py-2.5 text-xs font-semibold transition-colors ${
+                          className={`rounded-xl border-2 px-2 py-2.5 text-sm font-semibold transition-colors ${
                             paymentMethod === "cash"
                               ? "border-accent-600 bg-accent-700 text-white"
                               : "border-border-table/40 text-text-secondary hover:border-accent-600/40"
                           }`}
                         >
-                          {orderModality === "retiro" ? "Efectivo al retirar" : "Efectivo"}
+                          Efectivo<span className="block text-xs font-medium">{orderModality === "retiro" ? " al retirar" : orderModality === "delivery" ? " al recibir" : " en la mesa"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={paymentMethod === "card"}
+                          onClick={() => setPaymentMethod("card")}
+                          className={`rounded-xl border-2 px-2 py-2.5 text-sm font-semibold transition-colors ${
+                            paymentMethod === "card"
+                              ? "border-accent-600 bg-accent-700 text-white"
+                              : "border-border-table/40 text-text-secondary hover:border-accent-600/40"
+                          }`}
+                        >
+                          Tarjeta<span className="block text-xs font-medium">{orderModality === "retiro" ? " al retirar" : orderModality === "delivery" ? " al recibir" : " en la mesa"}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setPaymentMethod("mercadopago")}
                           disabled={!pagoOnline}
-                          className={`disabled:opacity-60 rounded-xl border-2 px-3 py-2.5 text-xs font-semibold transition-colors ${
+                          className={`disabled:opacity-60 rounded-xl border-2 px-2 py-2.5 text-sm font-semibold transition-colors ${
                             paymentMethod === "mercadopago"
                               ? "border-[#009ee3] bg-[#e8f7ff] text-[#007eb8]"
                               : "border-border-table/40 text-text-secondary hover:border-[#009ee3]/50"

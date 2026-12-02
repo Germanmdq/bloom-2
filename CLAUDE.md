@@ -40,6 +40,8 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - **Mi cuenta** (`components/cuenta/VistaCuenta.tsx`) son 4 cards: pedido en curso, mis pedidos, cuenta corriente y mis datos. Es la misma pantalla que "Ver como lo ve el cliente".
 - **Nombres de pedidos:** siempre con `lib/orders/etiqueta.ts` ("Mesa 7", "Retiro · Ana", "Delivery · Ana") y `#numero_dia`. Los ids internos nunca se muestran. Mesas reales: `lib/mesas.ts`.
 - **Tiempo real:** todo canal se abre con `enVivo()` (`lib/supabase/en-vivo.ts`), que pone la sesión antes de suscribirse. El cliente usa `usePedidoEnVivo`.
+- **Pago y estado van por separado.** Web en efectivo o tarjeta: `payment_method` CASH o CARD, `paid=false`, sigue el circuito normal y se cobra al entregar ("Marcar cobrado" en Pedidos web, `/api/orders/paid`). A cuenta corriente: `cuenta_corriente=true` (necesita cliente). Solo Mercado Pago sin confirmar queda en `pending_payment`: no va a cocina y se puede cancelar.
+- **Personal:** se ingresa con teléfono y contraseña; los errores dicen qué pasó ("Contraseña incorrecta", "Ese teléfono no es del personal"). Las contraseñas usan `PasswordInput` (ojito, sin mayúscula ni corrección automática).
 - **Pago online:** solo para llevar y solo si está configurado en el servidor (`lib/payments/disponible.ts`). Un pedido sin pagar no va a cocina; entra cuando se aprueba el pago (`lib/orders/comanda.ts`).
 - Celular primero: lo esencial sin scroll, textos grandes y botones obvios.
 - **Deuda:** el cliente la ve solo en `/cuenta` → "Mi cuenta corriente", con tono neutro ("Saldo pendiente: $X"). En el panel, "Total adeudado" va solo en Clientes y en Informes. Nada de etiquetas de deuda en mesas ni POS.
@@ -95,6 +97,7 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - Login sin contraseña: quien conozca el teléfono de un cliente puede entrar a su cuenta (no hay código por SMS).
 - Migración `supabase/migrations/20261031000000_proveedores_gastos_os.sql` (proveedores, compras, gastos, pagos y registro de la API de Bloom OS): sin ejecutar, espera aprobación.
 - Ya aplicada en "bloom nuevo": `20261202000000_reservas_y_velocidad.sql` (2026-11-30).
+- Ya aplicada en "bloom nuevo": `20261204000000_pagos_avisos_y_estados.sql` (2026-12-01): tabla `menu_notifications` y mensajes claros en `cambiar_estado_pedido` (un pago online sin terminar se puede cancelar).
 - Ya aplicada en "bloom nuevo": `20261203000000_numero_de_pedido.sql` (2026-12-01): número corto por día (`orders.numero_dia`).
 - Ya aplicada en "bloom nuevo": `20261201000000_base_unificada.sql` (2026-11-30), con la primera copia verificada.
 - Ya aplicada: `20261027000000_acceso_clientes.sql` (RLS por cliente, 2026-10-30). Reversión en `~/Proyectos/bloom-2-backups/revertir-acceso-clientes.sql`.

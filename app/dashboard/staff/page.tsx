@@ -1,5 +1,6 @@
 "use client";
 
+import { PasswordInput } from "@/components/base/input/password-input";
 import { Button } from "@/components/base/buttons/button";
 import { InputBase } from "@/components/base/input/input";
 import { NativeSelect } from "@/components/base/select/native-select";
@@ -285,8 +286,8 @@ export default function StaffPage() {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-text-secondary mb-3 ml-1">Contraseña (mín. 10 caracteres)</label>
-                                    <InputBase
-                                        type="password" required minLength={10} autoComplete="new-password"
+                                    <PasswordInput
+                                        required minLength={10} autoComplete="new-password"
                                         value={newStaff.password}
                                         onChange={e => setNewStaff({ ...newStaff, password: e.target.value })}
                                         size="large" fieldClassName="w-full"
