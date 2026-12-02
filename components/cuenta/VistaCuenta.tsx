@@ -91,7 +91,7 @@ export function VistaCuenta({ cuenta, activo, pago, datos }: {
               {cuenta.movements.map((m) => (
                 <li key={m.id} className="flex items-center justify-between gap-3 py-2 text-base">
                   <span className="font-medium text-text-secondary">{fecha(m.date)}</span>
-                  <span className="min-w-0 flex-1 font-semibold text-text-primary">{m.type === "pago" ? "Abono" : "Pedido a cuenta"}</span>
+                  <span className="min-w-0 flex-1 font-semibold text-text-primary">{m.type === "pago" ? "Pago" : "Pedido a cuenta"}</span>
                   <span className="shrink-0 font-semibold text-text-primary">{m.type === "pago" ? "−" : "+"} {money(m.amount)}</span>
                 </li>
               ))}
