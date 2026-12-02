@@ -93,6 +93,7 @@ export async function POST(request: NextRequest) {
   }
 
   const fullName = String(body.fullName ?? "").trim().slice(0, 120);
+  const address = String(body.address ?? "").trim().slice(0, 200) || null;
   const service = createServiceRoleClient();
 
   // El personal se detecta acá pero se le pide contraseña; solo los clientes abren sesión sin ella.
@@ -145,7 +146,7 @@ export async function POST(request: NextRequest) {
 
   // Siempre cliente, nunca staff. No se envía `role`: queda el valor por defecto de la base.
   const { error: profileError } = await service.from("profiles").upsert(
-    { id: created.user.id, full_name: fullName, phone, is_customer: true },
+    { id: created.user.id, full_name: fullName, phone, is_customer: true, ...(address ? { default_address: address } : {}) },
     { onConflict: "id" },
   );
   if (profileError) {

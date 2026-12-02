@@ -537,6 +537,17 @@ function MenuContent() {
         }).catch(() => {});
       }
     }
+    if (!account && customerName.trim() && customerPhone.trim()) {
+      fetch("/api/auth/phone-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: customerPhone.trim(),
+          fullName: customerName.trim(),
+          address: deliveryAddress.trim() || undefined,
+        }),
+      }).catch(() => {});
+    }
 
     // 1. Si no hay conexión a internet, guardar de inmediato en la cola offline
     if (typeof navigator !== "undefined" && !navigator.onLine) {
