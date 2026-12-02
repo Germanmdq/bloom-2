@@ -150,6 +150,8 @@ function MenuContent() {
     let cancelled = false;
     (async () => {
       try {
+        const savedAddr = typeof window !== "undefined" ? localStorage.getItem("bloom_delivery_address") : null;
+        if (savedAddr) setDeliveryAddress((v) => v || savedAddr);
         const res = await fetch("/api/cuenta", { cache: "no-store" });
         if (!res.ok) return;
         const json = await res.json();
@@ -523,6 +525,19 @@ function MenuContent() {
       payment_method: paymentMethod === "mercadopago" ? "MERCADO_PAGO" : paymentMethod === "cc" ? "CUENTA_CORRIENTE" : "CASH",
     };
 
+    if (orderModality === "delivery" && deliveryAddress.trim()) {
+      const cleanAddr = deliveryAddress.trim();
+      try { localStorage.setItem("bloom_delivery_address", cleanAddr); } catch {}
+      if (account && !account.address) {
+        setAccount((prev) => (prev ? { ...prev, address: cleanAddr } : prev));
+        fetch("/api/cuenta", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ address: cleanAddr }),
+        }).catch(() => {});
+      }
+    }
+
     // 1. Si no hay conexión a internet, guardar de inmediato en la cola offline
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       if (paymentMethod === "mercadopago") {
@@ -534,7 +549,6 @@ function MenuContent() {
       setOrderSuccess(true);
       setCart([]);
       setCustomerName("");
-      setDeliveryAddress("");
       setCustomerPhone("");
       setOrderNotes("");
       toast.warning("¡Pedido guardado sin conexión! 📶", {
@@ -595,7 +609,6 @@ function MenuContent() {
       window.dispatchEvent(new Event(PEDIDO_ENVIADO));
       setOrderSuccess(true);
       setCustomerName("");
-      setDeliveryAddress("");
       setCustomerPhone("");
       toast.success(
         orderModality === "mesa"
@@ -616,7 +629,6 @@ function MenuContent() {
       setOrderSuccess(true);
       setCart([]);
       setCustomerName("");
-      setDeliveryAddress("");
       setCustomerPhone("");
       setOrderNotes("");
       toast.warning("Fallo de red: Pedido guardado localmente 📶", {
