@@ -3,6 +3,8 @@
 import { InputBase } from "@/components/base/input/input";
 import { Button } from "@/components/base/buttons/button";
 import { enVivo } from "@/lib/supabase/en-vivo";
+import { PestanasPedidos, usePestana } from "@/components/dashboard/PestanasPedidos";
+import { ListaPedidosWeb } from "@/components/dashboard/ListaPedidosWeb";
 import { mesaVisible } from "@/lib/orders/etiqueta";
 import { normalizePhone, PHONE_ERROR } from "@/lib/phone";
 import { motion, AnimatePresence } from "framer-motion";
@@ -67,6 +69,7 @@ export default function TablesPage() {
         window.history.replaceState(window.history.state, '', `${window.location.pathname}${search ? `?${search}` : ''}`);
     }, [tables, webOrders]);
     const [mounted, setMounted] = useState(false);
+    const [pestana, setPestana] = usePestana();
 
     // Toast de nuevo pedido
     type OrderToast = { id: string; customer_name: string; total: number; order_type: string; delivery_type?: string; table_id?: number | null; };
@@ -559,7 +562,7 @@ export default function TablesPage() {
         return idStr.includes(q) || name.includes(q) || orderLabel.includes(q);
     });
 
-    const filteredWebOrders = webOrders.filter(o => {
+    const filteredWebOrders = webOrders.filter(() => false).filter(o => {
         if (!tableSearch.trim()) return true;
         const q = tableSearch.toLowerCase();
         const idStr = String(o.id);
@@ -674,43 +677,7 @@ export default function TablesPage() {
 
     return (
         <div className="relative min-h-full">
-            {/* 🔔 Toasts de nuevos pedidos */}
-            <AnimatePresence>
-                {newOrderToasts.map((toast) => {
-                    const isDelivery = toast.delivery_type === 'delivery' || toast.order_type === 'DELIVERY';
-                    const isTakeaway = toast.delivery_type === 'takeaway' || toast.order_type === 'TAKEAWAY';
-                    const label = isDelivery ? '🛵 Delivery' : isTakeaway ? '🏃 Retiro' : `🍽️ ${mesaVisible(toast.table_id) ? `Mesa ${toast.table_id}` : 'Mostrador'}`;
-                    const bg = isDelivery ? 'from-red-500 to-rose-600' : isTakeaway ? 'from-amber-500 to-orange-500' : 'from-emerald-500 to-green-600';
-                    return (
-                        <motion.div
-                            key={toast.id}
-                            initial={{ opacity: 0, y: -60, x: 20 }}
-                            animate={{ opacity: 1, y: 0, x: 0 }}
-                            exit={{ opacity: 0, y: -60, x: 20 }}
-                            transition={{ type: 'spring', damping: 20, stiffness: 200 }}
-                            className={`fixed top-4 right-4 z-[999] bg-gradient-to-br ${bg} text-white rounded-2xl shadow-dropdown px-5 py-4 min-w-[260px] max-w-[320px] cursor-pointer select-none`}
-                            onClick={() => setNewOrderToasts(prev => prev.filter(t => t.id !== toast.id))}
-                        >
-                            <div className="flex items-center gap-3">
-                                <div className="text-2xl">🔔</div>
-                                <div className="flex-1">
-                                    <p className="text-xs font-semibold opacity-80 mb-0.5">{label} — Nuevo pedido</p>
-                                    <p className="font-semibold text-base leading-tight">{toast.customer_name}</p>
-                                    <p className="text-sm font-semibold opacity-90 mt-0.5">${toast.total.toLocaleString('es-AR')}</p>
-                                </div>
-                                <button className="opacity-60 hover:opacity-100 text-white">✕</button>
-                            </div>
-                            {/* Barra de progreso */}
-                            <motion.div
-                                className="absolute bottom-0 left-0 h-1 rounded-b-2xl bg-white/40"
-                                initial={{ width: '100%' }}
-                                animate={{ width: '0%' }}
-                                transition={{ duration: 6, ease: 'linear' }}
-                            />
-                        </motion.div>
-                    );
-                })}
-            </AnimatePresence>
+            {/* Los pedidos nuevos se avisan con el aviso grande del panel (PedidosSinTomar). */}
 
 
             {/* New Table Modal */}
@@ -1102,7 +1069,8 @@ export default function TablesPage() {
                 </div>
             </div>
 
-            {loading && tables.length === 0 ? (
+            <PestanasPedidos valor={pestana} onCambio={setPestana} mesasOcupadas={activeTablesCount} />
+            {pestana !== "salon" ? <ListaPedidosWeb tipo={pestana} /> : loading && tables.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-40 gap-4">
                     <IconLoader2 className="animate-spin text-text-tertiary" size={64} />
                     <p className="text-text-secondary font-semibold text-xs">Sincronizando salón...</p>

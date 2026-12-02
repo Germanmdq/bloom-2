@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ComparisonType } from "@/components/dashboard/SalesComparisonPanel";
 import { useAvisoReservas } from "./useReservasPendientes";
 import { PedidosSinTomar, PedidosWebProvider } from "./PedidosWeb";
+import { AvisosDelSistema } from "./AvisosDelSistema";
 import "@/app/dashboard/dashboard.css";
 
 const SalesComparisonPanel = dynamic(() => import("@/components/dashboard/SalesComparisonPanel").then((m) => m.SalesComparisonPanel), { ssr: false });
@@ -77,12 +78,13 @@ export function DashboardClientLayout({
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-600 text-xs font-semibold text-white">B</div>
           </header>
           <div className="mx-auto min-h-[calc(100%-4rem)] max-w-7xl p-4 pb-20 md:p-8 md:pb-8">
-            <PedidosSinTomar oculto={pathname === "/dashboard/pedidos"} />
+            <AvisosDelSistema />
             {children}
           </div>
         </main>
         <MobileBottomNav onMoreClick={() => setSidebarOpen(true)} />
       </div>
+      <PedidosSinTomar />
 
       {comparisonPanel && (
         <SalesComparisonPanel comparisonType={comparisonPanel} onClose={() => setComparisonPanel(null)} />

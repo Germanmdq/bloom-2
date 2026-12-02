@@ -37,6 +37,8 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - **Sesión:** dura hasta "Cerrar sesión" (al final de Mi cuenta, con confirmación; es la única salida). `proxy.ts` vuelve a escribir la cookie con 400 días en cada pantalla, porque Safari recorta a 7 días las que escribe la página. En iPhone, la app instalada tiene su propia sesión: se entra una vez ahí.
 - **Saldo del cliente:** si no debe, Mi cuenta no muestra nada de la cuenta corriente; si debe, "Tenés un saldo de $X" (mismo `profiles.balance` que el panel).
 - **Personal:** se ingresa con teléfono y contraseña; el teléfono de una cuenta del personal tiene prioridad sobre fichas de clientes con el mismo número (dos del personal no pueden compartirlo). En Personal se cargan teléfono y contraseña de cada uno; los errores dicen qué pasó ("Contraseña incorrecta", "Ese teléfono no es del personal"). Las contraseñas usan `PasswordInput` (ojito, sin mayúscula ni corrección automática).
+- **Aviso de pedido nuevo** (`PedidosSinTomar` en el layout del panel): tarjeta mediana centrada con fondo oscuro, persistente (no se cierra sola, ni tocando afuera, ni al cambiar de pantalla), suena cada 5 s hasta "Aceptar pedido"; con varios, el más viejo y "1 de N". Con la pestaña de fondo: el título titila y sale una notificación del sistema (`requireInteraction`), y por push (`push_staff`, se envía desde `enviarACocina`). El permiso se pide una vez con un cartel (`AvisosDelSistema`).
+- **Pestañas de pedidos** (Mesas y Pedidos web): Salón · Retiro · Delivery (`lib/orders/pestana.ts`). Salón son las mesas de siempre; Retiro y Delivery, las tarjetas de pedidos web. Se recuerda la última; al aceptar un pedido se abre la suya.
 - **Pago online:** solo para llevar y solo si está configurado en el servidor (`lib/payments/disponible.ts`). Un pedido sin pagar no va a cocina; entra cuando se aprueba el pago (`lib/orders/comanda.ts`).
 - Celular primero: lo esencial sin scroll, textos grandes y botones obvios.
 - **Deuda:** el cliente la ve solo en `/cuenta` → "Mi cuenta corriente", con tono neutro ("Saldo pendiente: $X"). En el panel, "Total adeudado" va solo en Clientes y en Informes. Nada de etiquetas de deuda en mesas ni POS.
@@ -91,6 +93,8 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - Login sin contraseña: quien conozca el teléfono de un cliente puede entrar a su cuenta (no hay código por SMS).
 - Migración `supabase/migrations/20261031000000_proveedores_gastos_os.sql` (proveedores, compras, gastos, pagos y registro de la API de Bloom OS): sin ejecutar, espera aprobación.
 - Ya aplicada en "bloom nuevo": `20261202000000_reservas_y_velocidad.sql` (2026-11-30).
+- Ya aplicada en "bloom nuevo": `20261205000000_push_personal.sql` (2026-12-02): suscripciones push del personal.
+- Importados en "bloom nuevo" (2026-12-02): los 100 pedidos que el local cargó en "bloom final" después de la copia (1/12 y 2/12 hasta las 9:25), con saldos verificados.
 - Ya aplicada en "bloom nuevo": `20260929000000_invoice_capture_qr.sql` (2026-12-02): carga de facturas por QR (Compras).
 - Ya aplicada en "bloom nuevo": `20261204000000_pagos_avisos_y_estados.sql` (2026-12-01): tabla `menu_notifications` y mensajes claros en `cambiar_estado_pedido` (un pago online sin terminar se puede cancelar).
 - Ya aplicada en "bloom nuevo": `20261203000000_numero_de_pedido.sql` (2026-12-01): número corto por día (`orders.numero_dia`).

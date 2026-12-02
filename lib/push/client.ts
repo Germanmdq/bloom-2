@@ -39,3 +39,20 @@ export async function activarPush(orderId: string): Promise<EstadoPush> {
   if (!res.ok) throw new Error("No se pudo activar el aviso");
   return "activo";
 }
+
+/** Suscribe este navegador del personal a los avisos de pedidos nuevos (el permiso ya tiene que estar dado). */
+export async function suscribirPushStaff() {
+  if (!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || !("serviceWorker" in navigator) || !("PushManager" in window)) return false;
+  if (Notification.permission !== "granted") return false;
+  const reg = await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+  await navigator.serviceWorker.ready;
+  const sub =
+    (await reg.pushManager.getSubscription()) ??
+    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: clave(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) }));
+  const res = await fetch("/api/push/staff", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ subscription: sub.toJSON() }),
+  });
+  return res.ok;
+}

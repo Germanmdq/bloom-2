@@ -4,6 +4,8 @@ import { Button } from "@/components/base/buttons/button";
 import { etiquetaPedido, numeroPedido } from "@/lib/orders/etiqueta";
 import { enVivo } from "@/lib/supabase/en-vivo";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { irAPestana, pestanaDe } from "@/lib/orders/pestana";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { IconBellRinging, IconLoader2, IconShoppingBag, IconVolumeOff } from "@tabler/icons-react";
 import { toast } from "sonner";
@@ -103,6 +105,43 @@ export function PedidosWebProvider({ children }: { children: React.ReactNode }) 
 
   const sinTomar = useMemo(() => activos.filter((p) => normalizarEstado(p.status) === "recibido"), [activos]);
   const haySinTomar = sinTomar.length > 0;
+
+  // Pestaña de fondo: el título titila hasta que alguien acepta.
+  const primero = sinTomar[0];
+  useEffect(() => {
+    if (!primero) return;
+    const original = document.title.startsWith("🔔") ? "Bloom" : document.title;
+    const aviso = `🔔 Pedido nuevo ${numeroPedido(primero)}`.trim();
+    let alterna = false;
+    document.title = aviso;
+    const t = setInterval(() => {
+      alterna = !alterna;
+      document.title = document.visibilityState === "visible" ? aviso : alterna ? aviso : "Bloom";
+    }, 1000);
+    return () => { clearInterval(t); document.title = original; };
+  }, [primero]);
+
+  // Notificación del sistema (queda en pantalla hasta tocarla) para cada pedido nuevo, si la pestaña no está a la vista.
+  const notificados = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    for (const p of sinTomar) {
+      if (notificados.current.has(p.id)) continue;
+      notificados.current.add(p.id);
+      if (Notification.permission !== "granted") continue;
+      if (document.visibilityState === "visible" && document.hasFocus()) continue;
+      void mostrarNotificacion(p);
+    }
+  }, [sinTomar]);
+  useEffect(() => {
+    // Al volver a la pestaña, las notificaciones de pedidos ya vistos se pueden reemitir si siguen sin aceptar.
+    const alOcultar = () => {
+      if (document.visibilityState !== "hidden" || !("Notification" in window) || Notification.permission !== "granted") return;
+      for (const p of sinTomar) void mostrarNotificacion(p);
+    };
+    document.addEventListener("visibilitychange", alOcultar);
+    return () => document.removeEventListener("visibilitychange", alOcultar);
+  }, [sinTomar]);
 
   useEffect(() => {
     if (!haySinTomar) return;
@@ -319,13 +358,36 @@ export function PedidoWebCard({ pedido: p }: { pedido: PedidoWeb }) {
   );
 }
 
+/** Título y texto de la notificación del sistema de un pedido nuevo (misma etiqueta que el push: no se duplican). */
+export async function mostrarNotificacion(p: PedidoWeb) {
+  const titulo = `🔔 Pedido nuevo ${numeroPedido(p)}`.trim();
+  const cuerpo = `${etiquetaPedido(p)} · ${formatARS(p.total)}`;
+  const url = `/dashboard/tables?pestana=${pestanaDe(p)}`;
+  const opciones: NotificationOptions & { renotify?: boolean } = {
+    body: cuerpo, tag: `nuevo-${p.id}`, requireInteraction: true, renotify: true,
+    icon: "/icons/icon-192x192.png", badge: "/icons/icon-192x192.png", data: { url },
+  };
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) { await reg.showNotification(titulo, opciones); return; }
+  } catch {}
+  try {
+    const n = new Notification(titulo, opciones);
+    n.onclick = () => { window.focus(); n.close(); };
+  } catch {}
+}
+
 /**
- * Aviso de pedido nuevo: chico, abajo en el celular y arriba a la derecha en la compu. Suena hasta que alguien toca
- * "Aceptar" (toma el pedido). Si entran varios, se ven dos y un contador.
+ * Aviso de pedido nuevo: tarjeta mediana en el centro, con fondo oscurecido. No se cierra sola, ni tocando afuera,
+ * ni al cambiar de pantalla (vive en el layout del panel). Suena cada 5 s hasta "Aceptar pedido".
+ * Si hay varios, muestra el más viejo y "1 de 3 pedidos nuevos".
  */
-export function PedidosSinTomar({ oculto = false }: { oculto?: boolean }) {
+export function PedidosSinTomar() {
   const { sinTomar, cambiar, ocupado } = usePedidosWeb();
+  const router = useRouter();
+  const [detalle, setDetalle] = useState(false);
   const [bloqueado, setBloqueado] = useState(false);
+  const p = sinTomar[0];
 
   // El navegador no deja sonar nada hasta el primer toque en la página.
   useEffect(() => {
@@ -336,57 +398,73 @@ export function PedidosSinTomar({ oculto = false }: { oculto?: boolean }) {
     window.addEventListener("pointerdown", listo, { once: true });
     return () => window.removeEventListener("pointerdown", listo);
   }, []);
+  useEffect(() => setDetalle(false), [p?.id]);
 
-  if (sinTomar.length === 0 && !bloqueado) return null;
-  const visibles = oculto ? [] : sinTomar.slice(0, 2);
-  const resto = sinTomar.length - visibles.length;
+  if (!p) return null;
+  const items = (Array.isArray(p.items) ? p.items : []).filter((i) => !i?.is_meta && i?.id !== "meta-customer");
+  const delivery = esDelivery(p);
+  const aceptar = async () => {
+    const destino = pestanaDe(p);
+    await cambiar(p, "tomado");
+    irAPestana(destino);
+    router.push(`/dashboard/tables?pestana=${destino}`);
+  };
 
   return (
-    <div
-      role="region"
-      aria-label="Pedidos nuevos"
-      className="pointer-events-none fixed inset-x-3 bottom-20 z-[90] flex flex-col items-stretch gap-2 md:inset-x-auto md:bottom-auto md:right-4 md:top-20 md:w-[360px]"
-    >
-      {bloqueado && (
-        <button
-          onClick={() => soundAlerts.playOrderAlert()}
-          className="pointer-events-auto flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-200 px-3 text-sm font-semibold text-amber-950 shadow-dropdown"
-        >
-          <IconVolumeOff size={18} /> Tocá acá para activar el sonido
-        </button>
-      )}
-      {visibles.map((p) => (
-        <div key={p.id} role="alert" data-aviso={p.id} className="pointer-events-auto rounded-xl border border-red-200 bg-background-primary-default p-3 shadow-dropdown">
-          <div className="flex items-center gap-2">
-            <IconBellRinging size={20} className="shrink-0 text-red-600" />
-            <p className="min-w-0 flex-1 truncate text-base font-semibold text-text-primary">
-              {numeroPedido(p)} · {etiquetaPedido(p)}
-            </p>
-            <span className="shrink-0 text-base font-semibold text-text-primary">{formatARS(p.total)}</span>
-          </div>
-          <div className="mt-2 grid grid-cols-[1fr_1fr_auto] gap-2">
-            <Button disabled={ocupado === p.id} onClick={() => void cambiar(p, "tomado")} variant="primary" size="large" type="button">
-              {ocupado === p.id ? <IconLoader2 className="size-5 animate-spin" /> : "Aceptar"}
-            </Button>
-            <Link href="/dashboard/pedidos" className="flex min-h-12 items-center justify-center rounded-xl border border-border-button-default bg-background-primary-default text-base font-medium text-text-primary shadow-xs">
-              Ver
-            </Link>
-            <button
-              type="button"
-              disabled={ocupado === p.id}
-              onClick={() => { if (window.confirm(`¿Cancelar el pedido ${numeroPedido(p)} de ${etiquetaPedido(p)}?`)) void cambiar(p, "cancelado"); }}
-              className="min-h-12 rounded-xl px-2 text-sm font-semibold text-red-700 hover:bg-red-50"
-            >
-              Cancelar
-            </button>
-          </div>
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60 p-3 sm:p-6" data-aviso-fondo>
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="aviso-pedido-titulo"
+        data-aviso={p.id}
+        className="flex max-h-[92dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl bg-background-primary-default shadow-dropdown"
+      >
+        <div className="flex items-center gap-3 bg-red-600 px-5 py-3 text-white">
+          <IconBellRinging size={26} className="shrink-0 animate-pulse" />
+          <p className="flex-1 text-lg font-semibold">Pedido nuevo</p>
+          {sinTomar.length > 1 && <span className="rounded-full bg-white/20 px-3 py-1 text-sm font-semibold">1 de {sinTomar.length} pedidos nuevos</span>}
         </div>
-      ))}
-      {resto > 0 && (
-        <Link href="/dashboard/pedidos" className="pointer-events-auto flex min-h-11 items-center justify-center rounded-xl bg-red-600 px-3 text-sm font-semibold text-white shadow-dropdown">
-          {oculto ? `${sinTomar.length} pedido${sinTomar.length === 1 ? "" : "s"} sin aceptar` : `y ${resto} más sin aceptar`}
-        </Link>
-      )}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <p id="aviso-pedido-titulo" className="text-5xl font-semibold leading-none text-text-primary">{numeroPedido(p) || "Nuevo"}</p>
+          <p className="mt-2 text-xl font-semibold text-text-primary">{etiquetaPedido(p)}</p>
+          {delivery && p.delivery_info && <p className="mt-1 text-base font-medium text-text-secondary">📍 {p.delivery_info}</p>}
+          <ul className="mt-4 space-y-2 border-t border-border-table pt-3">
+            {items.map((i, n) => (
+              <li key={n} className="flex items-start gap-3 text-lg">
+                <span className="shrink-0 rounded-lg bg-background-secondary-default px-2 font-semibold text-text-primary">{Number(i.quantity) || 1}×</span>
+                <span className="min-w-0 flex-1 break-words font-medium text-text-primary">
+                  {i.name}
+                  {detalle && (i.observations || i.notes) && <span className="block text-base text-amber-800">{i.observations || i.notes}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex items-end justify-between gap-3 border-t border-border-table pt-3">
+            <span className="text-base font-semibold text-text-secondary">{textoPago(p)}</span>
+            <span className="text-2xl font-semibold text-text-primary">{formatARS(p.total)}</span>
+          </div>
+          {detalle && (
+            <dl className="mt-3 space-y-1 rounded-xl bg-background-secondary-default p-3 text-base">
+              <div><dt className="inline font-semibold text-text-secondary">Hora: </dt><dd className="inline text-text-primary">{new Date(p.created_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}</dd></div>
+              {p.customer_phone && <div><dt className="inline font-semibold text-text-secondary">Teléfono: </dt><dd className="inline"><a className="font-semibold text-accent-700 underline" href={`tel:${p.customer_phone}`}>{p.customer_phone}</a></dd></div>}
+              {p.payment_notes && <div><dt className="inline font-semibold text-text-secondary">Nota: </dt><dd className="inline text-text-primary">{p.payment_notes}</dd></div>}
+            </dl>
+          )}
+          {bloqueado && (
+            <button type="button" onClick={() => soundAlerts.playOrderAlert()} className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-200 px-3 text-sm font-semibold text-amber-950">
+              <IconVolumeOff size={18} /> Tocá acá para activar el sonido
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-[2fr_1fr] gap-2 border-t border-border-table p-4">
+          <Button type="button" variant="primary" size="large" disabled={ocupado === p.id} onClick={() => void aceptar()} className="min-h-14 text-lg">
+            {ocupado === p.id ? <IconLoader2 className="size-5 animate-spin" /> : "Aceptar pedido"}
+          </Button>
+          <Button type="button" variant="secondary" size="large" onClick={() => setDetalle((v) => !v)} className="min-h-14">
+            {detalle ? "Menos detalle" : "Ver detalle"}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

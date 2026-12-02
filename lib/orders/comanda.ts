@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { after } from "next/server";
+import { avisarStaffPedidoNuevo } from "@/lib/push/server";
 
 type PedidoParaCocina = {
   id: string;
@@ -28,4 +30,6 @@ export async function enviarACocina(db: SupabaseClient, o: PedidoParaCocina, not
     notes: notas || null,
   });
   if (error) console.error("[cocina]", error.message);
+  // Pedido que entra a cocina = pedido nuevo para el personal: aviso push (aunque no tengan Bloom a la vista).
+  after(() => avisarStaffPedidoNuevo(db, o.id));
 }

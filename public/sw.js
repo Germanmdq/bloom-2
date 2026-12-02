@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bloom-pwa-v11';
+const CACHE_NAME = 'bloom-pwa-v12';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
@@ -143,6 +143,7 @@ self.addEventListener('push', (event) => {
       badge: '/icons/icon-192x192.png',
       tag: data.tag || 'bloom-pedido',
       renotify: true,
+      requireInteraction: Boolean(data.requireInteraction),
       vibrate: [200, 100, 200],
       data: { url: data.url || '/mi-pedido' }
     })
@@ -155,6 +156,11 @@ self.addEventListener('notificationclick', (event) => {
   if (target.origin !== self.location.origin) return;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      // Aviso del personal: se trae al frente la pestaña del panel que ya esté abierta (el aviso del pedido está ahí).
+      if (target.pathname.startsWith('/dashboard')) {
+        const panel = clients.find((c) => new URL(c.url).pathname.startsWith('/dashboard'));
+        if (panel) return panel.focus();
+      }
       const abierta = clients.find((c) => new URL(c.url).pathname === target.pathname);
       return abierta ? abierta.focus() : self.clients.openWindow(target.href);
     })

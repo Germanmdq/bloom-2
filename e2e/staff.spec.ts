@@ -96,15 +96,23 @@ async function circuito(browser: Browser, forma: "retiro" | "delivery") {
   await cuenta.goto("/cuenta");
   await cuenta.evaluate(() => ((window as any).__sinRecargar = true));
 
-  // Pop-up chico en la compu, sin tapar la pantalla
-  const aviso = duenio.locator(`[data-aviso="${id}"]`);
+  // Aviso mediano, centrado y persistente (si hay otros pedidos nuevos, este puede estar detrás: se aceptan en orden)
+  const aviso = duenio.locator("[data-aviso]");
   await expect(aviso).toBeVisible({ timeout: 30_000 });
   const caja = (await aviso.boundingBox())!;
-  expect(caja.height).toBeLessThan(200);
-  expect(caja.width).toBeLessThan(420);
+  expect(caja.width).toBeLessThanOrEqual(481);
+  expect(Math.abs(caja.x + caja.width / 2 - 720)).toBeLessThan(5);
+  await duenio.mouse.click(5, 5);
+  await duenio.keyboard.press("Escape");
+  await expect(aviso).toBeVisible();
+  await duenio.goto("/dashboard/reports");
+  await expect(aviso).toBeVisible();
+  await expect(duenio.locator(`[data-aviso="${id}"]`)).toBeVisible({ timeout: 60_000 });
   await expect(aviso).toContainText(forma === "retiro" ? "Retiro · " : "Delivery · ");
-  await aviso.getByRole("button", { name: "Aceptar" }).click();
-  await expect(aviso).toHaveCount(0);
+  await aviso.getByRole("button", { name: "Aceptar pedido" }).click();
+  await expect(duenio.locator(`[data-aviso="${id}"]`)).toHaveCount(0);
+  await expect(duenio).toHaveURL(new RegExp(`/dashboard/tables\\?pestana=${forma}`));
+  await expect(duenio.locator(`[data-pestana="${forma}"]`)).toHaveAttribute("aria-selected", "true");
   await expect(cuenta.locator("[data-sonner-toast]", { hasText: "¡Bloom tomó tu pedido!" }).first()).toBeVisible();
 
   // Avanzar desde la lista de pedidos en la compu
