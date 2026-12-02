@@ -1041,8 +1041,11 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
             // ── INVENTARIO: una sola llamada para todo el pedido, sin frenar el cierre ──
             void supabase
                 .rpc('descontar_stock_venta', { p_items: cart, p_web: Boolean(webOrderId || currentWebOrderId) })
-                .then(({ error: stockErr }) => {
+                .then(async ({ error: stockErr }) => {
                     if (stockErr) console.error('[Stock] Error inventario:', stockErr.message);
+                    // Pedido web cobrado acá: queda marcado para no volver a descontar (al editarlo se ajusta solo la diferencia).
+                    const idWeb = webOrderId || currentWebOrderId;
+                    if (!stockErr && idWeb) await supabase.from('orders').update({ stock_descontado: true }).eq('id', idWeb);
                     queryClient.invalidateQueries({ queryKey: ['insumos'] });
                     queryClient.invalidateQueries({ queryKey: ['stock'] });
                     queryClient.invalidateQueries({ queryKey: ['stock-bajo'] });
@@ -1694,7 +1697,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
 
         return (
             <>
-            <div className="fixed inset-x-0 top-0 bottom-16 md:bottom-0 z-[40] flex flex-col bg-background-secondary-default text-text-primary">
+            <div data-bajo-aviso className="fixed inset-x-0 top-0 bottom-16 md:bottom-0 z-[40] flex flex-col bg-background-secondary-default text-text-primary">
                 {/* ── PANTALLA DE LA MESA ── */}
                 <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-border-table/50 bg-background-primary-default px-2.5">
                     <button

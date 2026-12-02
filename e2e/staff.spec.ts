@@ -96,31 +96,40 @@ async function circuito(browser: Browser, forma: "retiro" | "delivery") {
   await cuenta.goto("/cuenta");
   await cuenta.evaluate(() => ((window as any).__sinRecargar = true));
 
-  // Aviso mediano, centrado y persistente (si hay otros pedidos nuevos, este puede estar detrás: se aceptan en orden)
+  // Banda arriba, sin fondo oscuro: mientras está, se puede seguir usando el panel.
   const aviso = duenio.locator("[data-aviso]");
   await expect(aviso).toBeVisible({ timeout: 30_000 });
   const caja = (await aviso.boundingBox())!;
-  expect(caja.width).toBeLessThanOrEqual(481);
+  expect(caja.width).toBeLessThanOrEqual(561);
+  expect(caja.y).toBeLessThan(20);
   expect(Math.abs(caja.x + caja.width / 2 - 720)).toBeLessThan(5);
-  await duenio.mouse.click(5, 5);
+  await expect(duenio.locator("[data-aviso-fondo]")).toHaveCount(0);
   await duenio.keyboard.press("Escape");
   await expect(aviso).toBeVisible();
   await duenio.goto("/dashboard/reports");
   await expect(aviso).toBeVisible();
   await expect(duenio.locator(`[data-aviso="${id}"]`)).toBeVisible({ timeout: 60_000 });
   await expect(aviso).toContainText(forma === "retiro" ? "Retiro · " : "Delivery · ");
-  await aviso.getByRole("button", { name: "Aceptar pedido" }).click();
+  await aviso.getByRole("button", { name: "Ver" }).click();
+  await expect(duenio.locator("[data-aviso-detalle]")).toBeVisible();
+  await aviso.getByRole("button", { name: "Aceptar" }).click();
   await expect(duenio.locator(`[data-aviso="${id}"]`)).toHaveCount(0);
   await expect(duenio).toHaveURL(new RegExp(`/dashboard/tables\\?pestana=${forma}`));
   await expect(duenio.locator(`[data-pestana="${forma}"]`)).toHaveAttribute("aria-selected", "true");
-  await expect(cuenta.locator("[data-sonner-toast]", { hasText: "¡Bloom tomó tu pedido!" }).first()).toBeVisible();
+  await expect(cuenta.locator("[data-sonner-toast]", { hasText: "¡Bloom tomó tu pedido y ya lo estamos preparando!" }).first()).toBeVisible();
 
-  // Avanzar desde la lista de pedidos en la compu
+  // Tarjeta compacta: un solo botón; se despliega y se pliega. Sin "En preparación".
   await duenio.goto("/dashboard/pedidos");
   const tarjeta = duenio.locator(`[data-pedido="${id}"]`);
+  await expect(tarjeta.getByRole("button", { name: "En preparación" })).toHaveCount(0);
+  await tarjeta.locator("button[aria-expanded]").first().click();
+  await expect(tarjeta).toHaveAttribute("data-abierta", "true");
+  await expect(tarjeta.getByRole("button", { name: "Editar pedido" })).toBeVisible();
+  await tarjeta.locator("button[aria-expanded]").first().click();
+  await expect(tarjeta).toHaveAttribute("data-abierta", "false");
   const pasos = forma === "delivery"
-    ? [["En preparación", "Lo estamos preparando"], ["En camino", "Tu pedido va en camino"], ["Entregado", "¡Listo, que lo disfrutes!"]]
-    : [["En preparación", "Lo estamos preparando"], ["Listo", "Pronto te lo alcanzamos"], ["Entregado", "¡Listo, que lo disfrutes!"]];
+    ? [["En camino", "Tu pedido va en camino"], ["Entregado", "¡Listo, que lo disfrutes!"]]
+    : [["Listo", "Pronto te lo alcanzamos"], ["Entregado", "¡Listo, que lo disfrutes!"]];
   for (const [boton, mensaje] of pasos) {
     await tarjeta.getByRole("button", { name: boton, exact: true }).click();
     await expect(cuenta.locator("[data-sonner-toast]", { hasText: mensaje }).first()).toBeVisible();

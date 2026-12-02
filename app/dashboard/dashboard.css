@@ -33,4 +33,10 @@
     .dashboard-scope textarea {
         font-size: max(16px, 1em);
     }
+
+    /* Celular: la banda de pedido nuevo corre la pantalla hacia abajo en vez de taparla. */
+    @media (max-width: 639px) {
+        html[data-aviso-activo] body { padding-top: var(--aviso-alto, 0px); }
+        html[data-aviso-activo] [data-bajo-aviso] { top: var(--aviso-alto, 0px); }
+    }
 }

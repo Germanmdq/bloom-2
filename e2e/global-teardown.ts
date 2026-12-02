@@ -23,6 +23,10 @@ export default async function globalTeardown() {
             from public.orders o cross join jsonb_array_elements(o.items) i join public.products p on p.name = i->>'name'
             where o.id = any(ped) and not o.es_comanda group by 1) v
       where c.id = v.category_id;
+    -- Stock: lo que descontaron los pedidos de prueba cobrados vuelve a su lugar.
+    perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+    perform public.ajustar_stock((select coalesce(jsonb_object_agg(k, -(v::numeric)), '{}'::jsonb) from jsonb_each_text(public.cantidades_por_producto(o.items)) e(k, v)), o.origen = 'web')
+      from public.orders o where o.id = any(ped) and o.stock_descontado;
     delete from public.kitchen_tickets where order_id = any(ped);
     delete from public.push_subscriptions s where to_jsonb(s)->>'order_id' in (select unnest(ped)::text);
     delete from public.orders where id = any(ped);

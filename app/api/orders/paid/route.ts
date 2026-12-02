@@ -65,6 +65,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    // Cobrado: el stock del pedido se descuenta una sola vez (si ya se había descontado, no hace nada).
+    if (patch.paid === true) {
+      const { error: stockErr } = await supabase.rpc("cobrar_stock_pedido", { p_id: orderId });
+      if (stockErr) console.error("[orders/paid] stock", stockErr.message);
+    }
+
     // Si la orden se está marcando como pagada, intentar liberar la mesa de forma segura
     if (patch.paid === true) {
       await supabase.rpc('release_table_for_paid_order', { p_order_id: orderId })

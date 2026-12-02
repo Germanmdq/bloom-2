@@ -45,3 +45,35 @@ export function pedido(id: string) {
 export function cambiarEstado(id: string, estado: string) {
   sql(`update public.orders set status='${estado.replace(/\W/g, "")}' where id='${id.replace(/[^0-9a-f-]/gi, "")}' and customer_name like '${NOMBRE_PRUEBA}%' and origen='web'`, true);
 }
+
+/** Edita un pedido de prueba con `editar_pedido`, como lo hace el panel (pero con permiso de servidor). */
+export function editarPedido(id: string, items: unknown[], nota: string) {
+  const limpio = id.replace(/[^0-9a-f-]/gi, "");
+  const json = JSON.stringify(items).replaceAll("$", "");
+  const [r] = sql<{ r: { total: number; diferencia: number } }>(
+    `select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+     select public.editar_pedido(o.id, $j$${json}$j$::jsonb, $n$${nota.replaceAll("$", "")}$n$) as r
+       from public.orders o where o.id='${limpio}' and o.customer_name like '${NOMBRE_PRUEBA}%';`,
+    true,
+  );
+  return r?.r;
+}
+
+/** Ítems y nota de un pedido de prueba. */
+export function itemsDe(id: string) {
+  const [r] = sql<{ r: { items: Array<{ id: string; name: string; price: number; quantity: number }>; nota: string | null; ediciones: number } }>(
+    `select json_build_object('items',items,'nota',payment_notes,'ediciones',jsonb_array_length(ediciones)) as r
+     from public.orders where id='${id.replace(/[^0-9a-f-]/gi, "")}' and customer_name like '${NOMBRE_PRUEBA}%'`,
+  );
+  return r?.r;
+}
+
+/** Otro producto con precio, para agregar en la prueba de edición (el pedido no se cobra: no toca stock). */
+export function otroProducto(excluir: string[]) {
+  const [r] = sql<{ id: string; name: string; price: number }>(
+    `select id, name, price::numeric as price from public.products
+     where price > 0 and id::text not in (${excluir.map((x) => `'${x.replace(/[^0-9a-f-]/gi, "")}'`).join(",") || "''"})
+     order by price limit 1`,
+  );
+  return r;
+}

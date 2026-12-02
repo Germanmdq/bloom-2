@@ -6,7 +6,7 @@ import { COLS_PEDIDO_CLIENTE, pedidoParaCliente } from "@/lib/orders/para-client
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ACTIVOS = ["recibido", "tomado", "en_preparacion", "listo", "en_camino"];
+const ACTIVOS = ["recibido", "tomado", "en_preparacion", "listo", "en_camino"]; // en_preparacion: por si quedara alguno viejo
 
 /**
  * ?id=UUID → ese pedido. Sin id → el pedido activo del cliente con sesión.

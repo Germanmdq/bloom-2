@@ -152,7 +152,8 @@ export default function KitchenPage() {
     async function updateStatus(ticket: KitchenTicket) {
         const { id, status: currentStatus } = ticket;
         const statusMap: Record<string, string> = {
-            'PENDING': 'PREPARING',
+            // Sin "en preparación": de pendiente pasa directo a listo (PREPARING: comandas viejas).
+            'PENDING': 'READY',
             'PREPARING': 'READY',
             'READY': 'DELIVERED'
         };
@@ -169,7 +170,7 @@ export default function KitchenPage() {
         // Pedido web: se cambia el pedido (le avisa al cliente) y la base actualiza la comanda.
         if (ticket.order_id) {
             const delivery = ticket.orders?.delivery_type === 'delivery';
-            const estado = nextStatus === 'PREPARING' ? 'en_preparacion' : nextStatus === 'READY' ? (delivery ? 'en_camino' : 'listo') : 'entregado';
+            const estado = nextStatus === 'READY' ? (delivery ? 'en_camino' : 'listo') : 'entregado';
             const res = await fetch('/api/orders/estado', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -285,7 +286,7 @@ export default function KitchenPage() {
                                         'bg-accent-100 text-text-primary'
                                     }`}>
                                         {ticket.status === 'PENDING' ? (ticket.order_id ? 'Sin empezar' : 'Pendiente') :
-                                         ticket.status === 'PREPARING' ? 'En preparación' : ticket.orders?.delivery_type === 'delivery' ? 'En camino' : 'Listo'}
+                                         ticket.status === 'PREPARING' ? 'Pendiente' : ticket.orders?.delivery_type === 'delivery' ? 'En camino' : 'Listo'}
                                     </span>
                                 </div>
 
@@ -332,10 +333,7 @@ export default function KitchenPage() {
                                         'bg-accent-700 text-white hover:opacity-90'
                                     }`}
                                 >
-                                    {ticket.status === 'PENDING' && (
-                                        <> <IconClock size={18} /> En preparación </>
-                                    )}
-                                    {ticket.status === 'PREPARING' && (
+                                    {(ticket.status === 'PENDING' || ticket.status === 'PREPARING') && (
                                         <> <IconCircleCheck size={18} /> {ticket.orders?.delivery_type === 'delivery' ? 'En camino' : 'Listo'} </>
                                     )}
                                     {ticket.status === 'READY' && (

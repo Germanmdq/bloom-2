@@ -1,6 +1,6 @@
 import { chromium, expect, test } from "@playwright/test";
 import { entrarComoCliente, hacerPedido } from "./acciones";
-import { cambiarEstado, hayDB, NOMBRE_PRUEBA, pedido, sql, telefonoPrueba } from "./db";
+import { cambiarEstado, editarPedido, hayDB, itemsDe, NOMBRE_PRUEBA, otroProducto, pedido, sql, telefonoPrueba } from "./db";
 
 /**
  * Cliente en el celular: alta, pedidos de las tres formas, "Mi cuenta" en vivo, datos y salir.
@@ -21,8 +21,7 @@ test("alta de cliente nuevo: teléfono, nombre y listo", async ({ page }) => {
 });
 
 const avisos: Record<string, string> = {
-  tomado: "¡Bloom tomó tu pedido!",
-  en_preparacion: "Lo estamos preparando",
+  tomado: "¡Bloom tomó tu pedido y ya lo estamos preparando!",
   listo: "Pronto te lo alcanzamos",
   en_camino: "Tu pedido va en camino",
   entregado: "¡Listo, que lo disfrutes!",
@@ -42,10 +41,23 @@ for (const forma of ["retiro", "delivery", "mesa"] as const) {
     await cuenta.goto("/cuenta");
     await expect(cuenta.locator(`[data-pedido="${id}"]`)).toBeVisible();
     await cuenta.evaluate(() => ((window as any).__sinRecargar = true));
-    const pasos = forma === "delivery" ? ["tomado", "en_preparacion", "en_camino", "entregado"] : ["tomado", "en_preparacion", "listo", "entregado"];
+    const pasos = forma === "delivery" ? ["tomado", "en_camino", "entregado"] : ["tomado", "listo", "entregado"];
     for (const e of pasos) {
       cambiarEstado(id, e);
       await expect(cuenta.locator("[data-sonner-toast]", { hasText: avisos[e] }).first()).toBeVisible();
+      if (e === "tomado" && forma === "retiro") {
+        // Edición: se agrega un producto, se quita el que había y cambia la nota; el cliente lo ve sin recargar.
+        const antes = itemsDe(id)!;
+        const nuevo = otroProducto(antes.items.map((i) => i.id))!;
+        const r = editarPedido(id, [{ id: nuevo.id, name: nuevo.name, price: Number(nuevo.price), quantity: 2 }], "PRUEBA nota editada")!;
+        const total = Number(nuevo.price) * 2;
+        expect(Number(r.total)).toBe(total);
+        const despues = itemsDe(id)!;
+        expect(despues.items.filter((i) => i.id !== "meta-customer").map((i) => i.name)).toEqual([nuevo.name]);
+        expect([despues.nota, despues.ediciones]).toEqual(["PRUEBA nota editada", 1]);
+        expect(Number(pedido(id).total)).toBe(total);
+        await expect(cuenta.locator(`[data-pedido="${id}"]`)).toContainText(new Intl.NumberFormat("es-AR").format(total), { timeout: 20_000 });
+      }
     }
     await expect(cuenta.locator(`[data-pedido="${id}"]`, { hasText: "Entregado" })).toBeVisible();
     expect(await cuenta.evaluate(() => (window as any).__sinRecargar)).toBe(true);

@@ -3,9 +3,9 @@
 import { Button } from "@/components/base/buttons/button";
 import { etiquetaPedido, numeroPedido } from "@/lib/orders/etiqueta";
 import { enVivo } from "@/lib/supabase/en-vivo";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { irAPestana, pestanaDe } from "@/lib/orders/pestana";
+import { EditorPedido } from "./EditorPedido";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { IconBellRinging, IconLoader2, IconShoppingBag, IconVolumeOff } from "@tabler/icons-react";
 import { toast } from "sonner";
@@ -31,6 +31,9 @@ export type PedidoWeb = {
   customer_id: string | null;
   payment_method: string | null;
   paid: boolean;
+  estados_hora: Record<string, string> | null;
+  diferencia_cobro: number | null;
+  ediciones: Array<{ en: string }> | null;
   es_cc: boolean;
   es_comanda: boolean;
 };
@@ -45,6 +48,7 @@ type Ctx = {
   ocupado: string | null;
   cambiar: (p: PedidoWeb, estado: EstadoPedido) => Promise<void>;
   cobrar: (p: PedidoWeb, cambio: { payment_method?: string; cuenta_corriente?: boolean }) => Promise<void>;
+  recargar: () => Promise<void>;
 };
 
 const PedidosWebContext = createContext<Ctx | null>(null);
@@ -55,7 +59,7 @@ export function usePedidosWeb() {
 }
 
 const COLS =
-  "id, numero_dia, origen, status, total, items, created_at, customer_name, customer_phone, delivery_type, delivery_info, payment_notes, table_id, customer_id, payment_method, paid, es_cc, es_comanda";
+  "id, numero_dia, origen, status, total, items, created_at, customer_name, customer_phone, delivery_type, delivery_info, payment_notes, table_id, customer_id, payment_method, paid, es_cc, es_comanda, estados_hora, diferencia_cobro, ediciones";
 
 /** Única fuente de pedidos web del panel: Realtime + control cada 10 s. La alarma suena hasta que se toman todos. */
 export function PedidosWebProvider({ children }: { children: React.ReactNode }) {
@@ -71,7 +75,7 @@ export function PedidosWebProvider({ children }: { children: React.ReactNode }) 
   const cargar = useCallback(async () => {
     const base = () => supabase.from("orders").select(COLS).eq("origen", "web");
     const [a, b, c] = await Promise.all([
-      base().in("status", ["recibido", "tomado", "en_preparacion", "listo", "en_camino"]).order("created_at").limit(200),
+      base().in("status", ["recibido", "tomado", "listo", "en_camino"]).order("created_at").limit(200),
       base().eq("status", "entregado").eq("paid", false).eq("es_cc", false).eq("es_comanda", false).order("created_at").limit(100),
       base().eq("status", "pending_payment").order("created_at", { ascending: false }).limit(30),
     ]);
@@ -207,8 +211,8 @@ export function PedidosWebProvider({ children }: { children: React.ReactNode }) 
   );
 
   const valor = useMemo(
-    () => ({ pedidos, sinCobrar, esperandoPago, sinTomar, cargando, error, ocupado, cambiar, cobrar }),
-    [pedidos, sinCobrar, esperandoPago, sinTomar, cargando, error, ocupado, cambiar, cobrar],
+    () => ({ pedidos, sinCobrar, esperandoPago, sinTomar, cargando, error, ocupado, cambiar, cobrar, recargar: () => { vistos.current = ""; return cargar(); } }),
+    [pedidos, sinCobrar, esperandoPago, sinTomar, cargando, error, ocupado, cambiar, cobrar, cargar],
   );
 
   return (
@@ -230,130 +234,116 @@ export function textoPago(p: PedidoWeb): string {
   return `Sin cobrar: paga con ${medio} ${esDelivery(p) ? "al recibir" : p.table_id ? "en la mesa" : "al retirar"}`;
 }
 
+const hora = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : "");
+const MEDIO_LARGO: Record<string, string> = { CASH: "Efectivo", CARD: "Tarjeta", BANK_TRANSFER: "Transferencia", MERCADO_PAGO: "Mercado Pago", SANTANDER_RIO: "Santander", GETNET: "Getnet", CUENTA_CORRIENTE: "Cuenta corriente" };
+
+/**
+ * Tarjeta de pedido compacta: cerrada ocupa una o dos líneas, con un solo botón (la próxima acción).
+ * Un clic la despliega en el lugar con todo el pedido, el historial y "Editar pedido" / "Cancelar pedido".
+ */
 export function PedidoWebCard({ pedido: p }: { pedido: PedidoWeb }) {
   const { cambiar, cobrar, ocupado } = usePedidosWeb();
+  const [abierta, setAbierta] = useState(false);
   const [cancelando, setCancelando] = useState(false);
   const [cobrando, setCobrando] = useState(false);
-  const esperaPago = p.status === "pending_payment";
-  const puedeCobrar = !p.paid && !p.es_cc && !p.es_comanda && !esperaPago && p.status !== "cancelado";
+  const [editando, setEditando] = useState(false);
   const estado = normalizarEstado(p.status) as EstadoPedido;
-  const paso = p.status === "pending_payment" ? null : siguientePaso(p.status, esDelivery(p));
+  const esperaPago = p.status === "pending_payment";
+  const paso = esperaPago ? null : siguientePaso(p.status, esDelivery(p));
   const nuevo = estado === "recibido";
-  const [fondo, borde, texto] = esDelivery(p)
-    ? ["bg-red-500", "border-red-500", "text-red-600"]
-    : p.table_id
-      ? ["bg-amber-500", "border-amber-500", "text-amber-700"]
-      : ["bg-emerald-500", "border-emerald-500", "text-emerald-700"];
+  const puedeCobrar = !p.paid && !p.es_cc && !p.es_comanda && !esperaPago && p.status !== "cancelado";
   const espera = ocupado === p.id;
   const items = (Array.isArray(p.items) ? p.items : []).filter((i) => !i?.is_meta && i?.id !== "meta-customer");
+  const cobrado = p.paid || p.es_cc;
+  // Una sola acción: el paso siguiente; entregado y sin cobrar, "Marcar cobrado".
+  const accion = paso ? { texto: paso.boton, hacer: () => void cambiar(p, paso.estado) } : puedeCobrar ? { texto: "Marcar cobrado", hacer: () => { setAbierta(true); setCobrando(true); } } : null;
+  const chip = (texto: string, clase: string) => <span className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${clase}`}>{texto}</span>;
 
   return (
-    <article data-pedido={p.id} className={`flex flex-col rounded-2xl border-4 bg-background-primary-default p-6 shadow-sm ${nuevo ? borde : "border-border-table"}`}>
-      <div className="mb-4 flex items-center gap-3">
-        <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white ${fondo}`}>
-          <IconShoppingBag size={24} />
-        </div>
-        <div className="min-w-0">
-          <span className={`text-sm font-semibold ${texto}`}>
-            {numeroPedido(p)} · {nuevo ? "Nuevo pedido" : esperaPago ? "Sin pagar" : ESTADO_LABEL[estado]}
-          </span>
-          <h4 className="break-words text-xl font-semibold leading-tight text-text-primary">{etiquetaPedido(p)}</h4>
-        </div>
+    <article data-pedido={p.id} data-abierta={abierta} className={`min-w-0 rounded-xl border bg-background-primary-default shadow-xs ${nuevo ? "border-red-400" : "border-border-table"}`}>
+      <div className="flex items-center gap-2 p-2.5">
+        <button type="button" onClick={() => setAbierta((v) => !v)} aria-expanded={abierta} className="min-w-0 flex-1 text-left">
+          <p className="truncate text-base font-semibold text-text-primary">
+            {numeroPedido(p)} · {etiquetaPedido(p)} <span className="font-medium text-text-secondary">· {hora(p.created_at)}</span>
+          </p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-1">
+            {chip(esperaPago ? "Sin pagar" : ESTADO_LABEL[estado], nuevo ? "bg-red-100 text-red-800" : "bg-background-secondary-default text-text-primary")}
+            {chip(esperaPago ? "Mercado Pago" : p.es_comanda ? "Se cobra en la mesa" : p.es_cc ? "A cuenta" : p.paid ? "Cobrado" : "Sin cobrar", cobrado ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900")}
+            <span className="ml-1 text-sm font-semibold text-text-primary">{formatARS(p.total)}</span>
+          </p>
+        </button>
+        {accion && (
+          <Button type="button" variant={nuevo || accion.texto === "Marcar cobrado" ? "primary" : "secondary"} size="large" disabled={espera} onClick={accion.hacer} className="shrink-0 !min-h-11 !px-3 text-sm">
+            {espera ? <IconLoader2 className="size-5 animate-spin" /> : accion.texto}
+          </Button>
+        )}
       </div>
 
-      <div className="mb-4 flex items-center justify-between rounded-2xl bg-background-secondary-default p-4">
-        <span className="text-sm font-semibold text-text-secondary">
-          {new Date(p.created_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
-        </span>
-        <span className="text-lg font-semibold text-text-primary">{formatARS(p.total)}</span>
-      </div>
-      <dl className="mb-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-base">
-        <dt className="font-semibold text-text-secondary">Pedido</dt>
-        <dd className="font-semibold text-text-primary">{esperaPago ? "No se prepara hasta que se pague" : ESTADO_LABEL[estado]}</dd>
-        <dt className="font-semibold text-text-secondary">Pago</dt>
-        <dd className={`font-semibold ${p.paid || p.es_cc ? "text-emerald-700" : "text-text-primary"}`}>{textoPago(p)}</dd>
-      </dl>
-
-      <div className="mb-4 flex-1 rounded-2xl border border-border-table p-3">
-        <ul className="space-y-3">
-          {items.map((i, n) => (
-            <li key={n} className="flex items-start gap-3 text-base">
-              <span className="shrink-0 rounded-lg bg-background-secondary-default px-2 py-1 font-semibold text-text-primary">{Number(i.quantity) || 1}×</span>
-              <div className="min-w-0 flex-1">
-                <p className="break-words font-semibold text-text-primary">{i.name}</p>
-                {(i.observations || i.notes) && <p className="mt-1 break-words text-sm text-text-secondary">{i.observations || i.notes}</p>}
-              </div>
-            </li>
-          ))}
-        </ul>
-        {p.delivery_info && <p className="mt-3 text-base font-semibold text-text-secondary">📍 {p.delivery_info}</p>}
-        {p.payment_notes && <p className="mt-2 text-base text-text-secondary"><strong>Nota:</strong> {p.payment_notes}</p>}
-      </div>
-      {p.customer_phone && (
-        <a href={`tel:${p.customer_phone}`} className="inline-flex min-h-[44px] items-center text-base font-semibold text-accent-700 underline">
-          Llamar: {p.customer_phone}
-        </a>
-      )}
-
-      {cancelando ? (
-        <div className="mt-3 rounded-2xl bg-red-50 p-3">
-          <p className="text-lg font-semibold text-red-800">¿Cancelar este pedido?</p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <Button onClick={() => setCancelando(false)} variant="secondary" size="large" type="submit">
-              No
-            </Button>
-            <Button
-              disabled={espera}
-              onClick={() => void cambiar(p, "cancelado").then(() => setCancelando(false))}
-              variant="danger" size="large" type="submit"
-            >
-              Sí, cancelar
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div className="mt-3 space-y-2">
-          {paso && (
-            <button
-              disabled={espera}
-              onClick={() => void cambiar(p, paso.estado)}
-              className={`flex min-h-[64px] w-full items-center justify-center rounded-2xl text-lg font-semibold text-white shadow-lg transition-all active:scale-95 disabled:opacity-60 ${nuevo ? fondo : "bg-accent-600"}`}
-            >
-              {espera ? <IconLoader2 className="animate-spin" /> : paso.boton}
-            </button>
+      {abierta && (
+        <div className="space-y-3 border-t border-border-table p-3 text-base">
+          <ul className="space-y-1">
+            {items.map((i, n) => (
+              <li key={n} className="flex justify-between gap-3">
+                <span className="min-w-0 break-words text-text-primary">
+                  {Number(i.quantity) || 1}× {i.name}
+                  {(i.observations || i.notes) && <span className="block text-sm text-amber-800">{i.observations || i.notes}</span>}
+                </span>
+                <span className="shrink-0 text-text-secondary">{formatARS((Number(i.price) || 0) * (Number(i.quantity) || 1))}</span>
+              </li>
+            ))}
+          </ul>
+          {p.payment_notes && <p className="text-text-secondary"><strong>Nota:</strong> {p.payment_notes}</p>}
+          {esDelivery(p) && p.delivery_info && <p className="text-text-primary">📍 {p.delivery_info}</p>}
+          {p.customer_phone && <a href={`tel:${p.customer_phone}`} className="inline-flex min-h-11 items-center font-semibold text-accent-700 underline">Llamar: {p.customer_phone}</a>}
+          <p className="text-text-secondary">
+            <strong>Pago:</strong> {textoPago(p)}{p.payment_method && MEDIO_LARGO[p.payment_method] ? ` · elegido: ${MEDIO_LARGO[p.payment_method]}` : ""}
+            {Number(p.diferencia_cobro) ? ` · por la edición: ${Number(p.diferencia_cobro) > 0 ? "falta cobrar" : "hay que devolver"} ${formatARS(Math.abs(Number(p.diferencia_cobro)))}` : ""}
+          </p>
+          {p.estados_hora && (
+            <ol className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-text-secondary">
+              {Object.entries(p.estados_hora).sort((a, b) => a[1].localeCompare(b[1])).map(([e, h]) => (
+                <li key={e}>{ESTADO_LABEL[normalizarEstado(e) as EstadoPedido] ?? e} {hora(h)}</li>
+              ))}
+              {(p.ediciones ?? []).map((e, n) => <li key={`e${n}`}>Editado {hora(e.en)}</li>)}
+            </ol>
           )}
+
           {cobrando && (
-            <div className="rounded-2xl border border-border-table p-3">
-              <p className="mb-2 text-base font-semibold text-text-primary">¿Cómo pagó?</p>
-              <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl border border-border-table p-2">
+              <p className="mb-2 font-semibold text-text-primary">¿Cómo pagó?</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {([["CASH", "Efectivo"], ["CARD", "Tarjeta"], ["BANK_TRANSFER", "Transferencia"], ["MERCADO_PAGO", "Mercado Pago"]] as const).map(([medio, label]) => (
-                  <Button key={medio} disabled={espera} onClick={() => void cobrar(p, { payment_method: medio }).then(() => setCobrando(false))} variant="secondary" size="large" type="button">
-                    {label}
-                  </Button>
+                  <Button key={medio} disabled={espera} onClick={() => void cobrar(p, { payment_method: medio }).then(() => setCobrando(false))} variant="secondary" size="large" type="button">{label}</Button>
                 ))}
               </div>
               {p.customer_id && (
-                <Button disabled={espera} onClick={() => void cobrar(p, { cuenta_corriente: true }).then(() => setCobrando(false))} variant="secondary" size="large" type="button" className="mt-2 w-full">
-                  A cuenta corriente
-                </Button>
+                <Button disabled={espera} onClick={() => void cobrar(p, { cuenta_corriente: true }).then(() => setCobrando(false))} variant="secondary" size="large" type="button" className="mt-2 w-full">A cuenta corriente</Button>
               )}
-              <button type="button" onClick={() => setCobrando(false)} className="mt-1 min-h-[44px] w-full text-base font-semibold text-text-secondary">Volver</button>
             </div>
           )}
-          <div className="flex gap-2">
-            {puedeCobrar && !cobrando && (
-              <Button onClick={() => setCobrando(true)} disabled={espera} variant={estado === "entregado" ? "primary" : "secondary"} size="large" type="button" className="flex-1">
-                Marcar cobrado
-              </Button>
-            )}
-            {(paso || esperaPago) && (
-              <button onClick={() => setCancelando(true)} className="min-h-[48px] flex-1 rounded-2xl text-base font-semibold text-red-700">
-                Cancelar
-              </button>
-            )}
-          </div>
+
+          {cancelando ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-red-50 p-2">
+              <span className="font-semibold text-red-800">¿Cancelar este pedido?</span>
+              <Button onClick={() => setCancelando(false)} variant="secondary" size="large" type="button">No</Button>
+              <Button disabled={espera} onClick={() => void cambiar(p, "cancelado").then(() => setCancelando(false))} variant="danger" size="large" type="button">Sí, cancelar</Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {puedeCobrar && !cobrando && accion?.texto !== "Marcar cobrado" && (
+                <Button type="button" variant="secondary" size="large" onClick={() => setCobrando(true)}>Marcar cobrado</Button>
+              )}
+              {p.status !== "cancelado" && (
+                <Button type="button" variant="secondary" size="large" onClick={() => setEditando(true)}>Editar pedido</Button>
+              )}
+              {(paso || esperaPago) && (
+                <Button type="button" variant="secondary" size="large" onClick={() => setCancelando(true)} className="text-red-700">Cancelar pedido</Button>
+              )}
+            </div>
+          )}
         </div>
       )}
+      {editando && <EditorPedido pedido={p} cerrar={() => setEditando(false)} />}
     </article>
   );
 }
@@ -399,6 +389,24 @@ export function PedidosSinTomar() {
     return () => window.removeEventListener("pointerdown", listo);
   }, []);
   useEffect(() => setDetalle(false), [p?.id]);
+  // La altura de la banda queda en --aviso-alto: en el celular la pantalla se corre y nada queda tapado.
+  const banda = useRef<HTMLDivElement>(null);
+  const hay = Boolean(p);
+  useEffect(() => {
+    const raiz = document.documentElement;
+    const el = banda.current;
+    if (!hay || !el) return;
+    raiz.setAttribute("data-aviso-activo", "");
+    const medir = () => raiz.style.setProperty("--aviso-alto", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      raiz.removeAttribute("data-aviso-activo");
+      raiz.style.removeProperty("--aviso-alto");
+    };
+  }, [hay]);
 
   if (!p) return null;
   const items = (Array.isArray(p.items) ? p.items : []).filter((i) => !i?.is_meta && i?.id !== "meta-customer");
@@ -410,60 +418,60 @@ export function PedidosSinTomar() {
     router.push(`/dashboard/tables?pestana=${destino}`);
   };
 
+  // Banda arriba, sin fondo: el resto de la pantalla sigue usable (el contenedor no recibe clics).
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60 p-3 sm:p-6" data-aviso-fondo>
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-[300] flex justify-center sm:top-2 sm:px-3" data-aviso-banda>
       <div
-        role="alertdialog"
-        aria-modal="true"
+        ref={banda}
+        role="alert"
         aria-labelledby="aviso-pedido-titulo"
         data-aviso={p.id}
-        className="flex max-h-[92dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl bg-background-primary-default shadow-dropdown"
+        className="pointer-events-auto w-full overflow-hidden bg-background-primary-default shadow-dropdown ring-2 ring-red-500 sm:max-w-[560px] sm:rounded-2xl"
       >
-        <div className="flex items-center gap-3 bg-red-600 px-5 py-3 text-white">
-          <IconBellRinging size={26} className="shrink-0 animate-pulse" />
-          <p className="flex-1 text-lg font-semibold">Pedido nuevo</p>
-          {sinTomar.length > 1 && <span className="rounded-full bg-white/20 px-3 py-1 text-sm font-semibold">1 de {sinTomar.length} pedidos nuevos</span>}
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          <p id="aviso-pedido-titulo" className="text-5xl font-semibold leading-none text-text-primary">{numeroPedido(p) || "Nuevo"}</p>
-          <p className="mt-2 text-xl font-semibold text-text-primary">{etiquetaPedido(p)}</p>
-          {delivery && p.delivery_info && <p className="mt-1 text-base font-medium text-text-secondary">📍 {p.delivery_info}</p>}
-          <ul className="mt-4 space-y-2 border-t border-border-table pt-3">
-            {items.map((i, n) => (
-              <li key={n} className="flex items-start gap-3 text-lg">
-                <span className="shrink-0 rounded-lg bg-background-secondary-default px-2 font-semibold text-text-primary">{Number(i.quantity) || 1}×</span>
-                <span className="min-w-0 flex-1 break-words font-medium text-text-primary">
-                  {i.name}
-                  {detalle && (i.observations || i.notes) && <span className="block text-base text-amber-800">{i.observations || i.notes}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 flex items-end justify-between gap-3 border-t border-border-table pt-3">
-            <span className="text-base font-semibold text-text-secondary">{textoPago(p)}</span>
-            <span className="text-2xl font-semibold text-text-primary">{formatARS(p.total)}</span>
+        <div className="flex max-h-[90px] items-center gap-2 px-3 py-2">
+          <IconBellRinging size={22} className="shrink-0 animate-pulse text-red-600" />
+          <div className="min-w-0 flex-1">
+            <p id="aviso-pedido-titulo" className="flex min-w-0 gap-1 text-base font-semibold text-text-primary">
+              <span className="truncate"><span className="hidden sm:inline">Pedido nuevo </span><span className="sm:hidden">Nuevo </span>{numeroPedido(p)} · {etiquetaPedido(p)}</span>
+              <span className="shrink-0">· {formatARS(p.total)}</span>
+            </p>
+            {(sinTomar.length > 1 || bloqueado) && (
+              <p className="truncate text-xs font-semibold text-text-secondary">
+                {sinTomar.length > 1 && <span data-aviso-cuenta>1 de {sinTomar.length} pedidos nuevos</span>}
+                {bloqueado && (
+                  <button type="button" onClick={() => soundAlerts.playOrderAlert()} className="ml-2 inline-flex items-center gap-1 text-amber-800 underline">
+                    <IconVolumeOff size={14} /> activar sonido
+                  </button>
+                )}
+              </p>
+            )}
           </div>
-          {detalle && (
-            <dl className="mt-3 space-y-1 rounded-xl bg-background-secondary-default p-3 text-base">
-              <div><dt className="inline font-semibold text-text-secondary">Hora: </dt><dd className="inline text-text-primary">{new Date(p.created_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}</dd></div>
-              {p.customer_phone && <div><dt className="inline font-semibold text-text-secondary">Teléfono: </dt><dd className="inline"><a className="font-semibold text-accent-700 underline" href={`tel:${p.customer_phone}`}>{p.customer_phone}</a></dd></div>}
-              {p.payment_notes && <div><dt className="inline font-semibold text-text-secondary">Nota: </dt><dd className="inline text-text-primary">{p.payment_notes}</dd></div>}
-            </dl>
-          )}
-          {bloqueado && (
-            <button type="button" onClick={() => soundAlerts.playOrderAlert()} className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-200 px-3 text-sm font-semibold text-amber-950">
-              <IconVolumeOff size={18} /> Tocá acá para activar el sonido
-            </button>
-          )}
-        </div>
-        <div className="grid grid-cols-[2fr_1fr] gap-2 border-t border-border-table p-4">
-          <Button type="button" variant="primary" size="large" disabled={ocupado === p.id} onClick={() => void aceptar()} className="min-h-14 text-lg">
-            {ocupado === p.id ? <IconLoader2 className="size-5 animate-spin" /> : "Aceptar pedido"}
+          <Button type="button" variant="secondary" size="large" onClick={() => setDetalle((v) => !v)} className="shrink-0 !min-h-11 !px-3" aria-expanded={detalle}>
+            {detalle ? "Ocultar" : "Ver"}
           </Button>
-          <Button type="button" variant="secondary" size="large" onClick={() => setDetalle((v) => !v)} className="min-h-14">
-            {detalle ? "Menos detalle" : "Ver detalle"}
+          <Button type="button" variant="primary" size="large" disabled={ocupado === p.id} onClick={() => void aceptar()} className="shrink-0 !min-h-11 !px-4">
+            {ocupado === p.id ? <IconLoader2 className="size-5 animate-spin" /> : "Aceptar"}
           </Button>
         </div>
+        {detalle && (
+          <div className="max-h-[50dvh] overflow-y-auto border-t border-border-table px-4 py-3 text-base" data-aviso-detalle>
+            {delivery && p.delivery_info && <p className="font-medium text-text-secondary">📍 {p.delivery_info}</p>}
+            <ul className="space-y-1">
+              {items.map((i, n) => (
+                <li key={n} className="flex justify-between gap-3">
+                  <span className="min-w-0 break-words text-text-primary">
+                    {Number(i.quantity) || 1}× {i.name}
+                    {(i.observations || i.notes) && <span className="block text-sm text-amber-800">{i.observations || i.notes}</span>}
+                  </span>
+                  <span className="shrink-0 text-text-secondary">{formatARS((Number(i.price) || 0) * (Number(i.quantity) || 1))}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-text-secondary">{textoPago(p)} · {new Date(p.created_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}</p>
+            {p.customer_phone && <a className="font-semibold text-accent-700 underline" href={`tel:${p.customer_phone}`}>{p.customer_phone}</a>}
+            {p.payment_notes && <p className="text-text-primary"><strong>Nota:</strong> {p.payment_notes}</p>}
+          </div>
+        )}
       </div>
     </div>
   );
