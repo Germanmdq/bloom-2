@@ -54,6 +54,30 @@ export function VistaCuenta({ cuenta, activo, pago, datos }: {
     <div className="space-y-3">
       {activo && esActivo(activo.estado) && <EnCurso pedido={activo} />}
 
+      <section className="glass-card p-4" data-loyalty>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className={TITULO}>☕ Tu café gratis</h2>
+          <span className="text-sm font-semibold text-text-secondary">{cuenta.loyalty.progreso} / 10</span>
+        </div>
+        {cuenta.loyalty.tieneGratis ? (
+          <p className="mt-1 text-base font-semibold text-emerald-700">
+            ¡Tenés 1 café gratis disponible en este pedido!
+          </p>
+        ) : (
+          <p className="mt-1 text-base font-medium text-text-secondary">
+            Te {cuenta.loyalty.faltan === 1 ? "falta" : "faltan"}{" "}
+            <span className="font-semibold text-text-primary">{cuenta.loyalty.faltan}</span>{" "}
+            {cuenta.loyalty.faltan === 1 ? "pedido" : "pedidos"} para tu café gratis.
+          </p>
+        )}
+        <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-black/10">
+          <div
+            className="h-full rounded-full bg-emerald-600 transition-all"
+            style={{ width: `${Math.min(100, (cuenta.loyalty.progreso / 10) * 100)}%` }}
+          />
+        </div>
+      </section>
+
       <section className="glass-card p-4">
         <h2 className={TITULO}>Mis pedidos</h2>
         {pedidos.length === 0 ? (

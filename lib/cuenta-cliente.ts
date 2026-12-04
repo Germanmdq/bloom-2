@@ -13,6 +13,7 @@ export type CuentaCliente = {
   profile: { fullName: string; phone: string; phoneFormatted: string; address: string };
   activo: PedidoCliente | null;
   balance: number;
+  loyalty: { progreso: number; faltan: number; tieneGratis: boolean };
   orders: Array<{
     id: string;
     createdAt: string;
@@ -44,6 +45,13 @@ export async function cuentaDelCliente(db: SupabaseClient, clienteId: string): P
   const filas = pedidos.data ?? [];
   const hace24h = Date.now() - 24 * 3600_000;
   const activo = filas.find((o) => o.origen === "web" && esActivo(o.status) && new Date(o.created_at).getTime() > hace24h);
+  const validos = filas.filter((o) => {
+    const st = normalizarEstado(o.status);
+    return st !== "cancelado" && st !== "pending_payment";
+  }).length;
+  const progreso = validos % 11;
+  const tieneGratis = progreso === 10;
+  const faltan = tieneGratis ? 0 : 10 - progreso;
   return {
     profile: {
       fullName: perfil.data?.full_name ?? "",
@@ -53,6 +61,7 @@ export async function cuentaDelCliente(db: SupabaseClient, clienteId: string): P
     },
     activo: activo ? pedidoParaCliente(activo) : null,
     balance: cuenta.saldo,
+    loyalty: { progreso, faltan, tieneGratis },
     orders: filas.map((o) => ({
       id: o.id as string,
       createdAt: o.created_at as string,
