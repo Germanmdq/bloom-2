@@ -9,7 +9,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { 
     IconClock, 
     IconCircleCheck, 
-    IconChevronRight, 
+    IconChevronRight,
+    IconChevronDown,
     IconToolsKitchen, 
     IconMessage, 
     IconLoader2,
@@ -35,11 +36,20 @@ type KitchenTicket = {
     mesa?: { items?: unknown; order_type?: string | null } | null;
 };
 
+const cantidadProductos = (t: KitchenTicket) => t.items.reduce((s, i) => s + (Number(i.quantity) || 1), 0);
+
 export default function KitchenPage() {
     const queryClient = useQueryClient();
     const { data: tickets = [], isLoading } = useKitchenTickets();
     const supabase = createClient();
     const [estTime, setEstTime] = useState<number>(15);
+    // Comandas abiertas (desplegadas). Las que entran, cerradas.
+    const [abiertos, setAbiertos] = useState<Set<string>>(() => new Set());
+    const alternar = (id: string) => setAbiertos((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        return next;
+    });
 
     // Auto-print & Sound preferences
     const [autoPrint, setAutoPrint] = useState<boolean>(false);
@@ -266,7 +276,7 @@ export default function KitchenPage() {
                             }`}
                         >
                             <div>
-                                <div className="flex flex-wrap justify-between items-start gap-3 mb-6">
+                                <div className="flex flex-wrap justify-between items-start gap-3 mb-4">
                                     <div className="flex min-w-0 items-center gap-4">
                                         <div className="w-16 h-16 shrink-0 overflow-hidden bg-accent-700 text-white rounded-2xl flex items-center justify-center text-3xl font-semibold shadow-inner">
                                             {mesaVisible(ticket.table_id) ?? etiquetaComanda(ticket).charAt(0)}
@@ -290,6 +300,29 @@ export default function KitchenPage() {
                                     </span>
                                 </div>
 
+                                {/* Desplegable: la comanda entra cerrada (resumen en una línea); tocar abre los productos. */}
+                                <button
+                                    type="button"
+                                    onClick={() => alternar(ticket.id)}
+                                    aria-expanded={abiertos.has(ticket.id)}
+                                    data-desplegable-comanda
+                                    className="mb-4 flex min-h-12 w-full items-center gap-3 rounded-2xl border border-border-table bg-background-secondary-default/70 px-4 py-2 text-left"
+                                >
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block text-base font-semibold text-text-primary">
+                                            {abiertos.has(ticket.id) ? 'Ocultar pedido' : `Ver pedido · ${cantidadProductos(ticket)} ${cantidadProductos(ticket) === 1 ? 'producto' : 'productos'}`}
+                                        </span>
+                                        {!abiertos.has(ticket.id) && (
+                                            <span className="block truncate text-sm text-text-secondary">
+                                                {ticket.items.map((i) => `${i.quantity}× ${i.name}`).join(' · ')}
+                                                {(ticket.notes || ticket.items.some((i) => i.notes)) && ' · con nota'}
+                                            </span>
+                                        )}
+                                    </span>
+                                    <IconChevronDown size={22} className={`shrink-0 text-text-secondary transition-transform ${abiertos.has(ticket.id) ? 'rotate-180' : ''}`} />
+                                </button>
+
+                                {abiertos.has(ticket.id) && (<>
                                 <div className="space-y-3 mb-6">
                                     {ticket.items.map((item, idx) => (
                                         <div key={idx} className="flex justify-between items-center bg-background-secondary-default/70 p-3.5 rounded-2xl border border-chocolate/5 gap-3">
@@ -312,17 +345,20 @@ export default function KitchenPage() {
                                         <p className="text-base font-semibold text-yellow-900 leading-snug">{ticket.notes}</p>
                                     </div>
                                 )}
+                                </>)}
                             </div>
 
                             <div className="space-y-3 pt-2">
-                                {/* Botón Imprimir Ticket */}
+                                {/* Botón Imprimir Ticket (con la comanda abierta) */}
+                                {abiertos.has(ticket.id) && (
                                 <Button
                                     onClick={() => printKitchenTicket(ticket)}
-                                    variant="secondary" size="large" type="submit" className="w-full"
+                                    variant="secondary" size="large" type="button" className="w-full"
                                     title="Imprimir comanda en impresora térmica 80mm"
                                 >
                                     <IconPrinter size={16} /> Imprimir Comanda
                                 </Button>
+                                )}
 
                                 {/* Botón Estado */}
                                 <button
