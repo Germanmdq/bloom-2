@@ -8,6 +8,8 @@ export interface CartItem {
     quantity: number;
     description?: string;
     notes?: string;
+    /** Café gratis (fidelidad): línea aparte con precio 0. */
+    gratis?: boolean;
 }
 
 interface OrderState {
@@ -40,8 +42,9 @@ export const useOrderStore = create<OrderState>((set, get) => ({
 
     cart: [],
     addToCart: (item) => set((state) => {
+        // Un café gratis es una línea aparte: nunca se le suman unidades.
         const existingIdx = state.cart.findIndex(i =>
-            item.id && i.id ? i.id === item.id : i.name === item.name
+            !i.gratis && (item.id && i.id ? i.id === item.id : i.name === item.name)
         );
         if (existingIdx >= 0) {
             const newCart = state.cart.map((c, i) =>

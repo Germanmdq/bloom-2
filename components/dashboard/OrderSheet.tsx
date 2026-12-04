@@ -17,7 +17,8 @@ import {
 import { useEscape } from "@/lib/hooks/useEscape";
 import { motion, AnimatePresence } from "framer-motion";
 import { useOrderStore } from "@/lib/store/order-store";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { aplicarCafeGratis, fidelidadDeCliente } from "@/lib/fidelidad";
 import { useProducts, useCategories, useCreateOrder, useSendKitchenTicket, useAppSettings } from "@/lib/hooks/use-pos-data";
 import { PaymentModal } from "@/components/pos/PaymentModal";
 import { ReceiptModal } from "@/components/pos/ReceiptModal";
@@ -35,7 +36,7 @@ function normalizeTableItem(raw: any): CartItem {
         raw?.id != null && String(raw.id).length > 0
             ? String(raw.id)
             : `qr-${name}-${price}`;
-    return { id, name, price, quantity };
+    return { id, name, price, quantity, ...(raw?.gratis ? { gratis: true } : {}) };
 }
 
 type OrderSheetProps = {
@@ -604,7 +605,8 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                         id: item.id || item.product_id || 'manual-' + Math.random(),
                         name: item.name,
                         price: Number(item.price),
-                        quantity: Number(item.quantity)
+                        quantity: Number(item.quantity),
+                        ...(item.gratis ? { gratis: true } : {}),
                     });
                 }
             });
@@ -771,7 +773,22 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
     };
 
     const subtotal = useOrderStore(state => state.getTotal());
-    const total = subtotal + extraTotal;
+    // Café gratis: con un cliente elegido, cada 10 cafés el siguiente se descuenta solo (el más barato).
+    // Los pedidos web ya lo traen aplicado desde la app.
+    const clienteCafe = isWebTable ? null : selectedCustomerId || null;
+    const { data: fidelidadCliente } = useQuery({
+        queryKey: ['fidelidad', clienteCafe],
+        queryFn: () => fidelidadDeCliente(supabase, clienteCafe!),
+        enabled: Boolean(clienteCafe),
+        staleTime: 30_000,
+    });
+    const cafeGratis = useMemo(
+        () => (clienteCafe && fidelidadCliente ? aplicarCafeGratis(cart, fidelidadCliente) : { items: cart, gratis: 0, ahorro: 0 }),
+        [clienteCafe, fidelidadCliente, cart]
+    );
+    /** Lo que se guarda como venta: el carrito con los cafés gratis en su línea (precio 0). */
+    const itemsVenta = cafeGratis.items;
+    const total = subtotal + extraTotal - cafeGratis.ahorro;
     const discountAmount = Math.round(total * (discount / 100));
     const finalTotal = total - discountAmount;
     const isLoading = catLoading || prodLoading;
@@ -801,7 +818,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                 case 'F3': document.getElementById('product-search')?.focus(); break;
                 case 'F8': document.getElementById('customer-name-input')?.focus(); break;
                 case 'F12':
-                    if (total > 0 && !isFinishing) {
+                    if ((total > 0 || cafeGratis.gratis > 0) && !isFinishing) {
                         showPaymentModal ? finishOrder() : setShowPaymentModal(true);
                     }
                     break;
@@ -809,7 +826,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [total, isFinishing, showPaymentModal, showReceiptModal, showConfigurator, showVariosModal]);
+    }, [total, cafeGratis, isFinishing, showPaymentModal, showReceiptModal, showConfigurator, showVariosModal]);
 
     const handleEmitirFactura = async (overrideTotal?: number) => {
         const amount = overrideTotal ?? completedOrderData?.total;
@@ -854,7 +871,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
     };
 
     const finishOrder = async (ctx?: { mpOrderId?: string | null; customerId?: string | null; printFactura?: boolean }) => {
-        if (finalTotal === 0 && discount === 0) return;
+        if (finalTotal === 0 && discount === 0 && cafeGratis.gratis === 0) return;
         const mpId = ctx?.mpOrderId ?? mpPosOrderId;
         const effectiveCustomerId = ctx?.customerId ?? selectedCustomerId;
 
@@ -878,7 +895,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                         customerId: ccCustomerId,
                         total: finalTotal,
                         discount,
-                        items: cart,
+                        items: itemsVenta,
                         waiterId: selectedWaiter || null,
                         deliveryPersonId: selectedDeliveryPerson || null,
                         webOrderId: webOrderId || currentWebOrderId || null,
@@ -911,34 +928,9 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
         setIsFinishing(true);
         try {
             {
-                // ── NUEVA LÓGICA DE FIDELIZACIÓN Y SALDO ──
+                // Cliente de la venta. El café gratis se cuenta solo, desde los pedidos (lib/fidelidad.ts).
                 const customerIdForDb = isWebTable ? (webOrderData?.customer_id || null) : effectiveCustomerId;
-                
-                if (customerIdForDb) {
-                    // 1. Contar cafés para fidelidad (solo items con café en el nombre)
-                    const coffeeCount = cart.reduce((acc, item) => {
-                        const n = item.name.toLowerCase();
-                        const esCafe = n.includes('café') || n.includes('cafe') ||
-                            n.includes('capuccino') || n.includes('submarino') ||
-                            n.includes('chocolatada') || n.includes('lágrima') ||
-                            n.includes('lagrima');
-                        return esCafe ? acc + item.quantity : acc;
-                    }, 0);
-
-                    // 2. Sellos en segundo plano: la venta no los espera.
-                    if (coffeeCount > 0) {
-                        void (async () => {
-                            const { data: prof } = await supabase.from('profiles').select('coffee_stamps').eq('id', customerIdForDb).single();
-                            const { error: sellosErr } = await supabase
-                                .from('profiles')
-                                .update({ coffee_stamps: (Number(prof?.coffee_stamps || 0) + coffeeCount) % 10 })
-                                .eq('id', customerIdForDb);
-                            if (sellosErr) console.error('[FinishOrder] sellos:', sellosErr.message);
-                        })();
-                    }
-                } else {
-                    console.warn('⚠️ [FinishOrder] No hay customerId vinculado, se omite balance/puntos.');
-                }
+                if (customerIdForDb) void queryClient.invalidateQueries({ queryKey: ['fidelidad', customerIdForDb] });
 
                 // ── Crear orden y liberar mesa ──
                 if (!isWebTable) {
@@ -956,7 +948,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                             p_customer_id: customerIdForDb || null,
                             p_customer_name: customerName || null,
                             p_discount: discount,
-                            p_items: cart,
+                            p_items: itemsVenta,
                             p_delivery_person_id: selectedDeliveryPerson ? parseInt(selectedDeliveryPerson) : null,
                         });
                         if (!rpcErr) {
@@ -985,7 +977,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                             customer_id: customerIdForDb || null,
                             customer_name: customerName || null,
                             delivery_person_id: selectedDeliveryPerson ? parseInt(selectedDeliveryPerson) : null,
-                            items: cart,
+                            items: itemsVenta,
                         });
 
                         // Cerrar tickets de cocina de la mesa
@@ -1004,7 +996,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                             p_id: idToCharge,
                             p_total: finalTotal,
                             p_payment_method: paymentMethod,
-                            p_items: cart,
+                            p_items: itemsVenta,
                             p_discount: discount,
                             p_customer_id: customerIdForDb,
                             p_waiter_id: selectedWaiter || null,
@@ -1023,7 +1015,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                             customer_id: customerIdForDb,
                             customer_name: customerName || null,
                             delivery_person_id: selectedDeliveryPerson ? parseInt(selectedDeliveryPerson) : null,
-                            items: cart,
+                            items: itemsVenta,
                         });
                     }
 
@@ -1040,7 +1032,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
 
             // ── INVENTARIO: una sola llamada para todo el pedido, sin frenar el cierre ──
             void supabase
-                .rpc('descontar_stock_venta', { p_items: cart, p_web: Boolean(webOrderId || currentWebOrderId) })
+                .rpc('descontar_stock_venta', { p_items: itemsVenta, p_web: Boolean(webOrderId || currentWebOrderId) })
                 .then(async ({ error: stockErr }) => {
                     if (stockErr) console.error('[Stock] Error inventario:', stockErr.message);
                     // Pedido web cobrado acá: queda marcado para no volver a descontar (al editarlo se ajusta solo la diferencia).
@@ -1310,6 +1302,7 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                     paymentMethod={paymentMethod}
                     setPaymentMethod={setPaymentMethod}
                     cart={cart}
+                    cafeGratis={{ ahorro: cafeGratis.ahorro, gratis: cafeGratis.gratis, estado: clienteCafe ? fidelidadCliente ?? null : null }}
                     isFinishing={isFinishing}
                     onClose={() => {
                         setShowPaymentModal(false);
@@ -2435,6 +2428,12 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
                             />
                         </div>
 
+                        {cafeGratis.ahorro > 0 && (
+                            <div className="flex items-center justify-between px-2" data-cafe-gratis>
+                                <span className="text-xs font-semibold text-emerald-700">☕ Café gratis{cafeGratis.gratis > 1 ? ` ×${cafeGratis.gratis}` : ''}</span>
+                                <span className="text-lg font-semibold text-emerald-700">−${cafeGratis.ahorro.toLocaleString('es-AR')}</span>
+                            </div>
+                        )}
                         <div className="flex items-center justify-between px-2">
                             <span className="text-xs font-semibold text-bloom-600 ">Subtotal</span>
                             <span className="text-2xl font-semibold text-english-900 tracking-tight">${total.toLocaleString('es-AR')}</span>
@@ -2493,9 +2492,9 @@ export function OrderSheet({ tableId, onClose, onOrderComplete, webOrderId, webO
 
                         <button
                             onClick={() => webOrderIsPaid ? finishOrder() : setShowPaymentModal(true)}
-                            disabled={finalTotal === 0 || isFinishing}
+                            disabled={(finalTotal === 0 && cafeGratis.gratis === 0) || isFinishing}
                             className={`w-full h-16 rounded-2xl font-semibold text-lg transition-all disabled:cursor-not-allowed ${
-                                finalTotal === 0 || isFinishing
+                                (finalTotal === 0 && cafeGratis.gratis === 0) || isFinishing
                                     ? 'bg-bloom-cream border border-bloom-gold/20 text-text-secondary shadow-none'
                                     : webOrderIsPaid
                                         ? 'bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 shadow-xl shadow-emerald-200'

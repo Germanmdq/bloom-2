@@ -4,13 +4,6 @@ import { requireDashboardAdmin } from "@/lib/dashboard/require-admin-api";
 
 export const dynamic = "force-dynamic";
 
-const COFFEE_WORDS = ["café", "cafe", "capuccino", "submarino", "chocolatada", "lágrima", "lagrima"];
-const coffeeCount = (items: any[]) =>
-  items.reduce((acc, item) => {
-    const n = String(item?.name ?? "").toLowerCase();
-    return COFFEE_WORDS.some((w) => n.includes(w)) ? acc + (Number(item?.quantity) || 0) : acc;
-  }, 0);
-
 /**
  * Cobro a cuenta corriente desde el panel. La venta se guarda en una sola operación de la base y el
  * saldo lo suma el trigger. Un pedido web se cobra sobre el mismo pedido: no se crea otra venta.
@@ -36,7 +29,7 @@ export async function POST(req: Request) {
   if (!Number.isFinite(tableId)) return NextResponse.json({ error: "Falta la mesa." }, { status: 400 });
 
   const db = await createClient();
-  const { data: customer } = await db.from("profiles").select("id, full_name, coffee_stamps").eq("id", customerId).maybeSingle();
+  const { data: customer } = await db.from("profiles").select("id, full_name").eq("id", customerId).maybeSingle();
   if (!customer) return NextResponse.json({ error: "El cliente elegido no existe." }, { status: 404 });
 
   const { data: rpc, error } = webOrderId
@@ -73,14 +66,7 @@ export async function POST(req: Request) {
     );
   }
   if (webOrderId) await db.from("salon_tables").update({ status: "FREE", total: 0, items: [] }).eq("id", tableId);
-
-  // Sellos de café: si falla no afecta la venta ni el saldo.
-  const cafes = coffeeCount(items);
-  if (cafes > 0) {
-    const stamps = (Number(customer.coffee_stamps) || 0) + cafes;
-    const { error: e } = await db.from("profiles").update({ coffee_stamps: stamps % 10 }).eq("id", customerId);
-    if (e) console.error("[cuenta-corriente] sellos", e.message);
-  }
+  // El café gratis ya viene aplicado en los ítems (POS) y se cuenta solo desde los pedidos (lib/fidelidad.ts).
 
   return NextResponse.json({ ok: true, orderId: rpc.order_id, customerName: customer.full_name });
 }

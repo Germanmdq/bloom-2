@@ -35,6 +35,7 @@ import {
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { saveOfflineOrder } from "@/lib/offline/order-queue";
+import { aplicarCafeGratis, type EstadoFidelidad } from "@/lib/fidelidad";
 import { preparedProductImage } from "@/lib/menu/catalog";
 import { SalonIcon, TakeAwayIcon } from "@/components/Menu/AnimatedIcons";
 import "./menu-pwa.css";
@@ -136,6 +137,8 @@ function MenuContent() {
   const [customerPhone, setCustomerPhone] = useState("");
   // Cliente con sesión: sus datos salen de la cuenta y el formulario solo se muestra a invitados.
   const [account, setAccount] = useState<{ name: string; phone: string; phoneFormatted: string; address: string } | null>(null);
+  // Café gratis del cliente con sesión (el servidor lo vuelve a calcular al crear el pedido).
+  const [fidelidad, setFidelidad] = useState<EstadoFidelidad | null>(null);
   const [editingAddress, setEditingAddress] = useState(false);
 
   // Tras enviar un pedido el carrito limpia los campos: con sesión se vuelven a cargar desde la cuenta.
@@ -158,6 +161,7 @@ function MenuContent() {
         const p = json?.profile;
         if (cancelled || !p) return;
         setAccount({ name: p.fullName ?? "", phone: p.phone ?? "", phoneFormatted: p.phoneFormatted ?? p.phone ?? "", address: p.address ?? "" });
+        if (json?.loyalty && typeof json.loyalty.disponibles === "number") setFidelidad(json.loyalty);
         setCustomerName((v) => v || p.fullName || "");
         setCustomerPhone((v) => v || p.phone || "");
         setDeliveryAddress((v) => v || p.address || "");
@@ -410,6 +414,12 @@ function MenuContent() {
     () => cart.reduce((acc, item) => acc + item.price * item.quantity, 0),
     [cart]
   );
+  // Café gratis: solo con sesión y para delivery (en la mesa se descuenta al cobrarla).
+  const ahorroCafe = useMemo(
+    () => (account && fidelidad && !tableId ? aplicarCafeGratis(cart, fidelidad).ahorro : 0),
+    [account, fidelidad, tableId, cart]
+  );
+  const totalAPagar = cartTotal - ahorroCafe;
   const cartCount = useMemo(
     () => cart.reduce((acc, item) => acc + item.quantity, 0),
     [cart]
@@ -1479,9 +1489,15 @@ function MenuContent() {
                       <span>Subtotal</span>
                       <span>{formatCurrency(cartTotal)}</span>
                     </div>
+                    {ahorroCafe > 0 && (
+                      <div className="flex items-center justify-between text-sm font-semibold text-emerald-700" data-cafe-gratis>
+                        <span>☕ Café gratis</span>
+                        <span>−{formatCurrency(ahorroCafe)}</span>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between text-lg font-semibold text-text-primary pt-1.5 border-t border-dashed border-border-table/30">
                       <span>Total</span>
-                      <span>{formatCurrency(cartTotal)}</span>
+                      <span>{formatCurrency(totalAPagar)}</span>
                     </div>
 
                     <Button
@@ -1500,7 +1516,7 @@ function MenuContent() {
                           <span>
                             {paymentMethod === "mercadopago"
                               ? PAYMENTS_SIMULATION ? "Confirmar pago simulado" : "Pagar con Mercado Pago"
-                              : "Confirmar Pedido"} · {formatCurrency(cartTotal)}
+                              : "Confirmar Pedido"} · {formatCurrency(totalAPagar)}
                           </span>
                         </>
                       )}

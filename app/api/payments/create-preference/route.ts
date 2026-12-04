@@ -135,6 +135,8 @@ export async function POST(req: Request) {
         if (!Number.isFinite(unit_price) || unit_price < 0) {
           return NextResponse.json({ error: "Precio inválido en el pedido" }, { status: 400 });
         }
+        // Café gratis (precio 0): no se cobra, y Mercado Pago no acepta ítems sin precio.
+        if (unit_price === 0) continue;
         mpItems.push({
           id: String(idx + 1),
           title,

@@ -61,13 +61,13 @@ export function VistaCuenta({ cuenta, activo, pago, datos }: {
         </div>
         {cuenta.loyalty.tieneGratis ? (
           <p className="mt-1 text-base font-semibold text-emerald-700">
-            ¡Tenés 1 café gratis disponible en este pedido!
+            ¡Tenés {cuenta.loyalty.disponibles === 1 ? "1 café gratis" : `${cuenta.loyalty.disponibles} cafés gratis`}! Se descuenta solo en tu próximo pedido con café.
           </p>
         ) : (
           <p className="mt-1 text-base font-medium text-text-secondary">
             Te {cuenta.loyalty.faltan === 1 ? "falta" : "faltan"}{" "}
             <span className="font-semibold text-text-primary">{cuenta.loyalty.faltan}</span>{" "}
-            {cuenta.loyalty.faltan === 1 ? "pedido" : "pedidos"} para tu café gratis.
+            {cuenta.loyalty.faltan === 1 ? "café" : "cafés"} para tu café gratis.
           </p>
         )}
         <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-black/10">
