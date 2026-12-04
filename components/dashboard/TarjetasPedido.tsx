@@ -4,7 +4,7 @@ import { Button } from "@/components/base/buttons/button";
 import { formatARS } from "@/lib/format";
 import { ESTADO_LABEL, esDelivery, normalizarEstado, siguientePaso, type EstadoPedido } from "@/lib/orders/estados";
 import { etiquetaPedido, numeroPedido } from "@/lib/orders/etiqueta";
-import { IconLoader2, IconX } from "@tabler/icons-react";
+import { IconChevronDown, IconLoader2, IconX } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { EditorPedido } from "./EditorPedido";
 import { textoPago, usePedidosWeb, type PedidoWeb } from "./PedidosWeb";
@@ -38,7 +38,45 @@ function chips(p: PedidoWeb) {
   );
 }
 
-/** Tarjeta cerrada: dos líneas (nombre y total; chips y la próxima acción). Tocarla abre el detalle al costado. */
+/** Productos que se ven con la tarjeta cerrada; el resto, con "Ver todo". */
+const VISIBLES = 2;
+
+/** Lo que contiene el pedido, dentro de la tarjeta: los primeros productos y un desplegable con todos (y la nota). */
+function ContenidoPedido({ pedido: p }: { pedido: PedidoWeb }) {
+  const [abierto, setAbierto] = useState(false);
+  const items = productos(p);
+  const hayMas = items.length > VISIBLES || items.some((i) => i.observations || i.notes) || Boolean(p.payment_notes);
+  const lista = abierto ? items : items.slice(0, VISIBLES);
+  if (items.length === 0) return null;
+  return (
+    <div className="min-w-0" data-contenido-pedido>
+      <ul className="space-y-0.5 text-base text-text-primary">
+        {lista.map((i, n) => (
+          <li key={n} className="min-w-0">
+            <span className={abierto ? "break-words" : "block truncate"}>
+              <span className="font-semibold">{Number(i.quantity) || 1}×</span> {i.name}
+            </span>
+            {abierto && (i.observations || i.notes) && <span className="block break-words text-sm text-amber-800">↳ {i.observations || i.notes}</span>}
+          </li>
+        ))}
+      </ul>
+      {abierto && p.payment_notes && <p className="mt-1 break-words rounded-lg bg-amber-50 px-2 py-1 text-sm text-amber-950">Nota: {p.payment_notes}</p>}
+      {hayMas && (
+        <button
+          type="button"
+          onClick={() => setAbierto((a) => !a)}
+          aria-expanded={abierto}
+          className="mt-1 inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-accent-700"
+        >
+          {abierto ? "Ocultar" : items.length > VISIBLES ? `Ver todo (${items.length} productos)` : "Ver detalle"}
+          <IconChevronDown size={16} className={`transition-transform ${abierto ? "rotate-180" : ""}`} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Tarjeta: número, nombre y total; lo que contiene (desplegable); chips y la próxima acción. Alta como la de una mesa. */
 export function PedidoWebCard({ pedido: p, activa, abrir }: { pedido: PedidoWeb; activa: boolean; abrir: (cobrar?: boolean) => void }) {
   const { cambiar, ocupado } = usePedidosWeb();
   const accion = proximaAccion(p);
@@ -47,7 +85,7 @@ export function PedidoWebCard({ pedido: p, activa, abrir }: { pedido: PedidoWeb;
     <article
       data-pedido={p.id}
       data-activa={activa}
-      className={`flex h-full min-w-0 flex-col justify-between gap-2 rounded-xl border bg-background-primary-default p-3 shadow-xs transition-colors ${
+      className={`flex h-full min-h-[150px] min-w-0 flex-col gap-2 rounded-xl border bg-background-primary-default p-3.5 shadow-xs transition-colors lg:min-h-[170px] ${
         activa ? "border-accent-700 ring-2 ring-accent-700" : nuevo ? "border-red-400" : "border-border-table"
       }`}
     >
@@ -55,7 +93,8 @@ export function PedidoWebCard({ pedido: p, activa, abrir }: { pedido: PedidoWeb;
         <span className="min-w-0 truncate text-base font-semibold text-text-primary">{numeroPedido(p)} · {etiquetaPedido(p)}</span>
         <span className="shrink-0 text-base font-semibold text-text-primary">{formatARS(p.total)}</span>
       </button>
-      <div className="flex min-w-0 items-center justify-between gap-2">
+      <ContenidoPedido pedido={p} />
+      <div className="mt-auto flex min-w-0 items-center justify-between gap-2">
         <div onClick={() => abrir()} className="flex min-w-0 flex-1 cursor-pointer items-center gap-1">
           {chips(p)}
         </div>
