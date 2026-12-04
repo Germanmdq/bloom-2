@@ -5,7 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 const MEDIOS = ["CASH", "CARD", "BANK_TRANSFER", "MERCADO_PAGO", "SANTANDER_RIO", "GETNET"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Linea = { id: string; quantity: number; notes?: string };
+type Linea = { id: string; quantity: number; notes?: string; gratis?: boolean };
+/** Un café gratis (precio 0) es una línea aparte de las unidades pagas del mismo producto. */
+const clave = (i: { id?: unknown; gratis?: unknown }) => `${String(i.id)}${i.gratis ? ":gratis" : ""}`;
 
 /**
  * Edita un pedido (ítems, nota, medio de pago y dirección). Nombre y precio de los productos nuevos salen de la base;
@@ -30,8 +32,9 @@ export async function POST(req: Request) {
 
   const previos = (Array.isArray(o.items) ? o.items : []) as any[];
   const meta = previos.filter((i) => i?.is_meta || i?.id === "meta-customer");
-  const porId = new Map(previos.filter((i) => !(i?.is_meta || i?.id === "meta-customer")).map((i) => [String(i.id), i]));
-  const nuevosIds = [...new Set(items.map((i) => i.id).filter((id) => !porId.has(id)))];
+  const porClave = new Map(previos.filter((i) => !(i?.is_meta || i?.id === "meta-customer")).map((i) => [clave(i), i]));
+  // Un gratis solo se conserva si ya estaba: no se puede crear uno nuevo desde el editor.
+  const nuevosIds = [...new Set(items.filter((i) => !porClave.has(clave(i))).map((i) => i.id))];
   if (nuevosIds.some((id) => !UUID.test(id))) return NextResponse.json({ error: "Producto inválido." }, { status: 400 });
 
   const productos = new Map<string, { name: string; price: number }>();
@@ -43,7 +46,7 @@ export async function POST(req: Request) {
   }
 
   const lineas = items.map((i) => {
-    const viejo = porId.get(i.id);
+    const viejo = porClave.get(clave(i));
     const base = viejo ? { ...viejo } : { id: i.id, ...productos.get(i.id)! };
     const nota = typeof i.notes === "string" ? i.notes.trim().slice(0, 200) : undefined;
     return { ...base, quantity: Math.round(Number(i.quantity)), ...(nota !== undefined ? { notes: nota || undefined } : {}) };

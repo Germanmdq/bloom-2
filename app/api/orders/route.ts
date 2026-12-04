@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 import { normalizePhoneOrKeep } from "@/lib/phone";
+import { aplicarCafeGratis, fidelidadDeCliente } from "@/lib/fidelidad";
 import { createClient as createSessionClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -117,7 +118,18 @@ export async function POST(request: Request) {
             const prod = prodMap.get(i.id) as any;
             return { id: i.id, name: prod.name as string, quantity: i.quantity as number, price: precioDe(prod, ajustes) };
         });
-        const total = Math.round(items.reduce((s: number, i: any) => s + i.price * i.quantity, 0) * 100) / 100;
+        // Café gratis (cliente con sesión, delivery): cada 10 cafés, el siguiente se descuenta solo.
+        // Los pedidos por QR de mesa no: se aplica en el POS al cerrar la mesa.
+        type ItemPedido = { id: string; name: string; quantity: number; price: number; gratis?: boolean };
+        let itemsPedido: ItemPedido[] = items;
+        if (accountId && !numericTableId) {
+            try {
+                itemsPedido = aplicarCafeGratis<ItemPedido>(items, await fidelidadDeCliente(supabase, accountId)).items;
+            } catch (e: any) {
+                console.error("[orders API] café gratis:", e?.message);
+            }
+        }
+        const total = Math.round(itemsPedido.reduce((s: number, i: any) => s + i.price * i.quantity, 0) * 100) / 100;
 
         const lowStockAlerts: string[] = [];
 
@@ -148,7 +160,7 @@ export async function POST(request: Request) {
             delivery_info: delivery_info?.trim() || (finalDeliveryType === "delivery" ? accountAddress : null),
             customer_id: accountId,
             table_id: numericTableId,
-            items,
+            items: itemsPedido,
             total,
             status: isMercadoPago ? "pending_payment" : "recibido",
             paid: false,

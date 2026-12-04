@@ -3,6 +3,7 @@ import { detalleCuenta } from "@/lib/cuenta-corriente";
 import { esActivo, normalizarEstado, type EstadoPedido } from "@/lib/orders/estados";
 import { COLS_PEDIDO_CLIENTE, pedidoParaCliente, type PedidoCliente } from "@/lib/orders/para-cliente";
 import { formatPhone } from "@/lib/phone";
+import { fidelidadDeCliente, type EstadoFidelidad } from "@/lib/fidelidad";
 
 const METODO: Record<string, string> = {
   GETNET: "Getnet", MERCADO_PAGO: "Mercado Pago", CASH: "efectivo", CARD: "tarjeta", SANTANDER_RIO: "Santander",
@@ -13,7 +14,8 @@ export type CuentaCliente = {
   profile: { fullName: string; phone: string; phoneFormatted: string; address: string };
   activo: PedidoCliente | null;
   balance: number;
-  loyalty: { progreso: number; faltan: number; tieneGratis: boolean };
+  /** Café gratis: cafés pagos (desde el inicio), gratis disponibles y cuántos faltan para el próximo. */
+  loyalty: EstadoFidelidad & { tieneGratis: boolean };
   orders: Array<{
     id: string;
     createdAt: string;
@@ -29,7 +31,7 @@ export type CuentaCliente = {
  * "Ver como lo ve el cliente"): al ser el mismo código, siempre muestran lo mismo.
  */
 export async function cuentaDelCliente(db: SupabaseClient, clienteId: string): Promise<CuentaCliente> {
-  const [perfil, pedidos, cuenta] = await Promise.all([
+  const [perfil, pedidos, cuenta, fidelidad] = await Promise.all([
     db.from("profiles").select("full_name, phone, default_address").eq("id", clienteId).maybeSingle(),
     db
       .from("orders")
@@ -39,19 +41,13 @@ export async function cuentaDelCliente(db: SupabaseClient, clienteId: string): P
       .order("created_at", { ascending: false })
       .limit(50),
     detalleCuenta(db, clienteId),
+    fidelidadDeCliente(db, clienteId),
   ]);
   if (perfil.error || pedidos.error) throw new Error((perfil.error ?? pedidos.error)!.message);
 
   const filas = pedidos.data ?? [];
   const hace24h = Date.now() - 24 * 3600_000;
   const activo = filas.find((o) => o.origen === "web" && esActivo(o.status) && new Date(o.created_at).getTime() > hace24h);
-  const validos = filas.filter((o) => {
-    const st = normalizarEstado(o.status);
-    return st !== "cancelado" && st !== "pending_payment";
-  }).length;
-  const progreso = validos % 11;
-  const tieneGratis = progreso === 10;
-  const faltan = tieneGratis ? 0 : 10 - progreso;
   return {
     profile: {
       fullName: perfil.data?.full_name ?? "",
@@ -61,7 +57,7 @@ export async function cuentaDelCliente(db: SupabaseClient, clienteId: string): P
     },
     activo: activo ? pedidoParaCliente(activo) : null,
     balance: cuenta.saldo,
-    loyalty: { progreso, faltan, tieneGratis },
+    loyalty: { ...fidelidad, tieneGratis: fidelidad.disponibles > 0 },
     orders: filas.map((o) => ({
       id: o.id as string,
       createdAt: o.created_at as string,

@@ -10,7 +10,9 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { usePedidosWeb, type PedidoWeb } from "./PedidosWeb";
 
-type Linea = { id: string; name: string; price: number; quantity: number; notes?: string };
+type Linea = { id: string; name: string; price: number; quantity: number; notes?: string; gratis?: boolean };
+/** Clave de una línea: un café gratis va aparte de las unidades pagas del mismo producto. */
+const clave = (l: { id: string; gratis?: boolean }) => (l.gratis ? `${l.id}:gratis` : l.id);
 const MEDIOS: Array<[string, string]> = [["CASH", "Efectivo"], ["CARD", "Tarjeta"], ["BANK_TRANSFER", "Transferencia"], ["MERCADO_PAGO", "Mercado Pago"]];
 const campo = "min-h-12 w-full rounded-xl border border-border-table bg-background-primary-default px-3 text-base text-text-primary";
 
@@ -21,7 +23,7 @@ export function EditorPedido({ pedido: p, cerrar }: { pedido: PedidoWeb; cerrar:
   const [lineas, setLineas] = useState<Linea[]>(() =>
     (Array.isArray(p.items) ? p.items : [])
       .filter((i: any) => !i?.is_meta && i?.id !== "meta-customer")
-      .map((i: any) => ({ id: String(i.id), name: i.name, price: Number(i.price) || 0, quantity: Number(i.quantity) || 1, notes: i.notes || i.observations })),
+      .map((i: any) => ({ id: String(i.id), name: i.name, price: Number(i.price) || 0, quantity: Number(i.quantity) || 1, notes: i.notes || i.observations, ...(i.gratis ? { gratis: true } : {}) })),
   );
   const [nota, setNota] = useState(p.payment_notes ?? "");
   const [medio, setMedio] = useState(p.payment_method ?? "");
@@ -47,10 +49,10 @@ export function EditorPedido({ pedido: p, cerrar }: { pedido: PedidoWeb; cerrar:
   const dif = nuevoTotal - Number(p.total);
   const cobrado = p.paid && !p.es_cc;
 
-  const cantidad = (id: string, d: number) => setLineas((ls) => ls.map((l) => (l.id === id ? { ...l, quantity: Math.max(1, l.quantity + d) } : l)));
-  const quitar = (id: string) => setLineas((ls) => ls.filter((l) => l.id !== id));
+  const cantidad = (k: string, d: number) => setLineas((ls) => ls.map((l) => (clave(l) === k ? { ...l, quantity: Math.max(1, l.quantity + d) } : l)));
+  const quitar = (k: string) => setLineas((ls) => ls.filter((l) => clave(l) !== k));
   const agregar = (x: { id: string; name: string; price: number }) => {
-    setLineas((ls) => (ls.some((l) => l.id === x.id) ? ls.map((l) => (l.id === x.id ? { ...l, quantity: l.quantity + 1 } : l)) : [...ls, { ...x, quantity: 1 }]));
+    setLineas((ls) => (ls.some((l) => clave(l) === x.id) ? ls.map((l) => (clave(l) === x.id ? { ...l, quantity: l.quantity + 1 } : l)) : [...ls, { ...x, quantity: 1 }]));
     setBusca("");
   };
 
@@ -64,7 +66,7 @@ export function EditorPedido({ pedido: p, cerrar }: { pedido: PedidoWeb; cerrar:
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           orderId: p.id,
-          items: lineas.map((l) => ({ id: l.id, quantity: l.quantity, notes: l.notes ?? "" })),
+          items: lineas.map((l) => ({ id: l.id, quantity: l.quantity, notes: l.notes ?? "", ...(l.gratis ? { gratis: true } : {}) })),
           nota,
           medio: medio || null,
           direccion: esDelivery(p) ? direccion : null,
@@ -93,12 +95,12 @@ export function EditorPedido({ pedido: p, cerrar }: { pedido: PedidoWeb; cerrar:
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
           <ul className="space-y-2">
             {lineas.map((l) => (
-              <li key={l.id} className="flex items-center gap-2" data-linea={l.name}>
-                <span className="min-w-0 flex-1 break-words text-base text-text-primary">{l.name}<span className="block text-sm text-text-secondary">{formatARS(l.price)}</span></span>
-                <button type="button" aria-label={`Uno menos de ${l.name}`} onClick={() => cantidad(l.id, -1)} className="grid size-11 place-items-center rounded-xl bg-background-secondary-default"><IconMinus size={18} /></button>
+              <li key={clave(l)} className="flex items-center gap-2" data-linea={l.name}>
+                <span className="min-w-0 flex-1 break-words text-base text-text-primary">{l.name}<span className="block text-sm text-text-secondary">{l.gratis ? "☕ Gratis" : formatARS(l.price)}</span></span>
+                <button type="button" aria-label={`Uno menos de ${l.name}`} onClick={() => cantidad(clave(l), -1)} className="grid size-11 place-items-center rounded-xl bg-background-secondary-default"><IconMinus size={18} /></button>
                 <span className="w-7 text-center text-base font-semibold text-text-primary">{l.quantity}</span>
-                <button type="button" aria-label={`Uno más de ${l.name}`} onClick={() => cantidad(l.id, 1)} className="grid size-11 place-items-center rounded-xl bg-background-secondary-default"><IconPlus size={18} /></button>
-                <button type="button" aria-label={`Quitar ${l.name}`} onClick={() => quitar(l.id)} className="grid size-11 place-items-center rounded-xl text-red-700"><IconTrash size={18} /></button>
+                <button type="button" aria-label={`Uno más de ${l.name}`} onClick={() => cantidad(clave(l), 1)} className="grid size-11 place-items-center rounded-xl bg-background-secondary-default"><IconPlus size={18} /></button>
+                <button type="button" aria-label={`Quitar ${l.name}`} onClick={() => quitar(clave(l))} className="grid size-11 place-items-center rounded-xl text-red-700"><IconTrash size={18} /></button>
               </li>
             ))}
           </ul>

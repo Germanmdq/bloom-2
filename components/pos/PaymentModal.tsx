@@ -9,6 +9,7 @@ import { CartItem } from "@/lib/store/order-store";
 import { PaymentMethod } from "@/lib/types";
 import { IconSearch, IconX, IconUser } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/client";
+import type { EstadoFidelidad } from "@/lib/fidelidad";
 
 interface PaymentModalProps {
     tableId: number;
@@ -19,6 +20,8 @@ interface PaymentModalProps {
     paymentMethod: PaymentMethod;
     setPaymentMethod: (m: PaymentMethod) => void;
     cart: CartItem[];
+    /** Café gratis ya aplicado en esta venta (ahorro y cantidad) y el estado del cliente elegido. */
+    cafeGratis?: { ahorro: number; gratis: number; estado: EstadoFidelidad | null };
     isFinishing: boolean;
     onClose: () => void;
     onConfirm: (ctx?: { mpOrderId?: string | null; customerId?: string | null; printFactura?: boolean }) => void;
@@ -42,6 +45,7 @@ export function PaymentModal({
     paymentMethod,
     setPaymentMethod,
     cart,
+    cafeGratis = { ahorro: 0, gratis: 0, estado: null },
     isFinishing,
     onClose,
     onConfirm,
@@ -59,7 +63,6 @@ export function PaymentModal({
     const [q, setQ] = useState("");
     const [results, setResults] = useState<any[]>([]);
     const [isSearching, setIsSearching] = useState(false);
-    const [clienteStamps, setClienteStamps] = useState<number | null>(null);
     const [linkedName, setLinkedName] = useState<string | null>(null);
     const needsCustomer = paymentMethod === "CUENTA_CORRIENTE" && !selectedCustomerId;
 
@@ -70,7 +73,7 @@ export function PaymentModal({
         const isPhone = /^\d+$/.test(val.replace(/\s/g, ''));
         const { data } = await supabase
             .from('profiles')
-            .select('id, full_name, balance, coffee_stamps, phone')
+            .select('id, full_name, balance, phone')
             .or(isPhone
                 ? `phone.ilike.%${val.replace(/\s/g, '')}%`
                 : `full_name.ilike.%${val}%,phone.ilike.%${val}%`)
@@ -80,24 +83,18 @@ export function PaymentModal({
     };
 
     useEffect(() => {
-        if (!selectedCustomerId) { setClienteStamps(null); setLinkedName(null); return; }
-        supabase.from('profiles').select('full_name, coffee_stamps').eq('id', selectedCustomerId).maybeSingle()
-            .then(({ data }) => {
-                setClienteStamps(data?.coffee_stamps ?? null);
-                setLinkedName(data?.full_name ?? null);
-            });
+        if (!selectedCustomerId) { setLinkedName(null); return; }
+        supabase.from('profiles').select('full_name').eq('id', selectedCustomerId).maybeSingle()
+            .then(({ data }) => setLinkedName(data?.full_name ?? null));
     }, [selectedCustomerId]);
 
-    const coffeeCountInCart = cart.reduce((acc, item) => {
-        const n = item.name.toLowerCase();
-        const esCafe = n.includes('café') || n.includes('cafe') ||
-            n.includes('capuccino') || n.includes('submarino') ||
-            n.includes('chocolatada') || n.includes('lágrima') || n.includes('lagrima');
-        return esCafe ? acc + item.quantity : acc;
-    }, 0);
-
-    const stampsConCarrito = (clienteStamps ?? 0) + coffeeCountInCart;
-    const cafeGratisDisponible = clienteStamps !== null && stampsConCarrito >= 10;
+    // Café gratis: se descuenta solo (lo calcula OrderSheet). Acá solo se muestra.
+    const fidelidad = cafeGratis.estado;
+    const textoCafes = fidelidad
+        ? fidelidad.disponibles > 0
+            ? `☕ ${fidelidad.disponibles === 1 ? '1 café gratis' : `${fidelidad.disponibles} cafés gratis`}`
+            : `${fidelidad.progreso}/10 cafés`
+        : 'Cliente Vinculado';
 
     return (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 md:p-12">
@@ -200,11 +197,6 @@ export function PaymentModal({
                                                     <p className="font-semibold text-text-primary">{cust.full_name}</p>
                                                     <p className="text-xs text-text-secondary font-semibold ">{cust.phone || 'Sin teléfono'}</p>
                                                 </div>
-                                                <div className="flex items-center gap-2">
-                                                    {Number(cust.coffee_stamps || 0) >= 10 && (
-                                                        <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200">☕ CAFÉ GRATIS</span>
-                                                    )}
-                                                </div>
                                             </button>
                                         ))}
                                     </div>
@@ -220,7 +212,7 @@ export function PaymentModal({
                                         <div>
                                             <p className="text-sm font-semibold text-white leading-none">{linkedName || customerName}</p>
                                             <p className="text-xs font-semibold text-white/40 mt-1 ">
-                                                {clienteStamps !== null ? `${Math.min(stampsConCarrito, 10)}/10 cafés` : 'Cliente Vinculado'}
+                                                {textoCafes}
                                             </p>
                                         </div>
                                     </div>
@@ -229,17 +221,16 @@ export function PaymentModal({
                                         onClick={() => {
                                             setSelectedCustomerId?.(null);
                                             setCustomerName?.("");
-                                            setClienteStamps(null);
                                         }}
                                         className="p-2 rounded-xl hover:bg-white/10 text-white/40 transition-colors"
                                     >
                                         <IconX size={18} />
                                     </button>
                                 </div>
-                                {cafeGratisDisponible && (
-                                    <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-emerald-500 text-white font-semibold text-sm animate-pulse">
+                                {cafeGratis.ahorro > 0 && (
+                                    <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-emerald-600 text-white font-semibold text-sm" data-cafe-gratis>
                                         <span className="text-xl">☕</span>
-                                        <span>¡CAFÉ GRATIS! Descontá 1 café del total antes de cobrar.</span>
+                                        <span>Café gratis ya descontado: −${cafeGratis.ahorro.toLocaleString('es-AR')}</span>
                                     </div>
                                 )}
                             </div>
@@ -311,9 +302,6 @@ export function PaymentModal({
                                 <p className="text-4xl">📱</p>
                                 <p className="text-sm font-semibold text-sky-600 ">Mercado Pago</p>
                                 <p className="text-xs font-semibold text-text-secondary">Cobrá con tu QR y confirmá cuando el cliente pague.</p>
-                                {cafeGratisDisponible && (
-                                    <p className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-3 py-2 rounded-xl mt-2">☕ Café gratis — aplicá el descuento en MP antes de cobrar</p>
-                                )}
                             </div>
                         )}
                         {paymentMethod === "SANTANDER_RIO" && (

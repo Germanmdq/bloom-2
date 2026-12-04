@@ -56,6 +56,13 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 - `/api/orders` toma nombre y precio de la base y rechaza productos de otra modalidad. Nunca confía en el precio del teléfono.
 - Si cambia la estructura de la carta, cambiar `MENU_CACHE_VERSION`.
 
+## Café gratis (`lib/fidelidad.ts`)
+- Cada 10 cafés comprados, el siguiente es gratis y se descuenta solo: en la app (cliente con sesión, delivery: `/api/orders`) y en el POS (cliente elegido, al cobrar: `OrderSheet`). Los pedidos web ya llegan con el gratis aplicado.
+- Se cuentan cafés (café, cortado, lágrima, capuchino, submarino, chocolatada; no té ni mate), no pedidos. Todos arrancan en 0 el 4/12/2026 (`INICIO_FIDELIDAD`); lo anterior no cuenta. Gratis va el más barato del pedido.
+- El café gratis es una línea aparte con precio 0 y `gratis: true`: el total, el stock y la edición salen solos, y los usados se cuentan de ahí. El editor y `/api/orders/editar` no la juntan con las unidades pagas.
+- No cuentan cancelados, pagos online sin terminar, abonos ni pedidos por QR de mesa (`es_comanda`: cuenta la venta que crea el POS al cerrar la mesa).
+- `profiles.coffee_stamps` (sellos viejos del POS) ya no se usa ni se actualiza.
+
 ## Reservas
 - Tabla `reservations` (solo en "bloom nuevo"). El cliente crea las suyas con su sesión; el personal ve y gestiona todas en `/dashboard/reservations`. Sin clave foránea a usuarios a propósito, para que sobrevivan a la sincronización.
 
@@ -67,7 +74,7 @@ Café: POS para el local + carta pública y cuenta de clientes. Los mensajes del
 
 ## Forma de trabajo
 - Cada cambio terminado se despliega a producción: mergear a `main` y verificar que el deploy de Vercel quede en Ready.
-- Antes de desplegar tienen que pasar build, tsc y tests (`npm run build`, `npx tsc --noEmit`, `node --test lib/phone.test.mjs lib/getnet.test.mjs lib/agent/core.test.mjs lib/agent/order.test.mjs lib/os/core.test.mjs lib/orders/estados.test.mjs lib/fechas.test.mjs lib/menu/modalidad.test.mjs`). Si algo falla, no desplegar y avisar.
+- Antes de desplegar tienen que pasar build, tsc y tests (`npm run build`, `npx tsc --noEmit`, `node --test lib/phone.test.mjs lib/getnet.test.mjs lib/agent/core.test.mjs lib/agent/order.test.mjs lib/os/core.test.mjs lib/orders/estados.test.mjs lib/fechas.test.mjs lib/menu/modalidad.test.mjs lib/fidelidad.test.mjs`). Si algo falla, no desplegar y avisar.
 - Nunca correr migraciones SQL ni modificar o borrar datos reales sin aprobación explícita del dueño.
 - Nunca imprimir ni guardar la clave `service_role` ni otros secretos; las credenciales van solo en variables de entorno de Vercel.
 

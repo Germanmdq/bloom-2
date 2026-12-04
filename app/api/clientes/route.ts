@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireDashboardAdmin } from "@/lib/dashboard/require-admin-api";
 import { detalleCuenta, listarSaldos } from "@/lib/cuenta-corriente";
+import { fidelidadDeCliente } from "@/lib/fidelidad";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +16,10 @@ export async function GET(req: Request) {
     const clientId = new URL(req.url).searchParams.get("clientId");
     if (!clientId) return NextResponse.json({ clientes: await listarSaldos(db) });
 
-    const [{ data: p, error }, cuenta] = await Promise.all([
-      db.from("profiles").select("id, full_name, phone, default_address, cuit, birthdate, coffee_stamps").eq("id", clientId).maybeSingle(),
+    const [{ data: p, error }, cuenta, fidelidad] = await Promise.all([
+      db.from("profiles").select("id, full_name, phone, default_address, cuit, birthdate").eq("id", clientId).maybeSingle(),
       detalleCuenta(db, clientId),
+      fidelidadDeCliente(db, clientId),
     ]);
     if (error) throw new Error(error.message);
     if (!p) return NextResponse.json({ error: "Cliente no encontrado" }, { status: 404 });
@@ -28,7 +30,9 @@ export async function GET(req: Request) {
       direccion: p.default_address,
       cuit: p.cuit,
       nacimiento: p.birthdate,
-      sellos: p.coffee_stamps ?? 0,
+      // Café gratis: cafés hacia el próximo gratis y gratis disponibles (lib/fidelidad.ts).
+      sellos: fidelidad.progreso,
+      cafesGratis: fidelidad.disponibles,
       ...cuenta,
     });
   } catch (e) {

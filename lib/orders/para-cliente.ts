@@ -30,6 +30,6 @@ export function pedidoParaCliente(o: any): PedidoCliente {
     horas: o.estados_hora ?? {},
     items: (Array.isArray(o.items) ? o.items : [])
       .filter((i: any) => i?.id !== "meta-customer" && !i?.is_meta)
-      .map((i: any) => ({ name: String(i?.name ?? ""), quantity: Number(i?.quantity) || 1 })),
+      .map((i: any) => ({ name: `${String(i?.name ?? "")}${i?.gratis ? " (gratis)" : ""}`, quantity: Number(i?.quantity) || 1 })),
   };
 }
